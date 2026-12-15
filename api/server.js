@@ -10,6 +10,7 @@ import {
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
 import { tp } from './push-i18n.js';
+import { grant, undoGrant, applyInvite, accessOf, publicAccess, roleOf, validRole, validStep, creditTotal } from './access.js';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
@@ -50,7 +51,17 @@ let db = { users: [], creds: [], subs: [], invites: [] };
 try { db = JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch {}
 db.subs = db.subs || [];
 db.invites = db.invites || [];
+db.grants = db.grants || [];   // credit ledger, see access.js
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
+// What a client is told about the signed-in account. `access` drives the "access expired" screen.
+const userJson = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(isAdmin(user) ? { role: roleOf(user) } : { role: roleOf(user), access: publicAccess(user) }) });
+// An account whose paid time ran out keeps a session but can only sync, export its own data and
+// sign out; everything else answers 402 until the admin grants more time. Admins never expire.
+// Saving stays open on purpose: workouts logged offline before the end date must still reach the
+// server, and the app is local-first anyway, so refusing the save would only lose data.
+const isLocked = user => !!user && !isAdmin(user) && accessOf(user).expired;
+const OPEN_WHEN_LOCKED = new Set(['GET /api/health', 'GET /api/config', 'GET /api/me', 'GET /api/data', 'PUT /api/data', 'POST /api/logout', 'POST /api/logout/all',
+  'POST /api/register/options', 'POST /api/register/verify', 'POST /api/login/options', 'POST /api/login/verify']);
 function saveDb() { atomicWrite(dbFile, JSON.stringify(db, null, 2)); }
 function atomicWrite(file, content) {
   const tmp = file + '.tmp';
@@ -138,6 +149,7 @@ function userNow(tz) {
 }
 setInterval(() => {
   for (const user of db.users) {
+    if (user.disabled || isLocked(user)) continue;   // no workout reminders for an account that cannot train
     if (!db.subs.some(s => s.userId === user.id)) continue;
     const S = readState(user.id);
     if (!S?.reminder?.on) continue;
@@ -292,7 +304,7 @@ const routes = {
   'GET /api/me': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } });
+    json(res, 200, { user: userJson(user) });
   },
 
   'POST /api/register/options': async (req, res) => {
@@ -332,13 +344,15 @@ const routes = {
     const { credential } = verification.registrationInfo;
     if (db.creds.find(x => x.id === credential.id)) return json(res, 409, { error: 'credential already registered' });
     // Re-check the invite at the last moment (it may have been used/revoked since options), then burn it.
-    let invite = null;
-    if (INVITE_ONLY) {
-      invite = db.invites.find(i => i.code === c.code && !i.usedBy && !i.revoked);
-      if (!invite) return json(res, 403, { error: 'invite code is no longer valid — ask for a new one' });
-    }
+    // A valid code is honoured on an open instance too: it is how an account gets its role and time.
+    const invite = c.code ? db.invites.find(i => i.code === c.code && !i.usedBy && !i.revoked) || null : null;
+    if (INVITE_ONLY && !invite) return json(res, 403, { error: 'invite code is no longer valid — ask for a new one' });
     const user = { id: c.uid, name: c.name, created: new Date().toISOString() };
-    if (invite) { user.invitedBy = invite.code; invite.usedBy = user.id; invite.usedAt = user.created; }
+    if (invite) {
+      user.invitedBy = invite.code; invite.usedBy = user.id; invite.usedAt = user.created;
+      const entry = applyInvite(user, invite);   // role and starting time, see access.js
+      if (entry) db.grants.push(entry);
+    }
     db.users.push(user);
     db.creds.push({
       id: credential.id, userId: user.id,
@@ -347,7 +361,7 @@ const routes = {
       transports: body.credential?.response?.transports || []
     });
     saveDb();
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } }, { 'Set-Cookie': sessionCookie(user) });
+    json(res, 200, { user: userJson(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
 
   'POST /api/login/options': async (req, res) => {
@@ -386,7 +400,7 @@ const routes = {
     const user = db.users.find(u => u.id === cred.userId);
     if (!user) return json(res, 500, { error: 'user missing' });
     if (user.disabled) return json(res, 403, { error: 'this account has been disabled' });
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } }, { 'Set-Cookie': sessionCookie(user) });
+    json(res, 200, { user: userJson(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
 
   'POST /api/logout': async (req, res) => json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie }),
@@ -497,6 +511,7 @@ const routes = {
       return {
         id: u.id, name: u.name, created: u.created || null,
         disabled: !!u.disabled, admin: isAdmin(u), invitedBy: u.invitedBy || null,
+        role: roleOf(u), access: accessOf(u), credits: creditTotal(db.grants, u.id),
         workouts: workouts.length,
         lastWorkout: last ? last.d : null,
         lastSync: S._ts || null,
@@ -504,7 +519,7 @@ const routes = {
         live: livePresence(u.id)
       };
     });
-    json(res, 200, { users, invite_only: INVITE_ONLY, now: Date.now() });
+    json(res, 200, { users, invite_only: INVITE_ONLY, now: Date.now(), credits: creditTotal(db.grants) });
   },
 
   // Drill-down: full workout history + body-weight log for one user.
@@ -515,7 +530,9 @@ const routes = {
     if (!u) return json(res, 404, { error: 'no such user' });
     const S = readState(u.id) || {};
     json(res, 200, {
-      user: { id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), invitedBy: u.invitedBy || null },
+      user: { id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), invitedBy: u.invitedBy || null, role: roleOf(u), access: accessOf(u) },
+      grants: db.grants.filter(g => g.userId === u.id).slice().reverse(),
+      credits: creditTotal(db.grants, u.id),
       unit: S.unit || 'kg',
       lastSync: S._ts || null,
       routines: (S.routines || []).map(r => ({ id: r.id, name: r.name, emoji: r.emoji, count: (r.ex || []).length })),
@@ -534,6 +551,42 @@ const routes = {
     if (u.disabled) presence.delete(u.id);   // drop them off "training now" at once
     saveDb();
     json(res, 200, { ok: true, id: u.id, disabled: u.disabled });
+  },
+
+  // Credits: give an account 1/3/6/12/24 months or unlimited access. The credit cost follows the
+  // account's role (access.js); every grant lands in the ledger.
+  'POST /api/admin/user/grant': async (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const body = await readBody(req);
+    const u = db.users.find(x => x.id === body.id);
+    if (!u) return json(res, 404, { error: 'no such user' });
+    if (isAdmin(u)) return json(res, 400, { error: 'admins do not need access time' });
+    const entry = grant(u, body.months, { by: admin.id, note: body.note });
+    db.grants.push(entry);
+    saveDb();
+    json(res, 200, { ok: true, grant: entry, access: accessOf(u), credits: creditTotal(db.grants, u.id) });
+  },
+
+  'POST /api/admin/grants/undo': async (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const body = await readBody(req);
+    const u = db.users.find(x => x.id === body.userId);
+    if (!u) return json(res, 404, { error: 'no such user' });
+    const entry = undoGrant(u, db.grants, body.id, { by: admin.id });
+    saveDb();
+    json(res, 200, { ok: true, grant: entry, access: accessOf(u), credits: creditTotal(db.grants, u.id) });
+  },
+
+  // Role changes apply to future grants only: credits already given stay at the price they had.
+  'POST /api/admin/user/role': async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const u = db.users.find(x => x.id === body.id);
+    if (!u) return json(res, 404, { error: 'no such user' });
+    if (!validRole(body.role)) return json(res, 400, { error: 'role must be user or trainer' });
+    if (body.role === 'user') delete u.role; else u.role = body.role;
+    saveDb();
+    json(res, 200, { ok: true, id: u.id, role: roleOf(u) });
   },
 
   'GET /api/admin/invites': async (req, res) => {
@@ -555,6 +608,15 @@ const routes = {
     // db.json keep working — validation is an exact string compare, never a length or format check.
     do { code = crypto.randomBytes(8).toString('hex').toUpperCase(); } while (db.invites.some(i => i.code === code));
     const invite = { code, note: String(body.note || '').slice(0, 60), createdBy: admin.id, created: new Date().toISOString() };
+    // What the new account starts with: a role, and months of access (0 = locked until a grant).
+    if (body.role != null) {
+      if (!validRole(body.role)) return json(res, 400, { error: 'role must be user or trainer' });
+      invite.role = body.role;
+    }
+    if (body.months != null) {
+      if (body.months !== 0 && !validStep(body.months)) return json(res, 400, { error: 'months must be 0, 1, 3, 6, 12, 24 or unlimited' });
+      invite.months = body.months;
+    }
     db.invites.push(invite);
     saveDb();
     json(res, 200, { invite });
@@ -594,14 +656,20 @@ coachJobs.setProposalHook((uid, pending) => {
     tag: 'coach-proposal', url: '#/coach'
   });
 });
-startCadence({ users: () => db.users, userNow });
+startCadence({ users: () => db.users.filter(u => !u.disabled && !isLocked(u)), userNow });
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const key = req.method + ' ' + url.pathname;
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
-  try { await handler(req, res); }
+  try {
+    if (!OPEN_WHEN_LOCKED.has(key)) {
+      const u = readSession(req);
+      if (isLocked(u)) return json(res, 402, { error: 'access expired', code: 'access_expired', until: accessOf(u).until });
+    }
+    await handler(req, res);
+  }
   catch (e) {
     if (e && e.status >= 400 && e.status < 500) { if (!res.headersSent) json(res, e.status, { error: e.message }); return; }
     console.error(key, e);

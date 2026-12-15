@@ -8,7 +8,16 @@ export const webauthnOK = () => !!(window.PublicKeyCredential && navigator.crede
 export async function api(path, opts) {
   const r = await fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts))
   const data = await r.json().catch(() => ({}))
-  if (!r.ok) { const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; throw e }
+  if (!r.ok) {
+    // The account's access ran out while the app was open: flip it to the "access expired" screen.
+    if (r.status === 402 && data.code === 'access_expired') {
+      import('../store/useStore.js').then(({ useStore }) => {
+        const { user, setUser } = useStore.getState()
+        if (user && !user.access?.expired) setUser({ ...user, access: { ...(user.access || {}), unlimited: false, expired: true, until: data.until || null } })
+      }).catch(() => {})
+    }
+    const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; throw e
+  }
   return data
 }
 
