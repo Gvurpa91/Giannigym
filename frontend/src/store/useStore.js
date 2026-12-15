@@ -5,6 +5,7 @@ import { t } from '../lib/i18n.js'
 import { registerCustom } from '../lib/exercises.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder } from '../lib/mobile.js'
+import { applyTrainerPlan, fromTrainer } from '../lib/trainer-plan.js'
 
 const KEY = 'gym_state_v1'
 let warned413 = false
@@ -163,6 +164,23 @@ export const useStore = create((set, get) => {
           persist(next, false)
         } else if (hasData(S)) { await get().pushState() }
       } catch (e) { /* offline — keep local */ }
+    },
+
+    // A personal trainer's client: fetch the routines the trainer assigned and merge them
+    // (lib/trainer-plan.js). Also runs for an account that still holds a trainer's routines
+    // after leaving, so they become its own. Saves only when something changed. Returns
+    // { what: 'updated' | 'removed' | 'released', by } or null; never throws.
+    async syncTrainerPlan() {
+      const { user, S } = get()
+      if (!user || user.admin || MOBILE || DEMO) return null
+      if (!user.access?.client && !(S.routines || []).some(fromTrainer)) return null
+      try {
+        const res = await api('/api/me/plan')
+        const next = clone(get().S)
+        const what = applyTrainerPlan(next, res)
+        if (what) persist(next, true)
+        return what ? { what, by: res.plan?.byName || '' } : null
+      } catch (e) { return null }   // offline or locked: try again next time
     },
 
     async signOut() {

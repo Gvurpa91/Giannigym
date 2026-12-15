@@ -12,6 +12,7 @@ import webpush from 'web-push';
 import { tp } from './push-i18n.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
   effectiveAccess, activeClients, cannotTakeClient, leaveTrainer } from './access.js';
+import { validatePlanBundle } from './trainer-plan.js';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
@@ -79,6 +80,23 @@ function atomicWrite(file, content) {
   fs.renameSync(tmp, file);
 }
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+// Routines a trainer assigned to a client: see trainer-plan.js for why they live apart.
+const ptPlanFile = uid => path.join(DATA, 'ptplan-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+function readPtPlan(uid) { try { return JSON.parse(fs.readFileSync(ptPlanFile(uid), 'utf8')); } catch { return null; } }
+function writePtPlan(uid, by, bundle) {
+  const prev = readPtPlan(uid);
+  const doc = { version: ((prev && prev.version) || 0) + 1, updatedAt: new Date().toISOString(), by, bundle };
+  atomicWrite(ptPlanFile(uid), JSON.stringify(doc));
+  return doc;
+}
+// Leaving a trainer ends its plan; the client's app keeps the routines as its own.
+function dropPtPlan(uid) { try { fs.unlinkSync(ptPlanFile(uid)); } catch {} }
+const ptPlanSummary = doc => doc && doc.bundle ? {
+  version: doc.version, updatedAt: doc.updatedAt,
+  routines: doc.bundle.routines.map(r => ({ id: r.id, name: r.name, count: r.ex.length })),
+  days: Object.keys(doc.bundle.week || {}).length
+} : null;
+
 function readState(uid) {
   try { return JSON.parse(fs.readFileSync(stateFile(uid), 'utf8')); } catch { return null; }
 }
@@ -659,6 +677,7 @@ const routes = {
     const u = db.users.find(x => x.id === body.id);
     if (!u) return json(res, 404, { error: 'no such user' });
     leaveTrainer(u);
+    dropPtPlan(u.id);
     saveDb();
     json(res, 200, { ok: true, id: u.id, access: accessNow(u) });
   },
@@ -759,12 +778,55 @@ const routes = {
     json(res, 200, { ok: true, id: c.id, paused: !!c.clientPaused });
   },
 
+  // Routines assigned to one client. Assigning replaces the whole set (the trainer's version
+  // wins on the client, see trainer-plan.js); clearing removes them from the client's app.
+  'GET /api/trainer/client/plan': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const id = new URL(req.url, 'http://x').searchParams.get('id');
+    const c = db.users.find(u => u.id === id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    const doc = readPtPlan(c.id);
+    json(res, 200, { plan: ptPlanSummary(doc), routineIds: doc && doc.bundle ? doc.bundle.routines.map(r => r.id) : [], hasWeek: !!(doc && doc.bundle && Object.keys(doc.bundle.week).length) });
+  },
+
+  'PUT /api/trainer/client/plan': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const body = await readBody(req);
+    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    const doc = writePtPlan(c.id, me.id, validatePlanBundle(body.bundle));
+    json(res, 200, { plan: ptPlanSummary(doc) });
+  },
+
+  'POST /api/trainer/client/plan/clear': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const body = await readBody(req);
+    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    if (readPtPlan(c.id)?.bundle) writePtPlan(c.id, me.id, null);
+    json(res, 200, { plan: null });
+  },
+
+  // The signed-in client's routines from its trainer: the full bundle, for the app to merge.
+  // client: false tells an app that held a trainer's routines that they are now its own.
+  'GET /api/me/plan': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (!user.trainerId) return json(res, 200, { client: false, plan: null });
+    const doc = readPtPlan(user.id);
+    json(res, 200, {
+      client: true,
+      plan: doc ? { version: doc.version, updatedAt: doc.updatedAt, byName: nameOf(user.trainerId), bundle: doc.bundle } : null
+    });
+  },
+
   // A client may leave its trainer at any time, even while suspended. It becomes a normal
   // account with no time of its own (locked until the admin gives it some); its data stays.
   'POST /api/me/leave-trainer': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     leaveTrainer(user);
+    dropPtPlan(user.id);
     presence.delete(user.id);
     saveDb();
     json(res, 200, { user: userJson(user) });

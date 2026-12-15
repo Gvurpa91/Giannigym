@@ -29,7 +29,7 @@ import CoachProposal from './views/CoachProposal.jsx'
 import ProgramBuilder from './views/ProgramBuilder.jsx'
 import Programs from './views/Programs.jsx'
 import AccessExpired from './views/AccessExpired.jsx'
-import Trainer from './views/Trainer.jsx'
+import Trainer, { toastPlanSync } from './views/Trainer.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -63,6 +63,12 @@ function Shell() {
   const authed = user || isGuest
   // Paid time ran out: the app is replaced by a screen that can only export, re-check or sign out.
   const locked = !!user && !user.admin && !!user.access?.expired
+  // A trainer's client picks up the routines its trainer assigned (also after being unlocked).
+  const syncTrainerPlan = useStore(s => s.syncTrainerPlan)
+  const toast = useUI(s => s.toast)
+  useEffect(() => {
+    if (ready && user && !locked) syncTrainerPlan().then(r => toastPlanSync(r, toast))
+  }, [ready, user?.id, locked, !!user?.access?.client])
   if (!ready && !authed) return (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center', fontSize: 34, color: 'var(--label-3)' }}>

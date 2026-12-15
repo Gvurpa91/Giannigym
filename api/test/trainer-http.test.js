@@ -160,3 +160,46 @@ test("the admin sees trainers and clients, and cannot price a client's access", 
   assert.equal(d.body.access.pending, true);
   assert.deepEqual((await call('pt2', 'GET', '/api/trainer')).body.clients, []);
 });
+
+const bundle = { opengym_plan: 1, routines: [
+  { id: 'rA', name: 'Full body A', emoji: 'dumbbell', ex: [{ id: '0025', sets: 3, reps: 8 }] },
+  { id: 'rB', name: 'Full body B', emoji: 'dumbbell', ex: [{ id: '0032', sets: 3, reps: 10 }] }
+], customEx: [], week: { 1: 'rA', 4: 'rB' } };
+
+test('a trainer assigns routines to its own client only, and the client fetches them', async () => {
+  assert.equal((await call('pt2', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle })).status, 404);
+  assert.equal((await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: { routines: [] } })).status, 400);
+  const put = await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle });
+  assert.equal(put.status, 200);
+  assert.equal(put.body.plan.version, 1);
+  assert.deepEqual(put.body.plan.routines.map(r => r.name), ['Full body A', 'Full body B']);
+  assert.equal(put.body.plan.days, 2);
+  const view = await call('pt', 'GET', '/api/trainer/client/plan?id=c1');
+  assert.deepEqual(view.body.routineIds, ['rA', 'rB']);
+  assert.equal(view.body.hasWeek, true);
+  const me = await call('c1', 'GET', '/api/me/plan');
+  assert.equal(me.body.client, true);
+  assert.equal(me.body.plan.version, 1);
+  assert.equal(me.body.plan.byName, 'Sara');
+  assert.equal(me.body.plan.bundle.routines[1].ex[0].id, '0032');
+  // the plan lives apart from the client's state: a client save cannot overwrite it
+  await call('c1', 'PUT', '/api/data', { state: { _ts: Date.now(), routines: [] } });
+  assert.equal((await call('c1', 'GET', '/api/me/plan')).body.plan.version, 1);
+  assert.equal((await call('solo', 'GET', '/api/me/plan')).body.client, false);
+});
+
+test('an update and a removal each bump the version; leaving the trainer drops the plan', async () => {
+  const two = await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: { ...bundle, routines: [bundle.routines[0]], week: {} } });
+  assert.equal(two.body.plan.version, 2);
+  assert.equal((await call('pt', 'POST', '/api/trainer/client/plan/clear', { id: 'c1' })).status, 200);
+  const cleared = await call('c1', 'GET', '/api/me/plan');
+  assert.equal(cleared.body.plan.version, 3);
+  assert.equal(cleared.body.plan.bundle, null);
+  await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle });
+  assert.equal((await call('c1', 'POST', '/api/me/leave-trainer', {})).status, 200);
+  // locked now (no time of its own) — once the admin activates it, it learns it is on its own
+  assert.equal((await call('c1', 'GET', '/api/me/plan')).status, 402);
+  await call('boss', 'POST', '/api/admin/user/grant', { id: 'c1', months: 1 });
+  assert.deepEqual((await call('c1', 'GET', '/api/me/plan')).body, { client: false, plan: null });
+  assert.equal(fs.existsSync(path.join(DATA, 'ptplan-c1.json')), false);
+});

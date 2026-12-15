@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { toastPlanSync } from './Trainer.jsx'
 import { DAYN, DAYS, uid, fmtDate, isoOf } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { dayAssignSheet, loadStarterPlan, planToolsSheet, workoutDetailSheet } from '../sheets.jsx'
@@ -23,6 +26,10 @@ export default function Plan() {
   const config = useStore(s => s.config)
   const update = useStore(s => s.update)
   const coachOn = coachAvailable(config, user, { demo: DEMO, mobile: MOBILE })
+  // A trainer's client: check for routines the trainer changed since the app opened.
+  const syncTrainerPlan = useStore(s => s.syncTrainerPlan)
+  const toast = useUI(s => s.toast)
+  useEffect(() => { if (user?.access?.client) syncTrainerPlan().then(r => toastPlanSync(r, toast)) }, [])
 
   const addRoutine = () => {
     const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
@@ -80,7 +87,7 @@ export default function Plan() {
         {S.routines.map((r, i) => {
           const days = daysOf(r.id)
           return <button key={r.id} className={'psess-c' + (r.id === nextId ? ' ink' : '')} onClick={() => nav('/plan/r/' + r.id)}>
-            <span className="psess-k">{letter(i)}{days.length ? ' · ' + days.map(d => t(DAYS[d])).join(' ') : ''}</span>
+            <span className="psess-k">{letter(i)}{days.length ? ' · ' + days.map(d => t(DAYS[d])).join(' ') : ''}{r.pt ? ' · ' + t('from {0}', r.pt.by || t('your trainer')) : ''}</span>
             <span className="psess-m"><span className="psess-t">{r.name}</span>
               <span className="psess-s">{t(r.ex.length === 1 ? '{0} exercise' : '{0} exercises', r.ex.length)}{r.ex.length ? ' · ' + t('{0} min', r.minutes || estimateMinutes(r)) : ''}</span></span>
           </button>

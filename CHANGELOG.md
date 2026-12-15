@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Personal trainers: routines for clients (phase 3)
+
+- From a client's page a trainer sends routines from its own plan, optionally with their week
+  days, and can change or remove them later. They are stored apart from the client's data
+  (`ptplan-<id>.json`, versioned) so the client's whole-state sync can't overwrite them.
+- The client's app fetches them when it opens and shows them as "from <trainer>": weights, sets and
+  alternatives can be adjusted, the exercises can't; the client's own routines and other days are
+  left alone. A newer version from the trainer replaces the client's copy; removing them, leaving
+  the trainer or being detached removes them from the client's plan.
+
 ### Personal trainers and their clients (phase 2)
 
 - A personal trainer has a **My clients** screen: it creates invite codes for clients, sees only
