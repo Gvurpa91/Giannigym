@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Progression: the step shown is the step applied
+
+- Going up used to snap the new weight to a multiple of the step, so an off-grid weight moved by
+  something other than what the advice said: 16 kg + 5 became 20 ("5 kg more" for 4), 17.5 + 5
+  became 25. It now adds exactly the step (linear, double progression, Greyskull double jump).
+  Deloads still land on a loadable multiple of the step.
+
 ### Exercise alternatives
 
 - A routine exercise can name up to 3 alternatives (exercise settings → Alternatives). Machine

@@ -391,3 +391,44 @@ describe('applyPrescription', () => {
     expect(applyPrescription(timed, { kind: 'up', sec: 50 })).toEqual([{ sec: 50, w: 0, done: false }])
   })
 })
+
+// The step on screen has to be the step on the bar. Going up used to snap w + step to a
+// multiple of the step, so a weight off that grid moved by something else than advertised.
+describe('going up adds exactly the step', () => {
+  const linear = { id: HEAVY, sets: 3, reps: 10, prog: 'linear' }   // heavy → 5 kg default step
+
+  it('16 kg + 5 is 21, not 20', () => {
+    const p = nextPrescription(hist(HEAVY, [[16, 10, 10, 10]], { sets: 3, reps: 10 }), linear)
+    expect(p.kind).toBe('up')
+    expect(p.weight).toBe(21)
+    expect(p.why).toEqual(['Every rep last time — {0} {1} more.', 5, 'kg'])
+  })
+
+  it('17.5 kg + 5 is 22.5, not 25', () => {
+    expect(nextPrescription(hist(HEAVY, [[17.5, 10, 10, 10]], { sets: 3, reps: 10 }), linear).weight).toBe(22.5)
+  })
+
+  it('weights already on the grid behave as before', () => {
+    expect(nextPrescription(hist(HEAVY, [[100, 10, 10, 10]], { sets: 3, reps: 10 }), linear).weight).toBe(105)
+  })
+
+  it('uses your own step: 16 kg dumbbells with a 2 kg step go to 18', () => {
+    expect(nextPrescription(hist(HEAVY, [[16, 10, 10, 10]], { sets: 3, reps: 10 }), { ...linear, inc: 2 }).weight).toBe(18)
+  })
+
+  it('double progression adds exactly the step too', () => {
+    const p = nextPrescription(hist(HEAVY, [[16, 12, 12, 12]], { sets: 3, reps: 12 }), { id: HEAVY, sets: 3, reps: 12, repsMin: 8, prog: 'double' })
+    expect(p.kind).toBe('up')
+    expect(p.weight).toBe(21)
+    expect(p.reps).toBe(8)
+  })
+
+  it('a Greyskull double jump adds exactly two steps', () => {
+    const p = nextPrescription(hist(HEAVY, [[16, 5, 5, 10]], { sets: 3, reps: 5 }), { id: HEAVY, sets: 3, reps: 5, prog: 'greyskull' })
+    expect(p.weight).toBe(26)
+  })
+
+  it('keeps one decimal, with no float noise', () => {
+    expect(nextPrescription(hist(LIFT, [[16.1, 5, 5, 5]], { sets: 3, reps: 5 }), { id: LIFT, sets: 3, reps: 5 }).weight).toBe(18.6)
+  })
+})
