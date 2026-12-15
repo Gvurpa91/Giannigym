@@ -153,6 +153,15 @@ invite code and gives it to a client; the account created with it is that traine
   overwrite them; the client's app picks them up when it opens. The client can change weights, sets
   and alternatives, but not the exercises; sending again replaces the client's copy, and removing
   them deletes it. The file is deleted when the client leaves or is detached.
+- **Progress.** The trainer opens a client's progress: workouts in the last 30 days and per week,
+  the strength trend (estimated 1RM) of the exercises the client does most, and recent workouts
+  set by set. Body weight and measurements (including the weight logged with a workout) are shown
+  only if the client turns on **Settings → Share body data**; leaving the trainer turns it off.
+  Notes and settings are never sent to the trainer.
+- **Notifications** (for devices with notifications on): a client is told when its trainer sends
+  or removes routines; any account with an end date is told 7 days and again 1 day before its
+  access ends; a trainer whose time ran out is told until when its clients can still train. Access
+  notices go out between 9:00 and 21:00 in the user's time zone (UTC if they never set a reminder).
 
 Prefer to keep the whole thing off the open internet? A VPN or an auth proxy (Authelia, Cloudflare
 Access…) in front still works, and composes with the above.

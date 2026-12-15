@@ -15,14 +15,18 @@ self.addEventListener('push', e => {
     icon: 'icon-512.png',
     badge: 'icon-180.png',
     tag: data.tag || 'opengym',
-    renotify: true
+    renotify: true,
+    data: { url: data.url || '' }   // a screen to open on tap, e.g. '#/plan'
   }))
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()
+  const hash = e.notification.data?.url || ''
+  const target = new URL('./' + (hash.startsWith('#') ? hash : ''), self.registration.scope).href
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(clients => {
     const c = clients.find(c => 'focus' in c)
-    return c ? c.focus() : self.clients.openWindow('./')
+    if (!c) return self.clients.openWindow(target)
+    return c.focus().then(w => (hash && w && 'navigate' in w ? w.navigate(target) : w))
   }))
 })
 

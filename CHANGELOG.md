@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Personal trainers: client progress and notifications (phase 4)
+
+- A trainer opens a client's **Progress**: workouts in the last 30 days and per week, the
+  estimated-1RM trend of the exercises the client does most, and recent workouts set by set
+  (`GET /api/trainer/client/progress`, a whitelisted copy: no notes or settings).
+- Body weight and measurements reach the trainer only with the client's consent (Settings →
+  Share body data, `POST /api/me/share-body`, open even while locked); leaving the trainer clears it.
+- Push notifications, in the recipient's language: routines sent or removed by the trainer; access
+  ending in 7 days and in 1 day (any account with an end date); a trainer whose time ran out, with
+  the date its clients can train until.
+- Tapping a notification opens the screen it is about (the Coach's notification included); before,
+  the service worker always opened the home screen.
+
 ### Personal trainers: routines for clients (phase 3)
 
 - From a client's page a trainer sends routines from its own plan, optionally with their week

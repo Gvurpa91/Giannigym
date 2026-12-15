@@ -23,7 +23,14 @@ export const PUSH_KEYS = [
   'Test notification — this is what alerts look like.',
   'Your Coach has been reading',
   '1 suggestion after this week',
-  '{0} suggestions after this week'
+  '{0} suggestions after this week',
+  '{0} updated your routines',
+  'Open the app to see them.',
+  'Your trainer removed the routines they had assigned you.',
+  'Your access ends soon',
+  'Your access ends on {0}. Ask the administrator to renew it.',
+  'Your access has ended',
+  'Your clients can train until {0}. Renew to keep them active.'
 ];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');

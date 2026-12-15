@@ -11,7 +11,7 @@ import {
 import webpush from 'web-push';
 import { tp } from './push-i18n.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
-  effectiveAccess, activeClients, cannotTakeClient, leaveTrainer } from './access.js';
+  effectiveAccess, activeClients, cannotTakeClient, leaveTrainer, expiryNotice } from './access.js';
 import { validatePlanBundle } from './trainer-plan.js';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
@@ -63,7 +63,7 @@ const accessNow = user => effectiveAccess(user, findUser);
 // a trainer's client also learns its trainer's name (for "ask Sara to renew").
 const publicAccess = user => {
   const a = accessNow(user);
-  return { role: roleOf(user), ...a, ...(a.client ? { trainerName: nameOf(a.trainerId) } : {}) };
+  return { role: roleOf(user), ...a, ...(a.client ? { trainerName: nameOf(a.trainerId), shareBody: !!user.shareBody } : {}) };
 };
 const userJson = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(isAdmin(user) ? { role: roleOf(user) } : { role: roleOf(user), access: publicAccess(user) }) });
 // An account whose paid time ran out keeps a session but can only sync, export its own data and
@@ -71,7 +71,7 @@ const userJson = user => ({ id: user.id, name: user.name, admin: isAdmin(user), 
 // Saving stays open on purpose: workouts logged offline before the end date must still reach the
 // server, and the app is local-first anyway, so refusing the save would only lose data.
 const isLocked = user => !!user && !isAdmin(user) && accessNow(user).expired;
-const OPEN_WHEN_LOCKED = new Set(['GET /api/health', 'GET /api/config', 'GET /api/me', 'GET /api/data', 'PUT /api/data', 'POST /api/me/leave-trainer', 'POST /api/logout', 'POST /api/logout/all',
+const OPEN_WHEN_LOCKED = new Set(['GET /api/health', 'GET /api/config', 'GET /api/me', 'GET /api/data', 'PUT /api/data', 'POST /api/me/leave-trainer', 'POST /api/me/share-body', 'POST /api/logout', 'POST /api/logout/all',
   'POST /api/register/options', 'POST /api/register/verify', 'POST /api/login/options', 'POST /api/login/verify']);
 function saveDb() { atomicWrite(dbFile, JSON.stringify(db, null, 2)); }
 function atomicWrite(file, content) {
@@ -795,6 +795,7 @@ const routes = {
     const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
     if (!c) return json(res, 404, { error: 'no such client' });
     const doc = writePtPlan(c.id, me.id, validatePlanBundle(body.bundle));
+    notifyClientPlan(c, me, true);
     json(res, 200, { plan: ptPlanSummary(doc) });
   },
 
@@ -803,7 +804,7 @@ const routes = {
     const body = await readBody(req);
     const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
     if (!c) return json(res, 404, { error: 'no such client' });
-    if (readPtPlan(c.id)?.bundle) writePtPlan(c.id, me.id, null);
+    if (readPtPlan(c.id)?.bundle) { writePtPlan(c.id, me.id, null); notifyClientPlan(c, me, false); }
     json(res, 200, { plan: null });
   },
 
@@ -818,6 +819,28 @@ const routes = {
       client: true,
       plan: doc ? { version: doc.version, updatedAt: doc.updatedAt, byName: nameOf(user.trainerId), bundle: doc.bundle } : null
     });
+  },
+
+  // A client's training history, for its trainer: workouts only, unless the client agreed to
+  // share body weight and measurements too. Personal notes never leave the account.
+  'GET /api/trainer/client/progress': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const id = new URL(req.url, 'http://x').searchParams.get('id');
+    const c = db.users.find(u => u.id === id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    json(res, 200, clientProgress(readState(c.id) || {}, !!c.shareBody));
+  },
+
+  // The client's consent to show body weight and measurements to its trainer. Open while locked:
+  // withdrawing consent must always be possible.
+  'POST /api/me/share-body': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (!user.trainerId) return json(res, 400, { error: 'this account has no trainer' });
+    const body = await readBody(req);
+    if (body.on === true) user.shareBody = true; else delete user.shareBody;
+    saveDb();
+    json(res, 200, { user: userJson(user) });
   },
 
   // A client may leave its trainer at any time, even while suspended. It becomes a normal
@@ -838,6 +861,73 @@ const routes = {
   // a cycle. Every one of them is inert while the feature is unconfigured.
   ...coachRoutes({ json, readBody, readSession, requireAdmin })
 };
+
+/* ---------- personal trainer: progress, notifications ---------- */
+const PROGRESS_WORKOUTS = 200;
+// What a trainer may read of a client's state. Whitelisted field by field so nothing new in the
+// state (notes, settings, Coach data) reaches the trainer by accident; the body weight logged
+// with a workout counts as body data and follows the client's consent.
+function clientProgress(S, shareBody) {
+  const workouts = (S.workouts || []).slice(-PROGRESS_WORKOUTS).map(w => ({
+    id: w.id, d: w.d, start: w.start, end: w.end, name: w.name || '',
+    entries: (w.entries || []).map(e => ({
+      id: e.id, ...(e.topW ? { topW: e.topW } : {}),
+      sets: (e.sets || []).map(x => {
+        const o = {};
+        for (const k of ['w', 'r', 'sec', 'min', 'speed', 'done', 'rir', 'rpe']) if (x[k] !== undefined) o[k] = x[k];
+        return o;
+      })
+    })),
+    ...(shareBody && w.bw ? { bw: w.bw } : {})
+  }));
+  const used = new Set(workouts.flatMap(w => w.entries.map(e => e.id)));
+  return {
+    unit: S.unit === 'lb' ? 'lb' : 'kg',
+    total: (S.workouts || []).length,
+    workouts,
+    customEx: (S.customEx || []).filter(x => used.has(x.id)).map(x => ({ id: x.id, name: x.name, bp: x.bp })),
+    shareBody,
+    body: shareBody ? { bodyweight: S.bodyweight || [], measures: S.measures || [] } : null
+  };
+}
+
+function notifyClientPlan(client, trainer, updated) {
+  if (isLocked(client)) return;
+  const lang = langOf(client.id);
+  sendPush(client.id, updated
+    ? { title: tp(lang, '{0} updated your routines', trainer.name), body: tp(lang, 'Open the app to see them.'), tag: 'trainer-plan', url: '#/plan' }
+    : { title: tp(lang, 'Your trainer removed the routines they had assigned you.'), body: '', tag: 'trainer-plan', url: '#/plan' });
+}
+
+// A date in the recipient's language, e.g. "22 dicembre 2026". Node ships full ICU.
+function fmtDateFor(lang, iso) {
+  try { return new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch { return iso.slice(0, 10); }
+}
+
+// Access running out: one notice a week before the end, one in the last day, and for a trainer
+// one when its time has ended while its clients are still in their grace days. Sent between 9:00
+// and 21:00 in the user's time zone (the one their reminder uses; UTC when they never set one).
+function expiryNotices(now = Date.now()) {
+  for (const user of db.users) {
+    if (isAdmin(user) || !db.subs.some(s => s.userId === user.id)) continue;
+    const n = expiryNotice(user, now);
+    if (!n || user.expiryNotice === n.key) continue;
+    if (n.stage === 'grace' && !activeClients(db.users, user.id).length) continue;
+    const S = readState(user.id) || {};
+    const local = userNow(S.reminder?.tz || 'UTC');
+    const hour = local ? Number(local.hhmm.slice(0, 2)) : 12;
+    if (hour < 9 || hour >= 21) continue;
+    user.expiryNotice = n.key;
+    saveDb();
+    const lang = S.lang || 'en';
+    sendPush(user.id, n.stage === 'grace'
+      ? { title: tp(lang, 'Your access has ended'), body: tp(lang, 'Your clients can train until {0}. Renew to keep them active.', fmtDateFor(lang, n.date)), tag: 'access', url: '#/settings' }
+      : { title: tp(lang, 'Your access ends soon'), body: tp(lang, 'Your access ends on {0}. Ask the administrator to renew it.', fmtDateFor(lang, n.date)), tag: 'access', url: '#/settings' });
+  }
+}
+setInterval(expiryNotices, 10 * 60000).unref();
+setTimeout(expiryNotices, 30000).unref();   // and soon after a restart, rather than up to 10 min later
 
 /* ---------- Coach: boot recovery, notifications, scheduled reviews ---------- */
 // A job that was running when the process died is not coming back; say so rather than leaving

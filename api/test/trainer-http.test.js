@@ -166,6 +166,46 @@ const bundle = { opengym_plan: 1, routines: [
   { id: 'rB', name: 'Full body B', emoji: 'dumbbell', ex: [{ id: '0032', sets: 3, reps: 10 }] }
 ], customEx: [], week: { 1: 'rA', 4: 'rB' } };
 
+test("a trainer reads its client's workouts, and body data only with the client's consent", async () => {
+  const state = JSON.parse(fs.readFileSync(path.join(DATA, 'state-c1.json'), 'utf8'));
+  fs.writeFileSync(path.join(DATA, 'state-c1.json'), JSON.stringify({
+    ...state, unit: 'kg', notes: { '0025': 'private' }, measures: [{ d: '2026-12-01', waist: 84 }],
+    customEx: [{ id: 'cx1', name: 'Band pull', bp: 'back' }, { id: 'cx2', name: 'Unused', bp: 'back' }],
+    workouts: [{ id: 'w1', d: '2026-12-01', start: 1, end: 2, name: 'A', bw: 80, note: 'tired',
+      entries: [{ id: '0025', note: 'private', sets: [{ w: 60, r: 8, done: true, rir: 2, junk: 'x' }] }, { id: 'cx1', sets: [{ w: 5, r: 15, done: true }] }] }]
+  }));
+  assert.equal((await call('pt2', 'GET', '/api/trainer/client/progress?id=c1')).status, 404);
+  assert.equal((await call('c1', 'GET', '/api/trainer/client/progress?id=c1')).status, 403);
+
+  let r = await call('pt', 'GET', '/api/trainer/client/progress?id=c1');
+  assert.equal(r.status, 200);
+  assert.equal(r.body.shareBody, false);
+  assert.equal(r.body.body, null);
+  const w = r.body.workouts[0];
+  assert.equal(w.bw, undefined, 'the weight logged with a workout is body data');
+  assert.equal(w.note, undefined);
+  assert.equal(w.entries[0].note, undefined);
+  assert.deepEqual(w.entries[0].sets[0], { w: 60, r: 8, done: true, rir: 2 });
+  assert.deepEqual(r.body.customEx, [{ id: 'cx1', name: 'Band pull', bp: 'back' }]);
+  assert.equal(JSON.stringify(r.body).includes('private'), false);
+
+  assert.equal((await call('solo', 'POST', '/api/me/share-body', { on: true })).status, 400);
+  const on = await call('c1', 'POST', '/api/me/share-body', { on: true });
+  assert.equal(on.body.user.access.shareBody, true);
+  r = await call('pt', 'GET', '/api/trainer/client/progress?id=c1');
+  assert.equal(r.body.shareBody, true);
+  assert.equal(r.body.workouts[0].bw, 80);
+  assert.deepEqual(r.body.body.measures, [{ d: '2026-12-01', waist: 84 }]);
+
+  const off = await call('c1', 'POST', '/api/me/share-body', { on: false });
+  assert.equal(off.body.user.access.shareBody, false);
+  assert.equal((await call('pt', 'GET', '/api/trainer/client/progress?id=c1')).body.body, null);
+  // Consent is given to one trainer: leaving drops it, so it does not carry over to the next.
+  await call('c1', 'POST', '/api/me/share-body', { on: true });
+  const db = JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8'));
+  assert.equal(db.users.find(u => u.id === 'c1').shareBody, true);
+});
+
 test('a trainer assigns routines to its own client only, and the client fetches them', async () => {
   assert.equal((await call('pt2', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle })).status, 404);
   assert.equal((await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: { routines: [] } })).status, 400);
@@ -197,6 +237,7 @@ test('an update and a removal each bump the version; leaving the trainer drops t
   assert.equal(cleared.body.plan.bundle, null);
   await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle });
   assert.equal((await call('c1', 'POST', '/api/me/leave-trainer', {})).status, 200);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(DATA, 'db.json'), 'utf8')).users.find(u => u.id === 'c1').shareBody, undefined, 'consent goes with the trainer');
   // locked now (no time of its own) — once the admin activates it, it learns it is on its own
   assert.equal((await call('c1', 'GET', '/api/me/plan')).status, 402);
   await call('boss', 'POST', '/api/admin/user/grant', { id: 'c1', months: 1 });
