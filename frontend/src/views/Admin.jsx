@@ -10,19 +10,12 @@ import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import AdminCoach from './AdminCoach.jsx'
 import { AccessCard, NewInviteSheet, accessLabel, stepLabel } from './AdminAccess.jsx'
+import { ta, plural, relTime as rel } from '../lib/admin-i18n.js'
+import { useLang } from '../lib/i18n.js'
 
 // Admin-only operator dashboard (owner passkey + admin flag; guarded again server-side).
-// Deliberately English-only — it isn't part of the translated end-user surface, so it stays
-// out of the per-language string packs.
-
-const rel = ts => {
-  if (!ts) return 'never'
-  const s = Math.max(0, (Date.now() - ts) / 1000)
-  if (s < 60) return 'just now'
-  if (s < 3600) return Math.floor(s / 60) + 'm ago'
-  if (s < 86400) return Math.floor(s / 3600) + 'h ago'
-  return Math.floor(s / 86400) + 'd ago'
-}
+// Not part of the translated end-user surface: its strings live in lib/admin-i18n.js
+// (English, Italian, German, French, Spanish) instead of the per-language string packs.
 const dur = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60) + 'm' }
 
 function UserDetail({ id, onChanged, close }) {
@@ -30,42 +23,42 @@ function UserDetail({ id, onChanged, close }) {
   const toast = useUI(s => s.toast)
   const load = () => api('/api/admin/user?id=' + encodeURIComponent(id)).then(setD).catch(e => toast(e.message))
   useEffect(() => { load() }, [id])
-  if (!d) return <div className="muted small">Loading…</div>
+  if (!d) return <div className="muted small">{ta('Loading…')}</div>
   const u = d.user
   const setDisabled = disabled => {
     api('/api/admin/user/disable', { method: 'POST', body: JSON.stringify({ id: u.id, disabled }) })
-      .then(() => { toast(disabled ? 'User disabled' : 'User enabled'); onChanged(); close() })
+      .then(() => { toast(ta(disabled ? 'User disabled' : 'User enabled')); onChanged(); close() })
       .catch(e => toast(e.message))
   }
   return <>
     <h3 className="capitalize">{u.name}</h3>
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '8px 0 12px' }}>
-      {u.admin && <span className="tag acc">admin</span>}
-      {!u.admin && u.role === 'trainer' && <span className="tag acc">personal trainer</span>}
-      {!u.admin && u.access?.expired && <span className="tag" style={{ color: 'var(--red)' }}>{u.access.pending ? 'not activated' : 'expired'}</span>}
-      {u.disabled && <span className="tag" style={{ color: 'var(--red)' }}>disabled</span>}
-      {u.invitedBy && <span className="tag">invite {u.invitedBy}</span>}
-      <span className="tag">joined {u.created ? fmtDate(u.created.slice(0, 10)) : '—'}</span>
+      {u.admin && <span className="tag acc">{ta('admin')}</span>}
+      {!u.admin && u.role === 'trainer' && <span className="tag acc">{ta('personal trainer')}</span>}
+      {!u.admin && u.access?.expired && <span className="tag" style={{ color: 'var(--red)' }}>{ta(u.access.pending ? 'not activated' : 'expired')}</span>}
+      {u.disabled && <span className="tag" style={{ color: 'var(--red)' }}>{ta('disabled')}</span>}
+      {u.invitedBy && <span className="tag">{ta('invite {0}', u.invitedBy)}</span>}
+      <span className="tag">{ta('joined {0}', u.created ? fmtDate(u.created.slice(0, 10)) : '—')}</span>
     </div>
     <div className="tiles" style={{ textAlign: 'left' }}>
-      <div className="tile"><div className="l">Workouts</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.workouts.length}</div></div>
-      <div className="tile"><div className="l">Weigh-ins</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.bodyweight.length}</div></div>
-      <div className="tile"><div className="l">Routines</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.routines.length}</div></div>
-      <div className="tile"><div className="l">Last sync</div><div className="v" style={{ fontSize: '.95rem' }}>{rel(d.lastSync)}</div></div>
+      <div className="tile"><div className="l">{ta('Workouts')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.workouts.length}</div></div>
+      <div className="tile"><div className="l">{ta('Weigh-ins')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.bodyweight.length}</div></div>
+      <div className="tile"><div className="l">{ta('Routines')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.routines.length}</div></div>
+      <div className="tile"><div className="l">{ta('Last sync')}</div><div className="v" style={{ fontSize: '.95rem' }}>{rel(d.lastSync)}</div></div>
     </div>
     {!u.admin && <button className={'btn ' + (u.disabled ? 'primary' : 'danger')} style={{ margin: '12px 0 4px' }}
       onClick={() => u.disabled ? setDisabled(false)
-        : confirmSheet({ title: 'Disable ' + u.name + '?', message: 'They are signed out everywhere and can no longer sync or log in until re-enabled.', confirmText: 'Disable', danger: true, onConfirm: () => setDisabled(true) })}>
-      {u.disabled ? 'Enable account' : 'Disable account'}</button>}
+        : confirmSheet({ title: ta('Disable {0}?', u.name), message: ta('They are signed out everywhere and can no longer sync or log in until re-enabled.'), confirmText: ta('Disable'), danger: true, onConfirm: () => setDisabled(true) })}>
+      {ta(u.disabled ? 'Enable account' : 'Disable account')}</button>}
     {!u.admin && <AccessCard key={JSON.stringify(u.access) + u.role} user={u} grants={d.grants} credits={d.credits} onChanged={() => { load(); onChanged() }} />}
-    <h4 className="sec">Workout history</h4>
+    <h4 className="sec">{ta('Workout history')}</h4>
     {d.workouts.length ? <div className="list" style={{ gap: 0 }}>
       {d.workouts.slice(0, 60).map(w => <div key={w.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
         <div><div className="small" style={{ fontWeight: 600 }}>{w.name}</div>
-          <div className="dim" style={{ fontSize: '.72rem' }}>{fmtDate(w.d, true)} · {fmtDur((w.end || w.start) - w.start)} · {setsDone(w)} sets{w.prs?.length ? ' · ' + w.prs.length + ' PR' : ''}</div></div>
+          <div className="dim" style={{ fontSize: '.72rem' }}>{fmtDate(w.d, true)} · {fmtDur((w.end || w.start) - w.start)} · {plural(setsDone(w), '{0} set', '{0} sets')}{w.prs?.length ? ' · ' + w.prs.length + ' PR' : ''}</div></div>
         <span className="small muted">{fmtVol(w.vol ?? workoutVolume(w), d.unit)}</span>
       </div>)}
-    </div> : <div className="empty small">No workouts logged.</div>}
+    </div> : <div className="empty small">{ta('No workouts logged.')}</div>}
   </>
 }
 
@@ -74,31 +67,32 @@ function InvitesCard({ invites, reload, inviteOnly }) {
   const openSheet = useUI(s => s.openSheet)
   const gen = () => openSheet(close => <NewInviteSheet close={close} onCreated={reload} />)
   const revoke = code => api('/api/admin/invites/revoke', { method: 'POST', body: JSON.stringify({ code }) })
-    .then(() => { toast('Code revoked'); reload() }).catch(e => toast(e.message))
+    .then(() => { toast(ta('Code revoked')); reload() }).catch(e => toast(e.message))
   const open = (invites || []).filter(i => !i.usedBy)
   const used = (invites || []).filter(i => i.usedBy)
   return <div className="card">
-    <div className="row between"><h2 style={{ margin: 0 }}>Invite codes</h2>
-      <Button variant="primary" size="sm" onClick={gen} icon="plus">Generate</Button></div>
-    <div className="small muted" style={{ margin: '6px 0 10px' }}>{open.length} unused · {used.length} redeemed</div>
+    <div className="row between"><h2 style={{ margin: 0 }}>{ta('Invite codes')}</h2>
+      <Button variant="primary" size="sm" onClick={gen} icon="plus">{ta('Generate')}</Button></div>
+    <div className="small muted" style={{ margin: '6px 0 10px' }}>{ta('{0} unused · {1} redeemed', open.length, used.length)}</div>
     {!inviteOnly && <div className="small" style={{ margin: '0 0 10px', color: 'var(--red)', lineHeight: 1.4 }}>
-      Invite-only is off (INVITE_ONLY): anyone can sign up without a code and gets unlimited access. Turn it on to sell access with credits.</div>}
+      {ta('Invite-only is off (INVITE_ONLY): anyone can sign up without a code and gets unlimited access. Turn it on to sell access with credits.')}</div>}
     {open.map(i => <div key={i.code} className="row between" style={{ padding: '7px 2px', borderBottom: '1px solid var(--sep)' }}>
       <span style={{ fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace', fontWeight: 500, letterSpacing: '.06em' }}
-        onClick={() => { navigator.clipboard?.writeText(i.code).catch(() => {}); toast('Copied ' + i.code) }}>{i.code}
+        onClick={() => { navigator.clipboard?.writeText(i.code).catch(() => {}); toast(ta('Copied {0}', i.code)) }}>{i.code}
         <span className="dim" style={{ fontFamily: 'inherit', letterSpacing: 0, fontWeight: 400, fontSize: '.75rem', marginLeft: 8 }}>
-          {i.role === 'trainer' ? 'trainer' : 'user'}{i.months != null ? ' · ' + stepLabel(i.months) : ''}</span></span>
-      <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => revoke(i.code)} aria-label="revoke"><Icon name="trash" /></button>
+          {ta(i.role === 'trainer' ? 'trainer' : 'user')}{i.months != null ? ' · ' + stepLabel(i.months) : ''}</span></span>
+      <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => revoke(i.code)} aria-label={ta('revoke')}><Icon name="trash" /></button>
     </div>)}
     {used.map(i => <div key={i.code} className="row between dim" style={{ padding: '7px 2px', fontSize: '.8rem' }}>
-      <span style={{ fontFamily: 'monospace' }}>{i.code}</span><span>→ {i.usedByName || 'used'}</span>
+      <span style={{ fontFamily: 'monospace' }}>{i.code}</span><span>→ {i.usedByName || ta('used')}</span>
     </div>)}
-    {!open.length && !used.length && <div className="dim small">No codes yet — generate one to invite someone.</div>}
+    {!open.length && !used.length && <div className="dim small">{ta('No codes yet — generate one to invite someone.')}</div>}
   </div>
 }
 
 export default function Admin() {
   const nav = useNavigate()
+  useLang()
   const user = useStore(s => s.user)
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
@@ -107,7 +101,7 @@ export default function Admin() {
   const [inviteOnly, setInviteOnly] = useState(true)
   const [credits, setCredits] = useState(null)
 
-  const loadUsers = () => api('/api/admin/users').then(d => { setUsers(d.users); setInviteOnly(d.invite_only); setCredits(d.credits ?? 0) }).catch(e => toast(e.message || 'Failed to load'))
+  const loadUsers = () => api('/api/admin/users').then(d => { setUsers(d.users); setInviteOnly(d.invite_only); setCredits(d.credits ?? 0) }).catch(e => toast(e.message || ta('Failed to load')))
   const loadInvites = () => api('/api/admin/invites').then(d => setInvites(d.invites)).catch(() => {})
   // poll every 15s so the "training now" section stays live without a manual refresh
   useEffect(() => { if (!user?.admin) return; loadUsers(); loadInvites(); const iv = setInterval(loadUsers, 15000); return () => clearInterval(iv) }, [])
@@ -121,27 +115,27 @@ export default function Admin() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/settings')} aria-label="Back"><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 8 }}><h1 style={{ margin: 0 }}>Admin</h1>
-        <div className="sub">{users ? users.length + ' users · ' + activeCount + ' active this week' : 'Loading…'}</div></div>
-      <button className="iconbtn" onClick={() => { loadUsers(); loadInvites() }} aria-label="refresh">↻</button>
+      <button className="iconbtn" onClick={() => nav('/settings')} aria-label={ta('Back')}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, marginLeft: 8 }}><h1 style={{ margin: 0 }}>{ta('Admin')}</h1>
+        <div className="sub">{users ? ta('{0} users · {1} active this week', users.length, activeCount) : ta('Loading…')}</div></div>
+      <button className="iconbtn" onClick={() => { loadUsers(); loadInvites() }} aria-label={ta('refresh')}>↻</button>
     </div>
 
     <div className="tiles" style={{ marginBottom: 12 }}>
-      <div className="tile"><div className="l">Users</div><div className="v">{users ? users.length : '—'}</div></div>
-      <div className="tile"><div className="l">Training now</div><div className="v" style={{ color: liveUsers.length ? 'var(--acc)' : undefined }}>{users ? liveUsers.length : '—'}</div></div>
-      <div className="tile"><div className="l">Active 7d</div><div className="v">{users ? activeCount : '—'}</div></div>
-      <div className="tile"><div className="l">Disabled</div><div className="v">{users ? disabledCount : '—'}</div></div>
-      <div className="tile"><div className="l">Trainers</div><div className="v">{users ? users.filter(u => !u.admin && u.role === 'trainer').length : '—'}</div></div>
-      <div className="tile"><div className="l">Expired</div><div className="v" style={{ color: expiredCount ? 'var(--red)' : undefined }}>{users ? expiredCount : '—'}</div></div>
-      <div className="tile"><div className="l">Credits given</div><div className="v">{credits ?? '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Users')}</div><div className="v">{users ? users.length : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Training now')}</div><div className="v" style={{ color: liveUsers.length ? 'var(--acc)' : undefined }}>{users ? liveUsers.length : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Active 7d')}</div><div className="v">{users ? activeCount : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Disabled')}</div><div className="v">{users ? disabledCount : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Trainers')}</div><div className="v">{users ? users.filter(u => !u.admin && u.role === 'trainer').length : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Expired')}</div><div className="v" style={{ color: expiredCount ? 'var(--red)' : undefined }}>{users ? expiredCount : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Credits given')}</div><div className="v">{credits ?? '—'}</div></div>
     </div>
 
     {liveUsers.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
-      <h2 className="row" style={{ margin: '0 0 8px', gap: 6 }}><Icon name="dot" style={{ fontSize: 10, color: 'var(--green)' }} />Training now</h2>
+      <h2 className="row" style={{ margin: '0 0 8px', gap: 6 }}><Icon name="dot" style={{ fontSize: 10, color: 'var(--green)' }} />{ta('Training now')}</h2>
       {liveUsers.map(u => <div key={u.id} className="row between" style={{ padding: '8px 2px', borderBottom: '1px solid var(--sep)' }} onClick={() => openUser(u.id)}>
         <div><div className="small" style={{ fontWeight: 600 }}>{u.name}</div>
-          <div className="dim" style={{ fontSize: '.72rem' }}>{u.live.name} · ex {u.live.exIdx}/{u.live.exTotal} · {u.live.setsDone}/{u.live.setsTotal} sets</div></div>
+          <div className="dim" style={{ fontSize: '.72rem' }}>{u.live.name} · {ta('exercise {0}/{1}', u.live.exIdx, u.live.exTotal)} · {ta('{0}/{1} sets', u.live.setsDone, u.live.setsTotal)}</div></div>
         <span className="tag acc">{dur(Date.now() - u.live.startedAt)}</span>
       </div>)}
     </div>}
@@ -150,15 +144,15 @@ export default function Admin() {
 
     <InvitesCard invites={invites} reload={loadInvites} inviteOnly={inviteOnly} />
 
-    <h4 className="sec">Users</h4>
+    <h4 className="sec">{ta('Users')}</h4>
     <div className="list">
       {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
-        <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginRight: 5 }} />}{u.name} {u.admin && <span className="tag acc" style={{ marginLeft: 4 }}>admin</span>}{u.disabled && <span className="tag" style={{ marginLeft: 4, color: 'var(--red)' }}>off</span>}{!u.admin && u.role === 'trainer' && <span className="tag acc" style={{ marginLeft: 4 }}>PT</span>}</div>
-          <div className="ss">{u.live ? 'training now · ' + u.live.name : u.workouts + ' workouts' + (u.lastWorkout ? ' · last ' + fmtDate(u.lastWorkout) : '') + ' · synced ' + rel(u.lastSync)}</div>
-          {!u.admin && <div className="ss" style={{ color: u.access?.expired ? 'var(--red)' : undefined }}>access {accessLabel(u.access)}{u.credits ? ' · ' + u.credits + ' cr' : ''}</div>}</div>
-        {u.hasPush && <Icon name="bell" title="push enabled" style={{ fontSize: 15, color: 'var(--label-3)' }} />}<Icon name="chevronRight" className="chev" />
+        <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginRight: 5 }} />}{u.name} {u.admin && <span className="tag acc" style={{ marginLeft: 4 }}>{ta('admin')}</span>}{u.disabled && <span className="tag" style={{ marginLeft: 4, color: 'var(--red)' }}>{ta('off')}</span>}{!u.admin && u.role === 'trainer' && <span className="tag acc" style={{ marginLeft: 4 }}>{ta('PT')}</span>}</div>
+          <div className="ss">{u.live ? ta('training now · {0}', u.live.name) : plural(u.workouts, '{0} workout', '{0} workouts') + (u.lastWorkout ? ' · ' + ta('last {0}', fmtDate(u.lastWorkout)) : '') + ' · ' + ta('synced {0}', rel(u.lastSync))}</div>
+          {!u.admin && <div className="ss" style={{ color: u.access?.expired ? 'var(--red)' : undefined }}>{ta('access {0}', accessLabel(u.access))}{u.credits ? ' · ' + ta('{0} cr', u.credits) : ''}</div>}</div>
+        {u.hasPush && <Icon name="bell" title={ta('push enabled')} style={{ fontSize: 15, color: 'var(--label-3)' }} />}<Icon name="chevronRight" className="chev" />
       </div>)}
-      {users && !users.length && <div className="empty">No users yet.</div>}
+      {users && !users.length && <div className="empty">{ta('No users yet.')}</div>}
     </div>
   </div>
 }
