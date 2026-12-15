@@ -321,7 +321,9 @@ export function removeExercise(bundle, routineId, index) {
   return { ...bundle, routines }
 }
 
-/** The bundle as parsePlan expects it: builder-only fields stripped from exercises. */
+/** The bundle as parsePlan expects it: builder-only fields stripped from exercises.
+ *  The suggested swaps are kept, as plain ids: they become the exercise's alternatives, the ones
+ *  offered by "Switch exercise" during the workout when a machine is taken. */
 export function toPlanFile(bundle) {
   return {
     opengym_plan: 1,
@@ -332,8 +334,9 @@ export function toPlanFile(bundle) {
     routines: bundle.routines.map(r => ({
       id: r.id, name: r.name, emoji: r.emoji, prog: r.prog, why: r.why,
       ex: r.ex.map(e => {
-        const { alt: _alt, slot: _slot, role: _role, ...keep } = e
-        return keep
+        const { alt, slot: _slot, role: _role, ...keep } = e
+        const ids = (alt || []).map(a => a.id)
+        return ids.length ? { ...keep, alt: ids } : keep
       })
     }))
   }

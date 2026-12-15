@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Ready-made programs
+
+- New "Ready-made programs" screen (Workouts tab, and the empty plan): 9 fixed weekly plans,
+  filterable by goal — beginner full body, full body 2 + 1 bonus, strength 5 × 5, upper/lower
+  hypertrophy, push/pull/legs ×2, fat loss (weights + cardio), minimal effective dose, home with
+  dumbbells only, and a muscular endurance circuit. Each shows why it works and the published
+  sources it follows (ACSM position stands, WHO guidelines, meta-analyses on volume, frequency,
+  load and proximity to failure, a review on time-efficient training).
+- Every exercise comes with up to 3 alternatives, ready for "Switch exercise" in the workout.
+  Adding a program uses the plan-import path: routines are added, the week schedule optionally
+  replaced.
+- Program builder: its suggested swaps are now kept as the exercise's alternatives when the plan
+  is applied, instead of being dropped.
+
 ### Progression: the step shown is the step applied
 
 - Going up used to snap the new weight to a multiple of the step, so an off-grid weight moved by

@@ -61,7 +61,18 @@ describe('2 days · 60 min · full gym · full body', () => {
     mergePlan(s, parsed, { schedule: true })
     expect(s.routines).toHaveLength(2)
     expect(Object.keys(s.week)).toHaveLength(2)
-    s.routines.forEach(r => r.ex.forEach(e => { expect(e.alt).toBeUndefined(); expect(e.slot).toBeUndefined() }))
+    s.routines.forEach(r => r.ex.forEach(e => { expect(e.slot).toBeUndefined(); expect(e.role).toBeUndefined() }))
+  })
+  it('keeps the suggested swaps as the exercise alternatives (ids, at most 3)', () => {
+    const parsed = parsePlan(toPlanFile(b))
+    const s = { routines: [], week: {}, customEx: [] }
+    mergePlan(s, parsed, { schedule: true })
+    const withAlt = s.routines.flatMap(r => r.ex).filter(e => e.alt)
+    expect(withAlt.length).toBeGreaterThan(0)
+    withAlt.forEach(e => {
+      expect(e.alt.length).toBeLessThanOrEqual(3)
+      e.alt.forEach(a => { expect(typeof a).toBe('string'); expect(a).not.toBe(e.id) })
+    })
   })
 })
 
