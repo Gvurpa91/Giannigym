@@ -95,10 +95,18 @@ export default function Plan() {
       <div style={{ height: 14 }} />
       <Button variant="primary" icon="clipboard" onClick={() => nav('/builder')}>{t('Build my program')}</Button>
       <div style={{ height: 8 }} />
+      <Button icon="list" onClick={() => nav('/programs')}>{t('Choose a ready-made program')}</Button>
+      <div style={{ height: 8 }} />
       <Button icon="sparkles" onClick={loadStarterPlan}>{t('Load starter plan (Push / Pull / Legs)')}</Button>
       <div style={{ height: 8 }} />
       <Button onClick={addRoutine}>{t('Build my own plan')}</Button>
     </div>}
+
+    <button className="row-card" onClick={() => nav('/programs')}>
+      <span className="row-card-m"><span className="row-card-t">{t('Ready-made programs')}</span>
+        <span className="row-card-s">{t('Weekly plans for strength, muscle, fat loss and more')}</span></span>
+      <Icon name="chevronRight" className="chev" />
+    </button>
 
     <button className="row-card" onClick={() => nav('/library')}>
       <span className="row-card-m"><span className="row-card-t">{t('Exercise library')}</span>

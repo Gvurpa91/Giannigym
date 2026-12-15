@@ -1419,3 +1419,7 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .item .ss.alt-line{display:flex;align-items:center;gap:5px;color:var(--label-3)}
 .item .ss.alt-line .icn{font-size:12px;flex:none}
 .item.on .tt{font-weight:700}
+/* Ready-made programs: a card that is also the link to the program. */
+.prog-card{display:block;width:100%;text-align:left;font:inherit;color:inherit}
+.prog-card .chev{flex:none;margin-top:4px}
+.prog-refs{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;line-height:1.4}
