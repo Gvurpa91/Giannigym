@@ -172,7 +172,7 @@ Tutto in `.env` (vedi `.env.example`):
 | `DOMAIN`         | Dominio per il certificato di Caddy (solo con `docker-compose.caddy.yml`) | *(nessuno)* |
 | `RP_NAME`        | Nome mostrato nel prompt della passkey                  | `GianniGym`             |
 | `ADMIN_UIDS`     | Id utente con la dashboard admin (separati da virgola)  | *(nessuno)*             |
-| `INVITE_ONLY`    | Richiedi un codice invito per creare un profilo         | *(off)*                 |
+| `INVITE_ONLY`    | Richiedi un codice invito per creare un profilo (serve per vendere l'accesso a crediti) | *(off)* |
 | `COACH_DISABLED` | Forza il Coach AI spento                                | *(non impostato)*       |
 
 ## Sviluppo

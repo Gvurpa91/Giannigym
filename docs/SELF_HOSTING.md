@@ -115,6 +115,25 @@ out and locked out everywhere until you re-enable it), and — with `INVITE_ONLY
 revoking invite codes. Existing accounts keep working when you switch invite-only on. Admin access
 is gated by your passkey and enforced server-side, so it needs no separate login.
 
+### Roles, access time and credits
+
+Each account is a **user** or a **personal trainer**, and has access time sold in credits: a month
+costs 1 credit for a user and 10 for a trainer (a trainer's clients, coming in a later release, do
+not use credits of their own). From an account's page in the dashboard you give it 1, 3, 6, 12 or
+24 months, or unlimited; the credits are worked out from the role, time still left is extended
+rather than lost, and every grant goes into a ledger (`db.json` → `grants`) with who gave it and
+when. The latest grant can be undone.
+
+- An invite code carries the role and the starting time of the account that signs up with it
+  ("none" creates it locked, waiting for a grant).
+- When the time runs out the app shows an "access expired" screen: the account can still sync,
+  export a backup and sign out; everything else answers `402` until it gets more time. Admins never
+  expire.
+- Accounts created before this existed are unlimited. With `INVITE_ONLY` off, anyone who signs up
+  without a code is unlimited too, so set `INVITE_ONLY=1` if you sell access.
+- The app works offline, so the lock is enforced by the server and the app screen, not on data
+  already on a phone.
+
 Prefer to keep the whole thing off the open internet? A VPN or an auth proxy (Authelia, Cloudflare
 Access…) in front still works, and composes with the above.
 

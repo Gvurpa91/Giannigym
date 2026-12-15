@@ -28,6 +28,7 @@ import CoachIntake from './views/CoachIntake.jsx'
 import CoachProposal from './views/CoachProposal.jsx'
 import ProgramBuilder from './views/ProgramBuilder.jsx'
 import Programs from './views/Programs.jsx'
+import AccessExpired from './views/AccessExpired.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -59,6 +60,8 @@ function Shell() {
   useWakeLock(!!S.active && S.keepAwake !== false)
 
   const authed = user || isGuest
+  // Paid time ran out: the app is replaced by a screen that can only export, re-check or sign out.
+  const locked = !!user && !user.admin && !!user.access?.expired
   if (!ready && !authed) return (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center', fontSize: 34, color: 'var(--label-3)' }}>
@@ -73,7 +76,7 @@ function Shell() {
           re-mounts the boundary, so the tab bar is always a way out */}
       <div id="app" className="vfade" key={loc.pathname}>
         <ErrorBoundary>
-          {!authed ? <Login /> : (
+          {!authed ? <Login /> : locked ? <AccessExpired /> : (
             <Routes>
               <Route path="/home" element={<Home />} />
               <Route path="/plan" element={<Plan />} />
@@ -98,8 +101,8 @@ function Shell() {
           )}
         </ErrorBoundary>
       </div>
-      <TabBar />
-      <RestTimer />
+      {!locked && <TabBar />}
+      {!locked && <RestTimer />}
       <Modals />
       <Toast />
     </>

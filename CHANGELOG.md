@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Roles, access time and credits (personal trainer, phase 1)
+
+- Accounts have a role (user or personal trainer) and access time sold in credits: a month costs
+  1 credit for a user, 10 for a trainer. The admin gives 1/3/6/12/24 months or unlimited from the
+  account's page; remaining time is extended, never lost; every grant is in a ledger
+  (`db.grants`), and the latest one can be undone. The dashboard shows trainers, expired accounts
+  and total credits given.
+- Invite codes carry the role and starting time of the account they create (or none: locked until
+  a grant).
+- Expired accounts see an "access expired" screen (re-check, export backup, sign out). The API
+  answers 402 to everything except signing in/out, `/api/me` and syncing the account's own data,
+  and skips their workout reminders and scheduled Coach reviews. Admins never expire; accounts from
+  before this release are unlimited.
+- Settings shows your access (role, end date, days left in the last two weeks).
+
 ### Ready-made programs
 
 - New "Ready-made programs" screen (Workouts tab, and the empty plan): 9 fixed weekly plans,
