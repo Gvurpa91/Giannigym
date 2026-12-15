@@ -147,6 +147,12 @@ invite code and gives it to a client; the account created with it is that traine
   trainer's page, and can detach a client from its trainer. A client can also leave its trainer
   from Settings or from the locked screen. Either way it becomes a normal account with no time,
   locked until the admin gives it some.
+- **Assigned routines.** From a client's page the trainer picks routines from its own plan (and,
+  optionally, their week days) and sends them. The server keeps them in
+  `data/ptplan-<client id>.json`, separate from the client's own data, so the client's sync can't
+  overwrite them; the client's app picks them up when it opens. The client can change weights, sets
+  and alternatives, but not the exercises; sending again replaces the client's copy, and removing
+  them deletes it. The file is deleted when the client leaves or is detached.
 
 Prefer to keep the whole thing off the open internet? A VPN or an auth proxy (Authelia, Cloudflare
 Access…) in front still works, and composes with the above.
