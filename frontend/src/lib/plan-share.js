@@ -10,6 +10,7 @@
 
 import { EXIDX } from './exercises.js'
 import { modeOf, fmtSec } from './history.js'
+import { altsOf } from './alternatives.js'
 import { uid, todayISO, DAYN, fmtNum, exCount } from './format.js'
 import { t } from './i18n.js'
 import { APP_NAME } from './brand.js'
@@ -40,6 +41,8 @@ function cleanEx(e) {
   if (e.inc > 0) o.inc = e.inc
   if (e.repsMin != null) o.repsMin = e.repsMin
   if (e.sg) o.sg = e.sg
+  const alt = altsOf(e)
+  if (alt.length) o.alt = alt
   return o
 }
 
@@ -48,7 +51,7 @@ export function buildPlanBundle(S, name) {
   const routines = (S.routines || []).map(r => ({
     id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(cleanEx)
   }))
-  const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
+  const usedIds = new Set(routines.flatMap(r => r.ex.flatMap(e => [e.id, ...(e.alt || [])])))
   const customEx = (S.customEx || [])
     .filter(c => usedIds.has(c.id))
     .map(c => ({ id: c.id, n: c.n, bp: c.bp, ...(c.desc ? { desc: c.desc } : {}) }))
@@ -80,6 +83,12 @@ export function parsePlan(raw) {
       const ok = !!e && (known.has(e.id) || !!EXIDX[e.id])
       if (!ok) dropped++
       return ok
+    }).map(e => {
+      // Alternatives follow the same rule; one that resolves to nothing is just left out.
+      if (e.alt == null) return e
+      const { alt, ...rest } = e
+      const kept = altsOf(e).filter(id => known.has(id) || !!EXIDX[id])
+      return kept.length ? { ...rest, alt: kept } : rest
     })
   }))
   return {
@@ -120,7 +129,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       name: r.name || t('Shared routine'),
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
-      ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id }))
+      ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id, ...(e.alt ? { alt: e.alt.map(id => exIdMap[id] || id) } : {}) }))
     })
   })
   if (schedule) {

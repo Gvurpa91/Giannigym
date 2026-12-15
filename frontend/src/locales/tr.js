@@ -872,4 +872,17 @@ export default {
   'Keep going — add more under “Exercises” at the top': 'Devam et — üstteki “Egzersizler”den daha fazla ekle',
   '1Y': '1Y',
   'skipped': 'atlandı',
+  // Exercise alternatives + server push notifications
+  'Pick an alternative': 'Bir alternatif seç',
+  'Alternatives': 'Alternatifler',
+  'Machine taken? During the workout you can switch to one of these. Up to {0}.': 'Makine dolu mu? Antrenman sırasında bunlardan birine geçebilirsin. En fazla {0}.',
+  'Add alternative': 'Alternatif ekle',
+  'Switch exercise': 'Egzersizi değiştir',
+  'Sets already logged stay on {0}; the rest move to the one you pick.': 'Kaydedilen setler {0} üzerinde kalır; kalanlar seçtiğin egzersize geçer.',
+  'For this workout only — your routine stays as it is.': 'Sadece bu antrenman için — rutinin değişmez.',
+  'Not done yet': 'Henüz yapılmadı',
+  'Test notification — this is what alerts look like.': 'Test bildirimi — uyarılar böyle görünür.',
+  'Your Coach has been reading': 'Koçun haftanı inceledi',
+  '1 suggestion after this week': 'Bu haftadan sonra 1 öneri',
+  '{0} suggestions after this week': 'Bu haftadan sonra {0} öneri',
 }

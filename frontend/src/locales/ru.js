@@ -872,4 +872,17 @@ export default {
   'Keep going — add more under “Exercises” at the top': 'Продолжай — добавь ещё через «Упражнения» вверху',
   '1Y': '1Г',
   'skipped': 'пропущен',
+  // Exercise alternatives + server push notifications
+  'Pick an alternative': 'Выбери альтернативу',
+  'Alternatives': 'Альтернативы',
+  'Machine taken? During the workout you can switch to one of these. Up to {0}.': 'Тренажёр занят? Во время тренировки можно переключиться на одно из этих упражнений. До {0}.',
+  'Add alternative': 'Добавить альтернативу',
+  'Switch exercise': 'Сменить упражнение',
+  'Sets already logged stay on {0}; the rest move to the one you pick.': 'Уже записанные подходы останутся за {0}; остальные перейдут к выбранному упражнению.',
+  'For this workout only — your routine stays as it is.': 'Только для этой тренировки — твой план не меняется.',
+  'Not done yet': 'Ещё не выполнялось',
+  'Test notification — this is what alerts look like.': 'Тестовое уведомление — так выглядят оповещения.',
+  'Your Coach has been reading': 'Тренер разобрал твою неделю',
+  '1 suggestion after this week': 'Предложений по итогам недели: 1',
+  '{0} suggestions after this week': 'Предложений по итогам недели: {0}',
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { EXDB, EXIDX, BODYPARTS, isCardio, allExercises, equipmentOf } from './lib/exercises.js'
+import { EXDB, EXIDX, BODYPARTS, isCardio, allExercises, equipmentOf, exOr } from './lib/exercises.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, MONTHS_LONG, ACCENTS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf } from './lib/history.js'
 import { beep, vibrate } from './lib/sound.js'
@@ -22,6 +22,7 @@ import { buildPlanBundle, parsePlan, mergePlan, printPlan } from './lib/plan-sha
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from './lib/progression.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
+import { withOptions, altsOf, MAX_ALT } from './lib/alternatives.js'
 import { noteFor, setNote, NOTE_MAX } from './lib/notes.js'
 import { wHi, bwHi, parseWeight } from './lib/weight.js'
 import { SITES, SITE_LABEL, setMeasures, deleteMeasures, latest as latestMeasures, lengthUnit, toDisplay } from './lib/measures.js'
@@ -498,11 +499,11 @@ function usageMap(st) {
   st.workouts.forEach(w => w.entries.forEach(e => { u[e.id] = (u[e.id] || 0) + 1 }))
   return u
 }
-function ExercisePicker({ onPick, close }) {
+function ExercisePicker({ onPick, close, title, initialBp = '' }) {
   const st = useStore(s => s.S)
   const usage = usageMap(st)
   const [q, setQ] = useState('')
-  const [bp, setBp] = useState('')          // '' = all, '★' = chosen, else a body part
+  const [bp, setBp] = useState(initialBp)   // '' = all, '★' = chosen, else a body part
   const [eq, setEq] = useState('')          // '' = any equipment
   const [shown, setShown] = useState(50)
   const ql = q.toLowerCase().trim()
@@ -517,7 +518,7 @@ function ExercisePicker({ onPick, close }) {
   const chosenCount = Object.keys(usage).length
   return <>
     {/* Search and filters stay pinned while the list scrolls under them. */}
-    <h3>{t('Add exercise')}</h3>
+    <h3>{title || t('Add exercise')}</h3>
     <div className="pickhead">
       <div className="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
         <input className="input" placeholder={t('Search {0} exercises…', all.length)} value={q} onChange={e => { setQ(e.target.value); setShown(50) }} /></div>
@@ -538,7 +539,7 @@ function ExercisePicker({ onPick, close }) {
     {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
   </>
 }
-export const exercisePicker = onPick => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} />)
+export const exercisePicker = (onPick, opts = {}) => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} {...opts} />)
 
 /* ============================ exercise config ============================ */
 // Progression settings for one exercise (issue #17). Shown inside the config sheet because
@@ -567,10 +568,41 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
   </>
 }
 
-function ExConfig({ ex, existing, onSave, onDelete, close, routine }) {
+// Up to MAX_ALT stand-ins for when the planned machine is taken — switched to from the
+// workout screen. The picker opens on the same body part as the exercise, the likeliest place
+// for a substitute, and can be widened from there.
+function AltFields({ ex, alts, setAlts }) {
+  const add = () => {
+    const h = exercisePicker(pick => {
+      h.close()
+      if (pick.id !== ex.id && !alts.includes(pick.id)) setAlts([...alts, pick.id].slice(0, MAX_ALT))
+    }, { title: t('Pick an alternative'), initialBp: ex.bp === 'cardio' ? '' : (ex.bp || '') })
+  }
+  return <>
+    <h4 className="sec">{t('Alternatives')}</h4>
+    {alts.length > 0 && <div className="list" style={{ marginBottom: 8 }}>
+      {alts.map(id => {
+        const a = exOr(id)
+        return <div key={id} className="item">
+          <Thumb ex={a} />
+          <div className="grow"><div className="tt capitalize">{a.n}</div><div className="ss capitalize">{t(a.tg || a.bp)} · {t(a.eq)}</div></div>
+          <button className="iconbtn" aria-label={t('Remove')} onClick={() => setAlts(alts.filter(x => x !== id))}><Icon name="xmark" /></button>
+        </div>
+      })}
+    </div>}
+    <div className="small dim" style={{ marginBottom: 8 }}>
+      {t('Machine taken? During the workout you can switch to one of these. Up to {0}.', MAX_ALT)}
+    </div>
+    {alts.length < MAX_ALT && <Button icon="plus" onClick={add}>{t('Add alternative')}</Button>}
+    <div style={{ height: 18 }} />
+  </>
+}
+
+function ExConfig({ ex, existing, onSave: onSaveCfg, onDelete, close, routine, withAlts }) {
   const st = useStore(s => s.S)
   const cardio = isCardio(ex.id)
   const [c, setC] = useState(existing || defaultConfig(ex.id))
+  const [alts, setAlts] = useState(() => altsOf({ ...(existing || {}), id: ex.id }))
   // Cardio keeps its own duration+speed form; the reps/time choice (issue #16) is offered for
   // everything else, which is where the gap was — planks, hangs, wall sits, loaded carries.
   const mode = cardio ? 'cardio' : modeOf({ ...c, id: ex.id })
@@ -578,6 +610,7 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine }) {
   const setMode = m => setC(x => ({ ...defaultConfig(ex.id, m), ...x, mode: m }))
   const save = () => {
     close()
+    const onSave = cfg => onSaveCfg(withAlts && alts.length ? { ...cfg, alt: alts } : cfg)
     const sets = Math.max(1, Math.round(c.sets) || (cardio ? 1 : 3))
     // Only carry progression settings that differ from the inherited default, so a plan file
     // stays readable and "follow the routine" keeps meaning exactly that.
@@ -624,12 +657,13 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine }) {
       {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
     </div>}
     <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} />
+    {withAlts && <AltFields ex={ex} alts={alts} setAlts={setAlts} />}
     <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Add to routine')}</Button>
     {ex.custom && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {onDelete && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { close(); onDelete() }}>{t('Remove from routine')}</Button></>}
   </>
 }
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} onSave={onSave} onDelete={onDelete} routine={routine} close={close} />)
+export const exConfigSheet = (ex, existing, onSave, onDelete, routine, withAlts = false) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} onSave={onSave} onDelete={onDelete} routine={routine} withAlts={withAlts} close={close} />)
 
 /* ============================ glyph picker ============================ */
 // Grouped by what the glyph means for a training day, so picking one is a scan
@@ -865,7 +899,7 @@ export function beginWorkout(routineId, bw) {
   // kept on the entry purely so the workout can explain the number it chose.
   const entries = (r ? r.ex : []).map(cfg => {
     const plan = nextPrescription(st, cfg, r)
-    return { id: cfg.id, sg: cfg.sg, target: { ...cfg }, plan, sets: applyPrescription(buildSets(st, cfg), plan) }
+    return withOptions({ id: cfg.id, sg: cfg.sg, target: { ...cfg }, plan, sets: applyPrescription(buildSets(st, cfg), plan) }, cfg)
   })
   update(s => {
     s.active = { id: uid(), d: todayISO(), start: Date.now(), routineId, name: r ? r.name : t('Freestyle'), bw: bw || null, cur: 0, entries }

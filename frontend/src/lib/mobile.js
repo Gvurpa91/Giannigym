@@ -9,7 +9,7 @@
 //
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
-import { t } from './i18n.js'
+import { t, setLang } from './i18n.js'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
 
@@ -43,6 +43,9 @@ export async function syncReminder(S, interactive = false) {
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
     if (perm.display !== 'granted') return false
+    // The text is fixed into the OS schedule here, so the app language has to be loaded first.
+    // At launch this runs before the UI has applied it, and would otherwise schedule English.
+    await setLang(S.lang || 'en')
     const [hour, minute] = (r.time || '08:00').split(':').map(Number)
     const notifications = Object.entries(S.week || {})
       .filter(([, rid]) => rid && (S.routines || []).some(x => x.id === rid))

@@ -1178,6 +1178,7 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .fx-name{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .fx-name h1{font-size:26px;line-height:30px;font-weight:600;letter-spacing:-.04em;margin:0;overflow-wrap:anywhere}
 .fx-name .fx-ib{width:36px;height:36px;font-size:15px}
+.fx-name-b{display:flex;gap:8px;flex:none}
 .fx-ss{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:4px}
 .fx-ss>svg{color:var(--label-3);flex:none}
 .fx-ss button{height:34px;padding:0 12px;border-radius:17px;background:var(--surface-2);color:var(--label);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
@@ -1413,3 +1414,8 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .wz-foot{margin-top:auto;position:sticky;bottom:calc(var(--sab) + 12px);padding-top:8px}
 .wz-foot .wl-btn{width:100%}
 .wz-foot .wl-btn:disabled{opacity:.35}
+
+/* Exercise alternatives: the read-only line under a routine entry, and the current choice in the switch sheet. */
+.item .ss.alt-line{display:flex;align-items:center;gap:5px;color:var(--label-3)}
+.item .ss.alt-line .icn{font-size:12px;flex:none}
+.item.on .tt{font-weight:700}

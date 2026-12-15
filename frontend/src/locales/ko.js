@@ -872,4 +872,17 @@ export default {
   'Keep going — add more under “Exercises” at the top': '계속하세요 — 위쪽 ‘운동’에서 더 추가',
   '1Y': '1년',
   'skipped': '건너뜀',
+  // Exercise alternatives + server push notifications
+  'Pick an alternative': '대체 운동 선택',
+  'Alternatives': '대체 운동',
+  'Machine taken? During the workout you can switch to one of these. Up to {0}.': '기구가 사용 중인가요? 운동 중에 이 중 하나로 바꿀 수 있어요. 최대 {0}개.',
+  'Add alternative': '대체 운동 추가',
+  'Switch exercise': '운동 바꾸기',
+  'Sets already logged stay on {0}; the rest move to the one you pick.': '이미 기록한 세트는 {0}에 남고, 나머지는 선택한 운동으로 옮겨져요.',
+  'For this workout only — your routine stays as it is.': '이번 운동에만 적용돼요 — 루틴은 그대로예요.',
+  'Not done yet': '아직 안 해봤어요',
+  'Test notification — this is what alerts look like.': '테스트 알림 — 알림은 이렇게 표시돼요.',
+  'Your Coach has been reading': '코치가 이번 주 기록을 검토했어요',
+  '1 suggestion after this week': '이번 주 제안 1개',
+  '{0} suggestions after this week': '이번 주 제안 {0}개',
 }
