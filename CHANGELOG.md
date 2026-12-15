@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Exercise alternatives
+
+- A routine exercise can name up to 3 alternatives (exercise settings → Alternatives). Machine
+  taken? The switch button on the workout screen moves the slot to one of them, for that
+  session only. Sets already logged stay on the exercise they were done on; the rest move to
+  the alternative, which starts from its own history, never from the main exercise's weight.
+- Alternatives travel with shared plans (export, import, custom exercises included).
+
+### Notifications in the app language
+
+- Server push notifications (rest timer, workout-day reminder, test, Coach) are sent in the
+  language set in Settings instead of always in English. The text comes from the frontend
+  locale packs via `scripts/build-push-strings.mjs` → `api/push-strings.json` (checked in CI).
+- Mobile app: the workout-day reminder was scheduled at launch before the language had loaded,
+  so it went out in English until something else re-synced it. It now loads the language first.
+
 ### Stress test fixes
 
 - The API answers an oversized body with 413 (it used to reset the connection) and malformed

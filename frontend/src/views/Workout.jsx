@@ -9,12 +9,13 @@ import { fmtNum, todayISO, exCount, DAYN } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
 import { t } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
-import Media from '../components/Media.jsx'
+import Media, { Thumb } from '../components/Media.jsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
 import { glyphOf } from '../lib/glyphs.js'
+import { optionsOf, canSwitch, switchEntry } from '../lib/alternatives.js'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -157,6 +158,33 @@ function ExercisesSheet({ close, onJump, onAdd, onDiscard }) {
   </>
 }
 
+/* ---------- switch to an alternative ---------- */
+// The slot's planned exercise and its alternatives, each with the last load you used on it,
+// so "the hack squat is taken" is one tap away from the right weight on the leg press.
+function SwitchSheet({ entry, onPick, close }) {
+  const S = useStore(s => s.S)
+  const started = entry.sets.some(s => s.done)
+  return <>
+    <h3>{t('Switch exercise')}</h3>
+    <div className="small dim" style={{ margin: '-4px 2px 12px' }}>
+      {started ? t('Sets already logged stay on {0}; the rest move to the one you pick.', cap(exOr(entry.id).n))
+        : t('For this workout only — your routine stays as it is.')}
+    </div>
+    <div className="list">
+      {optionsOf(entry).map((id, k) => {
+        const ex = exOr(id), cur = id === entry.id
+        const last = lastEntryFor(S, id)
+        const sub = [k === 0 ? t('Planned') : null, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
+        return <div key={id} className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} onClick={() => { close(); if (!cur) onPick(id) }}>
+          <Thumb ex={ex} />
+          <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss">{sub}</div></div>
+          {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
+        </div>
+      })}
+    </div>
+  </>
+}
+
 /* ---------- active workout ---------- */
 function ActiveWorkout() {
   const nav = useNavigate()
@@ -207,6 +235,12 @@ function ActiveWorkout() {
   const removeSet = idx => mutEntry(idx, e => { if (e.sets.length > 1) e.sets.pop() })
   const goUnit = k => { setPickE(null); setPickS(null); update(s => { s.active.cur = units[k][0] }); toTop() }
   const jump = idx => { setPickS(null); setPickE(idx); update(s => { s.active.cur = idx }); toTop() }
+  const switchTo = (idx, id) => {
+    let next = -1
+    update(s => { next = switchEntry(s, s.active, idx, id, s.routines.find(r => r.id === s.active.routineId)) })
+    if (next >= 0) { setPickS(null); setPickE(next); toTop() }
+  }
+  const openSwitch = idx => useUI.getState().openSheet(close => <SwitchSheet entry={A.entries[idx]} onPick={id => switchTo(idx, id)} close={close} />)
 
   // A timed set is held, not typed. The work timer records what was actually held — an early
   // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
@@ -391,7 +425,10 @@ function ActiveWorkout() {
       </div>
       <div className="fx-name">
         <h1>{cap(ex.n)}</h1>
-        <button className="fx-ib" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
+        <div className="fx-name-b">
+          {canSwitch(entry) && <button className="fx-ib" aria-label={t('Switch exercise')} title={t('Switch exercise')} onClick={() => openSwitch(eIdx)}><Icon name="shuffle" /></button>}
+          <button className="fx-ib" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
+        </div>
       </div>
       {isSuperset && <div className="fx-ss" role="tablist" aria-label={t('Superset')}>
         <Icon name="link" />
