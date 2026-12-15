@@ -15,9 +15,9 @@ node_modules/
 .DS_Store
 
 # Local AI-assistant tooling — contributor's own setup, not part of the app
+# (CLAUDE.md is tracked in this fork: it carries the fork's rules for cloud sessions)
 .claude/
 .codex/
-CLAUDE.md
 AGENTS.md
 graphify-out/
 
