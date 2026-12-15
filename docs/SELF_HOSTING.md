@@ -118,8 +118,8 @@ is gated by your passkey and enforced server-side, so it needs no separate login
 ### Roles, access time and credits
 
 Each account is a **user** or a **personal trainer**, and has access time sold in credits: a month
-costs 1 credit for a user and 10 for a trainer (a trainer's clients, coming in a later release, do
-not use credits of their own). From an account's page in the dashboard you give it 1, 3, 6, 12 or
+costs 1 credit for a user and 10 for a trainer (a trainer's clients do not use credits of their
+own, see below). From an account's page in the dashboard you give it 1, 3, 6, 12 or
 24 months, or unlimited; the credits are worked out from the role, time still left is extended
 rather than lost, and every grant goes into a ledger (`db.json` → `grants`) with who gave it and
 when. The latest grant can be undone.
@@ -133,6 +133,20 @@ when. The latest grant can be undone.
   without a code is unlimited too, so set `INVITE_ONLY=1` if you sell access.
 - The app works offline, so the lock is enforced by the server and the app screen, not on data
   already on a phone.
+
+**Personal trainers and their clients.** A trainer opens **Settings → My clients**, creates an
+invite code and gives it to a client; the account created with it is that trainer's client.
+
+- A client has no access time of its own and uses no credits: it can train while its trainer can,
+  plus 7 days after the trainer's time runs out. If the admin disables the trainer, or makes it a
+  normal user (refused while it still has clients), its clients are suspended at once. Nothing is
+  deleted: renewing or re-enabling the trainer brings them back.
+- A trainer sees only its own clients — name, number of workouts, date of the last one — and can
+  pause or resume each of them. A paused client is locked and does not count toward the limit.
+- The admin can set how many active clients a trainer may have (none set = no limit) from the
+  trainer's page, and can detach a client from its trainer. A client can also leave its trainer
+  from Settings or from the locked screen. Either way it becomes a normal account with no time,
+  locked until the admin gives it some.
 
 Prefer to keep the whole thing off the open internet? A VPN or an auth proxy (Authelia, Cloudflare
 Access…) in front still works, and composes with the above.

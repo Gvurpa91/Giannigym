@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Personal trainers and their clients (phase 2)
+
+- A personal trainer has a **My clients** screen: it creates invite codes for clients, sees only
+  the clients that signed up with its codes (name, number of workouts, last workout) and can pause
+  or resume each one.
+- A client uses no credits and has no access time of its own: it can train while its trainer can,
+  plus 7 days of grace after the trainer's time ends; a disabled trainer suspends its clients at
+  once. Paused or suspended clients see a screen that names their trainer, and can leave the
+  trainer (they become a normal account, locked until the admin gives them time).
+- The admin sets a per-trainer limit on active clients, sees who is whose client, and can detach a
+  client. Grants and role changes are refused on a client; demoting a trainer that still has
+  clients is refused.
+
 ### Admin dashboard in five languages
 
 - The admin dashboard (users, invites, access and credits, AI Coach) now follows the app language

@@ -16,6 +16,7 @@ import { coachAvailable, hasConsent } from '../lib/coach.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
+import { confirmLeaveTrainer } from './Trainer.jsx'
 
 // How long this account can still train, and as what. Time is granted by the administrator.
 function AccessRow({ user }) {
@@ -23,6 +24,9 @@ function AccessRow({ user }) {
   const left = a.until ? Math.ceil((Date.parse(a.until) - Date.now()) / 86400000) : null
   const sub = a.unlimited ? t('Unlimited access')
     : t('Access until {0}', fmtDateY(a.until)) + (left != null && left <= 14 ? ' · ' + t(left === 1 ? '{0} day left' : '{0} days left', left) : '')
+  // A trainer's client has no time of its own: it shows its trainer, and the trainer's end date.
+  if (a.client) return <Row icon="person" iconTint={left != null && left <= 7 ? 'var(--red)' : 'var(--green)'}
+    title={t('Your trainer')} subtitle={(a.trainerName || '—') + ' · ' + sub} />
   return <Row icon="calendar" iconTint={left != null && left <= 7 ? 'var(--red)' : 'var(--green)'}
     title={user.role === 'trainer' ? t('Personal trainer') : t('Your access')} subtitle={sub} />
 }
@@ -97,6 +101,8 @@ export default function Settings() {
       </> : user ? <>
         <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Signed in with passkey — data syncs to this profile.')} />
         {!user.admin && user.access && <AccessRow user={user} />}
+        {!user.admin && user.role === 'trainer' && <Row icon="person" iconTint="var(--acc)" title={t('My clients')} accessory="chevron" onClick={() => nav('/trainer')} />}
+        {!user.admin && user.access?.client && <Row icon="signOut" iconTint="var(--red)" title={t('Leave trainer')} danger onClick={() => confirmLeaveTrainer({ user, setUser, toast })} />}
         {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
         <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />
         <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />

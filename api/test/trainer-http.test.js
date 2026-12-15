@@ -1,0 +1,162 @@
+// Personal trainers and their clients, through the real server.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const API = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'gg-trainer-'));
+const SECRET = crypto.randomBytes(32).toString('hex');
+const PORT = 4100 + Math.floor(Math.random() * 800);
+const base = `http://127.0.0.1:${PORT}`;
+const sign = p => p + '.' + crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
+const cookieOf = uid => 'gymsid=' + sign(uid + ':' + (Date.now() + 864e5) + ':0');
+const ago = days => new Date(Date.now() - days * 864e5).toISOString();
+const users = [
+  { id: 'boss', name: 'Boss' },
+  { id: 'pt', name: 'Sara', role: 'trainer', access: { unlimited: true }, clientCap: 2 },
+  { id: 'pt2', name: 'Other', role: 'trainer', access: { unlimited: true } },
+  { id: 'ptold', name: 'Late PT', role: 'trainer', access: { until: ago(10) } },
+  { id: 'ptgrace', name: 'Grace PT', role: 'trainer', access: { until: ago(2) } },
+  { id: 'c1', name: 'Marco', trainerId: 'pt' },
+  { id: 'c2', name: 'Luca', trainerId: 'pt2' },
+  { id: 'c3', name: 'Anna', trainerId: 'ptold' },
+  { id: 'c4', name: 'Paolo', trainerId: 'ptgrace' },
+  { id: 'solo', name: 'Solo' }
+];
+let srv;
+
+before(async () => {
+  fs.writeFileSync(path.join(DATA, 'secret'), SECRET, { mode: 0o600 });
+  fs.writeFileSync(path.join(DATA, 'db.json'), JSON.stringify({ users, creds: [], subs: [], invites: [] }));
+  fs.writeFileSync(path.join(DATA, 'state-c1.json'), JSON.stringify({ workouts: [{ id: 'w1', d: '2026-12-01' }, { id: 'w2', d: '2026-12-08' }], bodyweight: [{ d: '2026-12-01', w: 80 }], _ts: 1 }));
+  srv = spawn(process.execPath, ['server.js'], { cwd: API, env: { ...process.env, PORT: String(PORT), DATA_DIR: DATA, ADMIN_UIDS: 'boss', INVITE_ONLY: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise((ok, ko) => { srv.stdout.on('data', d => { if (/on :/.test(d)) ok(); }); setTimeout(() => ko(new Error('server did not start')), 8000); });
+});
+after(() => { srv?.kill(); fs.rmSync(DATA, { recursive: true, force: true }); });
+
+const call = (uid, method, p, body) => fetch(base + p, {
+  method, headers: { 'content-type': 'application/json', ...(uid ? { cookie: cookieOf(uid) } : {}) }, ...(body ? { body: JSON.stringify(body) } : {})
+}).then(async r => ({ status: r.status, body: await r.json() }));
+
+test('a client is told it belongs to its trainer', async () => {
+  const me = await call('c1', 'GET', '/api/me');
+  assert.equal(me.body.user.role, 'user');
+  assert.equal(me.body.user.access.client, true);
+  assert.equal(me.body.user.access.trainerName, 'Sara');
+  assert.equal(me.body.user.access.unlimited, true);
+});
+
+test('a trainer sees only its own clients, and only workout counts', async () => {
+  const r = await call('pt', 'GET', '/api/trainer');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.clients.map(c => c.id), ['c1']);
+  assert.equal(r.body.clients[0].workouts, 2);
+  assert.equal(r.body.clients[0].lastWorkout, '2026-12-08');
+  assert.equal(r.body.clients[0].bodyweight, undefined);
+  assert.equal(r.body.cap, 2);
+  assert.equal(r.body.active, 1);
+  assert.equal((await call('solo', 'GET', '/api/trainer')).status, 403);
+  // another trainer's client looks like no client at all
+  assert.equal((await call('pt2', 'POST', '/api/trainer/client/pause', { id: 'c1', paused: true })).status, 404);
+  assert.equal((await call('pt', 'POST', '/api/trainer/client/pause', { id: 'solo', paused: true })).status, 404);
+});
+
+test("a trainer's code opens a sign-up, up to the client limit set by the admin", async () => {
+  const inv = await call('pt', 'POST', '/api/trainer/invites/new', {});
+  assert.equal(inv.status, 200);
+  const code = inv.body.invite.code;
+  assert.equal((await call(null, 'POST', '/api/register/options', { name: 'New', code })).status, 200);
+  assert.equal((await call('pt', 'GET', '/api/trainer')).body.invites[0].code, code);
+  // the admin lowers the limit to the clients the trainer already has
+  const cap = await call('boss', 'POST', '/api/admin/user/client-cap', { id: 'pt', cap: 1 });
+  assert.equal(cap.status, 200);
+  assert.equal(cap.body.clientCap, 1);
+  const full = await call('pt', 'POST', '/api/trainer/invites/new', {});
+  assert.equal(full.status, 409);
+  assert.equal(full.body.code, 'client_limit');
+  const reg = await call(null, 'POST', '/api/register/options', { name: 'New', code });
+  assert.equal(reg.status, 403);
+  assert.match(reg.body.error, /limit/);
+  assert.equal((await call('boss', 'POST', '/api/admin/user/client-cap', { id: 'pt', cap: 'lots' })).status, 400);
+  assert.equal((await call('boss', 'POST', '/api/admin/user/client-cap', { id: 'pt', cap: null })).body.clientCap, null);
+  // the admin sees whose code it is
+  const all = await call('boss', 'GET', '/api/admin/invites');
+  assert.equal(all.body.invites.find(i => i.code === code).trainerName, 'Sara');
+  // only its own trainer can revoke it
+  assert.equal((await call('pt2', 'POST', '/api/trainer/invites/revoke', { code })).status, 404);
+  assert.equal((await call('pt', 'POST', '/api/trainer/invites/revoke', { code })).status, 200);
+});
+
+test('an expired trainer cannot hand out codes', async () => {
+  assert.equal((await call('ptold', 'POST', '/api/trainer/invites/new', {})).status, 402);
+  assert.equal((await call('ptgrace', 'GET', '/api/trainer')).status, 402);
+});
+
+test('a paused client is locked but keeps its data, and comes back when resumed', async () => {
+  assert.equal((await call('pt', 'POST', '/api/trainer/client/pause', { id: 'c1', paused: true })).body.paused, true);
+  const act = await call('c1', 'POST', '/api/activity', {});
+  assert.equal(act.status, 402);
+  assert.equal(act.body.reason, 'paused');
+  assert.equal((await call('c1', 'GET', '/api/data')).status, 200);
+  assert.equal((await call('c1', 'GET', '/api/me')).body.user.access.reason, 'paused');
+  // a paused client frees its place under the limit, and resuming checks the limit again
+  await call('boss', 'POST', '/api/admin/user/client-cap', { id: 'pt', cap: 0 });
+  assert.equal((await call('pt', 'POST', '/api/trainer/client/pause', { id: 'c1', paused: false })).status, 409);
+  await call('boss', 'POST', '/api/admin/user/client-cap', { id: 'pt', cap: null });
+  assert.equal((await call('pt', 'POST', '/api/trainer/client/pause', { id: 'c1', paused: false })).body.paused, false);
+  assert.notEqual((await call('c1', 'POST', '/api/activity', {})).status, 402);
+});
+
+test("clients keep training for 7 days after their trainer's time ends", async () => {
+  const grace = await call('c4', 'GET', '/api/me');
+  assert.equal(grace.body.user.access.grace, true);
+  assert.notEqual((await call('c4', 'POST', '/api/activity', {})).status, 402);
+  const late = await call('c3', 'POST', '/api/activity', {});
+  assert.equal(late.status, 402);
+  assert.equal(late.body.reason, 'trainer_inactive');
+});
+
+test('disabling a trainer suspends its clients; enabling it brings them back', async () => {
+  await call('boss', 'POST', '/api/admin/user/disable', { id: 'pt2', disabled: true });
+  assert.equal((await call('c2', 'POST', '/api/activity', {})).body.reason, 'trainer_inactive');
+  await call('boss', 'POST', '/api/admin/user/disable', { id: 'pt2', disabled: false });
+  assert.notEqual((await call('c2', 'POST', '/api/activity', {})).status, 402);
+});
+
+test('a client can leave its trainer even while locked, and then waits for the admin', async () => {
+  const r = await call('c3', 'POST', '/api/me/leave-trainer', {});
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.access.client, undefined);
+  assert.equal(r.body.user.access.pending, true);
+  assert.equal(r.body.user.access.expired, true);
+  assert.equal((await call('c3', 'POST', '/api/me/leave-trainer', {})).status, 400);
+  // now the admin can give it time like any account
+  const g = await call('boss', 'POST', '/api/admin/user/grant', { id: 'c3', months: 1 });
+  assert.equal(g.status, 200);
+  assert.notEqual((await call('c3', 'POST', '/api/activity', {})).status, 402);
+});
+
+test("the admin sees trainers and clients, and cannot price a client's access", async () => {
+  const list = (await call('boss', 'GET', '/api/admin/users')).body.users;
+  const c1 = list.find(u => u.id === 'c1');
+  assert.equal(c1.trainerName, 'Sara');
+  assert.equal(c1.access.client, true);
+  const pt = list.find(u => u.id === 'pt');
+  assert.equal(pt.clients, 1);
+  assert.equal(pt.clientCap, null);
+  const detail = (await call('boss', 'GET', '/api/admin/user?id=pt')).body;
+  assert.deepEqual(detail.clients.map(c => c.name), ['Marco']);
+  assert.equal((await call('boss', 'POST', '/api/admin/user/grant', { id: 'c1', months: 1 })).status, 400);
+  assert.equal((await call('boss', 'POST', '/api/admin/user/role', { id: 'c1', role: 'trainer' })).status, 400);
+  assert.equal((await call('boss', 'POST', '/api/admin/user/role', { id: 'pt', role: 'user' })).status, 409);
+  assert.equal((await call('boss', 'POST', '/api/admin/user/client-cap', { id: 'solo', cap: 3 })).status, 400);
+  const d = await call('boss', 'POST', '/api/admin/user/detach', { id: 'c2' });
+  assert.equal(d.status, 200);
+  assert.equal(d.body.access.pending, true);
+  assert.deepEqual((await call('pt2', 'GET', '/api/trainer')).body.clients, []);
+});
