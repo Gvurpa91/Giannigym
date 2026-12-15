@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Admin dashboard in five languages
+
+- The admin dashboard (users, invites, access and credits, AI Coach) now follows the app language
+  in English, Italian, German, French and Spanish; other app languages show it in English. Its
+  strings live in `frontend/src/lib/admin-i18n.js`, outside the end-user locale packs, and a test
+  fails if a translation is missing or a view uses a string that is not in the dictionary.
+
 ### Roles, access time and credits (personal trainer, phase 1)
 
 - Accounts have a role (user or personal trainer) and access time sold in credits: a month costs
