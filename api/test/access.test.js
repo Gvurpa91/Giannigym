@@ -1,7 +1,7 @@
 // Credits and access time: the pure rules (access.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, accessOf, grant, undoGrant, applyInvite, creditTotal, creditsFor, roleOf } from '../access.js';
+import { addMonths, accessOf, grant, undoGrant, applyInvite, creditTotal, creditsFor, roleOf, effectiveAccess, cannotTakeClient, leaveTrainer, TRAINER_GRACE_DAYS } from '../access.js';
 
 const NOW = Date.parse('2026-03-15T10:00:00Z');
 
@@ -112,4 +112,79 @@ test('an old invite leaves the account unlimited; months 0 opens it locked', () 
   assert.equal(accessOf(b, NOW).pending, true);
   grant(b, 1, { now: NOW });
   assert.equal(accessOf(b, NOW).pending, undefined);
+});
+
+/* ---------- personal trainers and clients ---------- */
+const DAY = 86400000;
+const T0 = Date.parse('2027-03-10T12:00:00Z');
+const iso = t => new Date(t).toISOString();
+const world = list => id => list.find(u => u.id === id);
+
+test("a trainer's code makes a client: no role, no time, no credits", () => {
+  const u = { id: 'c' };
+  assert.equal(applyInvite(u, { code: 'X', trainerId: 'pt', createdBy: 'pt', role: 'trainer', months: 12 }, T0), null);
+  assert.equal(u.trainerId, 'pt');
+  assert.equal(u.role, undefined);
+  assert.equal(u.access, undefined);
+});
+
+test('a client follows its trainer, plus 7 days of grace', () => {
+  const pt = { id: 'pt', role: 'trainer', access: { until: iso(T0 + 10 * DAY) } };
+  const c = { id: 'c', trainerId: 'pt' };
+  const find = world([pt, c]);
+  const a = effectiveAccess(c, find, T0);
+  assert.equal(a.client, true);
+  assert.equal(a.expired, false);
+  assert.equal(a.until, iso(T0 + (10 + TRAINER_GRACE_DAYS) * DAY));
+  pt.access = { until: iso(T0 - 3 * DAY) };           // trainer expired 3 days ago: grace
+  const g = effectiveAccess(c, find, T0);
+  assert.equal(g.expired, false);
+  assert.equal(g.grace, true);
+  pt.access = { until: iso(T0 - 8 * DAY) };           // past the grace
+  const x = effectiveAccess(c, find, T0);
+  assert.equal(x.expired, true);
+  assert.equal(x.reason, 'trainer_inactive');
+  pt.access = { unlimited: true };
+  assert.equal(effectiveAccess(c, find, T0).unlimited, true);
+});
+
+test('a paused client, or one whose trainer is disabled or demoted, is locked at once', () => {
+  const pt = { id: 'pt', role: 'trainer', access: { unlimited: true } };
+  const c = { id: 'c', trainerId: 'pt', clientPaused: true };
+  const find = world([pt, c]);
+  assert.equal(effectiveAccess(c, find, T0).reason, 'paused');
+  delete c.clientPaused;
+  pt.disabled = true;
+  assert.equal(effectiveAccess(c, find, T0).reason, 'trainer_inactive');
+  delete pt.disabled; delete pt.role;
+  assert.equal(effectiveAccess(c, find, T0).reason, 'trainer_inactive');
+  assert.equal(effectiveAccess({ id: 'o', trainerId: 'gone' }, find, T0).expired, true);
+});
+
+test("a client's own access field is ignored; a pending trainer gives no grace", () => {
+  const pt = { id: 'pt', role: 'trainer', access: { until: iso(T0 - DAY), pending: true } };
+  const c = { id: 'c', trainerId: 'pt', access: { unlimited: true } };
+  assert.equal(effectiveAccess(c, world([pt, c]), T0).expired, true);
+});
+
+test('the client limit counts active clients only, and an expired trainer takes none', () => {
+  const pt = { id: 'pt', role: 'trainer', access: { unlimited: true }, clientCap: 2 };
+  const users = [pt, { id: 'a', trainerId: 'pt' }, { id: 'b', trainerId: 'pt', clientPaused: true }];
+  assert.equal(cannotTakeClient(pt, users, T0), null);
+  users.push({ id: 'c', trainerId: 'pt' });
+  assert.match(cannotTakeClient(pt, users, T0), /limit/);
+  delete pt.clientCap;
+  assert.equal(cannotTakeClient(pt, users, T0), null);
+  pt.access = { until: iso(T0 - DAY) };
+  assert.match(cannotTakeClient(pt, users, T0), /expired/);
+  assert.equal(cannotTakeClient({ id: 'u', access: { unlimited: true } }, users, T0), 'not a trainer');
+});
+
+test('leaving a trainer makes a normal account that waits for the admin', () => {
+  const c = { id: 'c', trainerId: 'pt', clientPaused: true };
+  leaveTrainer(c, T0);
+  assert.equal(c.trainerId, undefined);
+  assert.equal(c.clientPaused, undefined);
+  assert.deepEqual(accessOf(c, T0), { unlimited: false, legacy: false, until: iso(T0), expired: true, pending: true });
+  assert.throws(() => leaveTrainer(c, T0), /no trainer/);
 });

@@ -13,7 +13,7 @@ export async function api(path, opts) {
     if (r.status === 402 && data.code === 'access_expired') {
       import('../store/useStore.js').then(({ useStore }) => {
         const { user, setUser } = useStore.getState()
-        if (user && !user.access?.expired) setUser({ ...user, access: { ...(user.access || {}), unlimited: false, expired: true, until: data.until || null } })
+        if (user && !user.access?.expired) setUser({ ...user, access: { ...(user.access || {}), unlimited: false, expired: true, until: data.until || null, ...(data.reason ? { reason: data.reason } : {}) } })
       }).catch(() => {})
     }
     const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; throw e

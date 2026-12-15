@@ -9,7 +9,7 @@ import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import AdminCoach from './AdminCoach.jsx'
-import { AccessCard, NewInviteSheet, accessLabel, stepLabel } from './AdminAccess.jsx'
+import { AccessCard, ClientCard, TrainerClientsCard, NewInviteSheet, accessLabel, stepLabel } from './AdminAccess.jsx'
 import { ta, plural, relTime as rel } from '../lib/admin-i18n.js'
 import { useLang } from '../lib/i18n.js'
 
@@ -35,7 +35,8 @@ function UserDetail({ id, onChanged, close }) {
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '8px 0 12px' }}>
       {u.admin && <span className="tag acc">{ta('admin')}</span>}
       {!u.admin && u.role === 'trainer' && <span className="tag acc">{ta('personal trainer')}</span>}
-      {!u.admin && u.access?.expired && <span className="tag" style={{ color: 'var(--red)' }}>{ta(u.access.pending ? 'not activated' : 'expired')}</span>}
+      {u.trainerId && <span className="tag acc">{ta('client of {0}', u.trainerName || '—')}</span>}
+      {!u.admin && u.access?.expired && <span className="tag" style={{ color: 'var(--red)' }}>{ta(u.access.client ? (u.access.reason === 'paused' ? 'paused' : 'trainer not active') : u.access.pending ? 'not activated' : 'expired')}</span>}
       {u.disabled && <span className="tag" style={{ color: 'var(--red)' }}>{ta('disabled')}</span>}
       {u.invitedBy && <span className="tag">{ta('invite {0}', u.invitedBy)}</span>}
       <span className="tag">{ta('joined {0}', u.created ? fmtDate(u.created.slice(0, 10)) : '—')}</span>
@@ -50,7 +51,9 @@ function UserDetail({ id, onChanged, close }) {
       onClick={() => u.disabled ? setDisabled(false)
         : confirmSheet({ title: ta('Disable {0}?', u.name), message: ta('They are signed out everywhere and can no longer sync or log in until re-enabled.'), confirmText: ta('Disable'), danger: true, onConfirm: () => setDisabled(true) })}>
       {ta(u.disabled ? 'Enable account' : 'Disable account')}</button>}
-    {!u.admin && <AccessCard key={JSON.stringify(u.access) + u.role} user={u} grants={d.grants} credits={d.credits} onChanged={() => { load(); onChanged() }} />}
+    {!u.admin && !u.trainerId && <AccessCard key={JSON.stringify(u.access) + u.role} user={u} grants={d.grants} credits={d.credits} onChanged={() => { load(); onChanged() }} />}
+    {u.trainerId && <ClientCard user={u} onChanged={() => { load(); onChanged() }} />}
+    {!u.admin && u.role === 'trainer' && <TrainerClientsCard key={'cap' + u.clientCap} user={u} clients={d.clients || []} onChanged={() => { load(); onChanged() }} />}
     <h4 className="sec">{ta('Workout history')}</h4>
     {d.workouts.length ? <div className="list" style={{ gap: 0 }}>
       {d.workouts.slice(0, 60).map(w => <div key={w.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
@@ -80,7 +83,7 @@ function InvitesCard({ invites, reload, inviteOnly }) {
       <span style={{ fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace', fontWeight: 500, letterSpacing: '.06em' }}
         onClick={() => { navigator.clipboard?.writeText(i.code).catch(() => {}); toast(ta('Copied {0}', i.code)) }}>{i.code}
         <span className="dim" style={{ fontFamily: 'inherit', letterSpacing: 0, fontWeight: 400, fontSize: '.75rem', marginLeft: 8 }}>
-          {ta(i.role === 'trainer' ? 'trainer' : 'user')}{i.months != null ? ' · ' + stepLabel(i.months) : ''}</span></span>
+          {i.trainerId ? ta('client of {0}', i.trainerName || '—') : ta(i.role === 'trainer' ? 'trainer' : 'user') + (i.months != null ? ' · ' + stepLabel(i.months) : '')}</span></span>
       <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => revoke(i.code)} aria-label={ta('revoke')}><Icon name="trash" /></button>
     </div>)}
     {used.map(i => <div key={i.code} className="row between dim" style={{ padding: '7px 2px', fontSize: '.8rem' }}>
@@ -127,6 +130,7 @@ export default function Admin() {
       <div className="tile"><div className="l">{ta('Active 7d')}</div><div className="v">{users ? activeCount : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Disabled')}</div><div className="v">{users ? disabledCount : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Trainers')}</div><div className="v">{users ? users.filter(u => !u.admin && u.role === 'trainer').length : '—'}</div></div>
+      <div className="tile"><div className="l">{ta('Clients')}</div><div className="v">{users ? users.filter(u => u.trainerId).length : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Expired')}</div><div className="v" style={{ color: expiredCount ? 'var(--red)' : undefined }}>{users ? expiredCount : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Credits given')}</div><div className="v">{credits ?? '—'}</div></div>
     </div>
@@ -149,7 +153,10 @@ export default function Admin() {
       {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
         <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginRight: 5 }} />}{u.name} {u.admin && <span className="tag acc" style={{ marginLeft: 4 }}>{ta('admin')}</span>}{u.disabled && <span className="tag" style={{ marginLeft: 4, color: 'var(--red)' }}>{ta('off')}</span>}{!u.admin && u.role === 'trainer' && <span className="tag acc" style={{ marginLeft: 4 }}>{ta('PT')}</span>}</div>
           <div className="ss">{u.live ? ta('training now · {0}', u.live.name) : plural(u.workouts, '{0} workout', '{0} workouts') + (u.lastWorkout ? ' · ' + ta('last {0}', fmtDate(u.lastWorkout)) : '') + ' · ' + ta('synced {0}', rel(u.lastSync))}</div>
-          {!u.admin && <div className="ss" style={{ color: u.access?.expired ? 'var(--red)' : undefined }}>{ta('access {0}', accessLabel(u.access))}{u.credits ? ' · ' + ta('{0} cr', u.credits) : ''}</div>}</div>
+          {!u.admin && <div className="ss" style={{ color: u.access?.expired ? 'var(--red)' : undefined }}>
+            {u.trainerId ? ta('client of {0}', u.trainerName || '—') + ' · ' + accessLabel(u.access) : ta('access {0}', accessLabel(u.access))}
+            {u.credits ? ' · ' + ta('{0} cr', u.credits) : ''}
+            {u.role === 'trainer' ? ' · ' + (u.clientCap != null ? ta('{0}/{1} active clients', u.activeClients, u.clientCap) : plural(u.clients, '1 client', '{0} clients')) : ''}</div>}</div>
         {u.hasPush && <Icon name="bell" title={ta('push enabled')} style={{ fontSize: 15, color: 'var(--label-3)' }} />}<Icon name="chevronRight" className="chev" />
       </div>)}
       {users && !users.length && <div className="empty">{ta('No users yet.')}</div>}

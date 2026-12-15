@@ -18,6 +18,12 @@ const roleOpts = () => [{ value: 'user', label: ta('User') }, { value: 'trainer'
 
 /** Short status for a list row: "∞", "until 12 Mar 2027", "expired 3 Jan". */
 export function accessLabel(a) {
+  if (a?.client) {   // follows its trainer: see api/access.js effectiveAccess
+    if (a.reason === 'paused') return ta('paused by the trainer')
+    if (a.expired) return ta('trainer not active')
+    if (a.grace) return ta("trainer's grace period until {0}", fmtDateY(a.until))
+    return ta('active')
+  }
   if (!a || a.unlimited) return a?.legacy ? ta('∞ (before credits)') : '∞'
   if (a.pending) return ta('not activated')
   const d = fmtDateY(a.until)
@@ -84,6 +90,54 @@ export function AccessCard({ user, grants, credits, onChanged }) {
         </div>)}
       </div>
     </>}
+  </>
+}
+
+/** A client's page: its access comes from its trainer, so there is nothing to grant here. */
+export function ClientCard({ user, onChanged }) {
+  const toast = useUI(s => s.toast)
+  const a = user.access || {}
+  const detach = () => confirmSheet({
+    title: ta('Detach {0} from {1}?', user.name, user.trainerName || '—'),
+    message: ta('It becomes a normal account with no access time: give it some afterwards. Its data stays.'),
+    confirmText: ta('Detach'), danger: true,
+    onConfirm: () => api('/api/admin/user/detach', { method: 'POST', body: JSON.stringify({ id: user.id }) })
+      .then(() => { toast(ta('Detached')); onChanged() }).catch(e => toast(e.message))
+  })
+  return <>
+    <h4 className="sec">{ta('Access')}</h4>
+    <div className="card" style={{ padding: 16 }}>
+      <div className="tt" style={{ fontSize: 16, color: a.expired ? 'var(--red)' : undefined }}>{ta('client of {0}', user.trainerName || '—')} · {accessLabel(a)}</div>
+      <div className="small dim" style={{ margin: '6px 0 12px', lineHeight: 1.4 }}>{ta("A client's access follows its trainer's and uses no credits. The trainer can pause it.")}</div>
+      <Button size="sm" danger onClick={detach}>{ta('Detach from the trainer')}</Button>
+    </div>
+  </>
+}
+
+/** A trainer's clients and the limit on how many may be active at once. */
+export function TrainerClientsCard({ user, clients, onChanged }) {
+  const toast = useUI(s => s.toast)
+  const [cap, setCap] = useState(user.clientCap == null ? '' : String(user.clientCap))
+  const save = v => api('/api/admin/user/client-cap', { method: 'POST', body: JSON.stringify({ id: user.id, cap: v }) })
+    .then(() => { toast(ta('Limit saved')); onChanged() }).catch(e => toast(e.message))
+  const n = parseInt(cap, 10)
+  return <>
+    <h4 className="sec">{ta('Clients')}</h4>
+    <div className="card" style={{ padding: 16 }}>
+      <div className="small" style={{ fontWeight: 600, marginBottom: 8 }}>{ta('Client limit')}</div>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <input className="num" type="number" min="0" max="10000" inputMode="numeric" value={cap} placeholder="∞"
+          style={{ width: 80 }} onChange={e => setCap(e.target.value)} />
+        <Button size="sm" variant="primary" disabled={!(n >= 0)} onClick={() => save(n)}>{ta('Save')}</Button>
+        <Button size="sm" onClick={() => { setCap(''); save(null) }}>{ta('No limit')}</Button>
+      </div>
+      <div className="small dim" style={{ margin: '8px 0 10px', lineHeight: 1.4 }}>
+        {ta('Active clients count toward the limit; paused ones do not. Existing clients are never removed by a lower limit.')}</div>
+      {clients.length ? clients.map(c => <div key={c.id} className="row between" style={{ padding: '6px 0', borderTop: '1px solid var(--sep)' }}>
+        <span className="small">{c.name}</span>
+        <span className="small dim" style={{ color: c.paused || c.disabled ? 'var(--red)' : undefined }}>{ta(c.disabled ? 'disabled' : c.paused ? 'paused' : 'active')}</span>
+      </div>) : <div className="small dim">{ta('No clients yet.')}</div>}
+    </div>
   </>
 }
 

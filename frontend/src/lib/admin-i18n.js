@@ -163,6 +163,42 @@ export const ADMIN_STRINGS = {
   'Create code': { it: 'Crea codice', de: 'Code erstellen', fr: 'Créer le code', es: 'Crear código' },
   'Code {0} created & copied': { it: 'Codice {0} creato e copiato', de: 'Code {0} erstellt und kopiert', fr: 'Code {0} créé et copié', es: 'Código {0} creado y copiado' },
 
+  // ---- personal trainers and clients ----
+  'client of {0}': { it: 'cliente di {0}', de: 'Kunde von {0}', fr: 'client de {0}', es: 'cliente de {0}' },
+  'paused by the trainer': { it: 'sospeso dal personal trainer', de: 'vom Trainer pausiert', fr: 'mis en pause par le coach', es: 'pausado por el entrenador' },
+  'trainer not active': { it: 'personal trainer non attivo', de: 'Trainer nicht aktiv', fr: 'coach inactif', es: 'entrenador no activo' },
+  "trainer's grace period until {0}": { it: 'tolleranza del personal trainer fino al {0}', de: 'Kulanzzeit des Trainers bis {0}', fr: "délai de grâce du coach jusqu'au {0}", es: 'periodo de gracia del entrenador hasta el {0}' },
+  'active': { it: 'attivo', de: 'aktiv', fr: 'actif', es: 'activo' },
+  'paused': { it: 'sospeso', de: 'pausiert', fr: 'en pause', es: 'pausado' },
+  'Clients': { it: 'Clienti', de: 'Kunden', fr: 'Clients', es: 'Clientes' },
+  '{0} clients': { it: '{0} clienti', de: '{0} Kunden', fr: '{0} clients', es: '{0} clientes' },
+  '1 client': { it: '1 cliente', de: '1 Kunde', fr: '1 client', es: '1 cliente' },
+  '{0}/{1} active clients': { it: '{0}/{1} clienti attivi', de: '{0}/{1} aktive Kunden', fr: '{0}/{1} clients actifs', es: '{0}/{1} clientes activos' },
+  "A client's access follows its trainer's and uses no credits. The trainer can pause it.": {
+    it: 'L’accesso di un cliente segue quello del suo personal trainer e non usa crediti. Il personal trainer può sospenderlo.',
+    de: 'Der Zugang eines Kunden folgt dem seines Trainers und verbraucht keine Credits. Der Trainer kann ihn pausieren.',
+    fr: "L'accès d'un client suit celui de son coach et n'utilise aucun crédit. Le coach peut le mettre en pause.",
+    es: 'El acceso de un cliente sigue al de su entrenador y no usa créditos. El entrenador puede pausarlo.' },
+  'Detach from the trainer': { it: 'Sgancia dal personal trainer', de: 'Vom Trainer lösen', fr: 'Détacher du coach', es: 'Separar del entrenador' },
+  'Detach {0} from {1}?': { it: 'Sganciare {0} da {1}?', de: '{0} von {1} lösen?', fr: 'Détacher {0} de {1} ?', es: '¿Separar a {0} de {1}?' },
+  'It becomes a normal account with no access time: give it some afterwards. Its data stays.': {
+    it: 'Diventa un account normale senza tempo di accesso: dagli tu del tempo dopo. I suoi dati restano.',
+    de: 'Es wird ein normales Konto ohne Zugangszeit: Gib ihm danach Zeit. Seine Daten bleiben erhalten.',
+    fr: "Il devient un compte normal sans durée d'accès : attribuez-lui du temps ensuite. Ses données restent.",
+    es: 'Pasa a ser una cuenta normal sin tiempo de acceso: dale tiempo después. Sus datos se conservan.' },
+  'Detach': { it: 'Sgancia', de: 'Lösen', fr: 'Détacher', es: 'Separar' },
+  'Detached': { it: 'Sganciato', de: 'Gelöst', fr: 'Détaché', es: 'Separado' },
+  'Client limit': { it: 'Limite clienti', de: 'Kundenlimit', fr: 'Limite de clients', es: 'Límite de clientes' },
+  'No limit': { it: 'Nessun limite', de: 'Kein Limit', fr: 'Aucune limite', es: 'Sin límite' },
+  'Save': { it: 'Salva', de: 'Speichern', fr: 'Enregistrer', es: 'Guardar' },
+  'Limit saved': { it: 'Limite salvato', de: 'Limit gespeichert', fr: 'Limite enregistrée', es: 'Límite guardado' },
+  'Active clients count toward the limit; paused ones do not. Existing clients are never removed by a lower limit.': {
+    it: 'Contano nel limite i clienti attivi, non quelli sospesi. Abbassare il limite non toglie mai i clienti che ci sono già.',
+    de: 'Aktive Kunden zählen zum Limit, pausierte nicht. Ein niedrigeres Limit entfernt nie bestehende Kunden.',
+    fr: 'Les clients actifs comptent dans la limite, pas ceux en pause. Une limite plus basse ne retire jamais les clients existants.',
+    es: 'Cuentan para el límite los clientes activos, no los pausados. Bajar el límite nunca quita clientes existentes.' },
+  'No clients yet.': { it: 'Ancora nessun cliente.', de: 'Noch keine Kunden.', fr: 'Pas encore de clients.', es: 'Todavía no hay clientes.' },
+
   // ---- AI Coach ----
   'Coach test passed ✅': { it: 'Test del Coach superato ✅', de: 'Coach-Test bestanden ✅', fr: 'Test du Coach réussi ✅', es: 'Prueba del Coach superada ✅' },
   'Test failed: {0}': { it: 'Test non riuscito: {0}', de: 'Test fehlgeschlagen: {0}', fr: 'Échec du test : {0}', es: 'La prueba falló: {0}' },

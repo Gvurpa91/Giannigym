@@ -29,6 +29,7 @@ import CoachProposal from './views/CoachProposal.jsx'
 import ProgramBuilder from './views/ProgramBuilder.jsx'
 import Programs from './views/Programs.jsx'
 import AccessExpired from './views/AccessExpired.jsx'
+import Trainer from './views/Trainer.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -95,6 +96,7 @@ function Shell() {
               <Route path="/coach" element={<Coach />} />
               <Route path="/coach/intake" element={<CoachIntake />} />
               <Route path="/coach/proposal" element={<CoachProposal />} />
+              <Route path="/trainer" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
               <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>

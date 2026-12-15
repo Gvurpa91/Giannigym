@@ -95,6 +95,8 @@ export function undoGrant(user, grants, id, { by, now = Date.now() } = {}) {
  * was then; months 0 opens a locked account that waits for a grant. Returns the ledger entry or null.
  */
 export function applyInvite(user, invite, now = Date.now()) {
+  // A trainer's code makes a client: no role, no time of its own, no credits — see effectiveAccess.
+  if (invite.trainerId) { user.trainerId = invite.trainerId; return null; }
   if (validRole(invite.role) && invite.role !== 'user') user.role = invite.role;
   if (validStep(invite.months)) return grant(user, invite.months, { by: invite.createdBy, note: 'invite ' + invite.code, now });
   if (invite.months === 0) user.access = { until: new Date(now).toISOString(), pending: true };
@@ -108,3 +110,66 @@ export function creditTotal(grants, userId) {
 
 /** What the signed-in user is told about their own account. */
 export const publicAccess = (user, now) => ({ role: roleOf(user), ...accessOf(user, now) });
+
+/* ---------- personal trainers and their clients ----------
+ *
+ * A client is an account with user.trainerId. It has no access time of its own and costs no
+ * credits: it can train while its trainer can, plus TRAINER_GRACE_DAYS after the trainer's time
+ * runs out (so a late renewal does not lock everyone out overnight), and until the trainer
+ * pauses it (user.clientPaused). A trainer the admin disabled, or turned back into a normal user,
+ * leaves its clients suspended at once. Nothing is deleted either way: renewing the trainer, or
+ * un-pausing, gives the clients their access back.
+ */
+export const TRAINER_GRACE_DAYS = 7;
+const DAY = 86400000;
+
+const isTrainer = u => !!u && u.role === 'trainer';
+
+/**
+ * Access as the server enforces it. `findUser(id)` looks up another account (the client's
+ * trainer). For a client the answer carries client: true, the trainer's id, and when locked a
+ * reason: 'paused' (by the trainer) or 'trainer_inactive'.
+ */
+export function effectiveAccess(user, findUser, now = Date.now()) {
+  if (!user || !user.trainerId) return accessOf(user, now);
+  const base = { client: true, trainerId: user.trainerId, legacy: false };
+  if (user.clientPaused) return { ...base, unlimited: false, until: null, expired: true, reason: 'paused' };
+  const t = findUser(user.trainerId);
+  if (!isTrainer(t) || t.disabled) return { ...base, unlimited: false, until: null, expired: true, reason: 'trainer_inactive' };
+  const ta = accessOf(t, now);
+  if (ta.unlimited) return { ...base, unlimited: true, until: null, expired: false };
+  // A trainer that never had time (pending) gives no grace: there was nothing to extend.
+  const end = ta.pending ? Date.parse(ta.until) : Date.parse(ta.until) + TRAINER_GRACE_DAYS * DAY;
+  const expired = !(end > now);
+  return {
+    ...base, unlimited: false, until: new Date(end).toISOString(), expired,
+    ...(ta.expired && !expired ? { grace: true } : {}),
+    ...(expired ? { reason: 'trainer_inactive' } : {})
+  };
+}
+
+/** Clients that count toward a trainer's limit: the ones not paused. */
+export const activeClients = (users, trainerId) => users.filter(u => u.trainerId === trainerId && !u.clientPaused);
+
+/**
+ * Can this trainer take one more client right now? Returns null, or the reason it cannot.
+ * user.clientCap is set by the admin; absent means no limit.
+ */
+export function cannotTakeClient(trainer, users, now = Date.now()) {
+  if (!isTrainer(trainer) || trainer.disabled) return 'not a trainer';
+  if (accessOf(trainer, now).expired) return "the trainer's access has expired";
+  const cap = trainer.clientCap;
+  if (Number.isInteger(cap) && activeClients(users, trainer.id).length >= cap) return 'client limit reached (' + cap + ')';
+  return null;
+}
+
+/**
+ * A client leaving its trainer (or detached by the admin) becomes a normal account with no time
+ * of its own: locked until the admin gives it some. Its data stays where it is.
+ */
+export function leaveTrainer(user, now = Date.now()) {
+  if (!user.trainerId) throw Object.assign(new Error('this account has no trainer'), { status: 400 });
+  delete user.trainerId;
+  delete user.clientPaused;
+  user.access = { until: new Date(now).toISOString(), pending: true };
+}
