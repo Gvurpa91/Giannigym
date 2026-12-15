@@ -7,7 +7,14 @@
   "Test notification — this is what alerts look like.",
   "Your Coach has been reading",
   "1 suggestion after this week",
-  "{0} suggestions after this week"
+  "{0} suggestions after this week",
+  "{0} updated your routines",
+  "Open the app to see them.",
+  "Your trainer removed the routines they had assigned you.",
+  "Your access ends soon",
+  "Your access ends on {0}. Ask the administrator to renew it.",
+  "Your access has ended",
+  "Your clients can train until {0}. Renew to keep them active."
  ],
  "strings": {
   "de": {
@@ -17,7 +24,14 @@
    "Test notification — this is what alerts look like.": "Testbenachrichtigung — so sehen Hinweise aus.",
    "Your Coach has been reading": "Dein Coach hat deine Woche ausgewertet",
    "1 suggestion after this week": "1 Vorschlag nach dieser Woche",
-   "{0} suggestions after this week": "{0} Vorschläge nach dieser Woche"
+   "{0} suggestions after this week": "{0} Vorschläge nach dieser Woche",
+   "{0} updated your routines": "{0} hat deine Pläne aktualisiert",
+   "Open the app to see them.": "Öffne die App, um sie zu sehen.",
+   "Your trainer removed the routines they had assigned you.": "Dein Trainer hat die Pläne entfernt, die er dir zugewiesen hatte.",
+   "Your access ends soon": "Dein Zugang läuft bald ab",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Dein Zugang endet am {0}. Bitte den Administrator, ihn zu verlängern.",
+   "Your access has ended": "Dein Zugang ist abgelaufen",
+   "Your clients can train until {0}. Renew to keep them active.": "Deine Kunden können bis zum {0} trainieren. Verlängere, damit sie aktiv bleiben."
   },
   "es": {
    "Rest over — next set!": "¡Descanso terminado — siguiente serie!",
@@ -26,7 +40,14 @@
    "Test notification — this is what alerts look like.": "Notificación de prueba — así se ven los avisos.",
    "Your Coach has been reading": "Tu entrenador ha revisado tu semana",
    "1 suggestion after this week": "1 sugerencia tras esta semana",
-   "{0} suggestions after this week": "{0} sugerencias tras esta semana"
+   "{0} suggestions after this week": "{0} sugerencias tras esta semana",
+   "{0} updated your routines": "{0} ha actualizado tus rutinas",
+   "Open the app to see them.": "Abre la app para verlas.",
+   "Your trainer removed the routines they had assigned you.": "Tu entrenador ha quitado las rutinas que te había asignado.",
+   "Your access ends soon": "Tu acceso termina pronto",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Tu acceso termina el {0}. Pide al administrador que lo renueve.",
+   "Your access has ended": "Tu acceso ha terminado",
+   "Your clients can train until {0}. Renew to keep them active.": "Tus clientes pueden entrenar hasta el {0}. Renueva para mantenerlos activos."
   },
   "fr": {
    "Rest over — next set!": "Repos fini — série suivante !",
@@ -35,7 +56,14 @@
    "Test notification — this is what alerts look like.": "Notification de test — voici à quoi ressemblent les alertes.",
    "Your Coach has been reading": "Ton Coach a analysé ta semaine",
    "1 suggestion after this week": "1 suggestion après cette semaine",
-   "{0} suggestions after this week": "{0} suggestions après cette semaine"
+   "{0} suggestions after this week": "{0} suggestions après cette semaine",
+   "{0} updated your routines": "{0} a mis à jour tes programmes",
+   "Open the app to see them.": "Ouvrez l’app pour les voir.",
+   "Your trainer removed the routines they had assigned you.": "Ton coach a retiré les programmes qu’il t’avait attribués.",
+   "Your access ends soon": "Votre accès se termine bientôt",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Votre accès se termine le {0}. Demandez à l’administrateur de le renouveler.",
+   "Your access has ended": "Votre accès est terminé",
+   "Your clients can train until {0}. Renew to keep them active.": "Vos clients peuvent s’entraîner jusqu’au {0}. Renouvelez pour les garder actifs."
   },
   "hi": {
    "Rest over — next set!": "आराम खत्म — अगला सेट!",
@@ -44,7 +72,14 @@
    "Test notification — this is what alerts look like.": "परीक्षण सूचना — सूचनाएँ ऐसी दिखती हैं।",
    "Your Coach has been reading": "आपके कोच ने आपका सप्ताह देखा",
    "1 suggestion after this week": "इस सप्ताह के बाद 1 सुझाव",
-   "{0} suggestions after this week": "इस सप्ताह के बाद {0} सुझाव"
+   "{0} suggestions after this week": "इस सप्ताह के बाद {0} सुझाव",
+   "{0} updated your routines": "{0} ने आपके रूटीन अपडेट किए",
+   "Open the app to see them.": "देखने के लिए ऐप खोलें।",
+   "Your trainer removed the routines they had assigned you.": "आपके ट्रेनर ने आपको दिए गए रूटीन हटा दिए।",
+   "Your access ends soon": "आपकी एक्सेस जल्द ख़त्म हो रही है",
+   "Your access ends on {0}. Ask the administrator to renew it.": "आपकी एक्सेस {0} को ख़त्म होगी। एडमिनिस्ट्रेटर से इसे रिन्यू करने को कहें।",
+   "Your access has ended": "आपकी एक्सेस ख़त्म हो गई है",
+   "Your clients can train until {0}. Renew to keep them active.": "आपके क्लाइंट {0} तक ट्रेनिंग कर सकते हैं। उन्हें सक्रिय रखने के लिए रिन्यू करें।"
   },
   "it": {
    "Rest over — next set!": "Riposo finito — prossima serie!",
@@ -53,7 +88,14 @@
    "Test notification — this is what alerts look like.": "Notifica di prova — ecco come appaiono gli avvisi.",
    "Your Coach has been reading": "Il tuo Coach ha analizzato la settimana",
    "1 suggestion after this week": "1 suggerimento dopo questa settimana",
-   "{0} suggestions after this week": "{0} suggerimenti dopo questa settimana"
+   "{0} suggestions after this week": "{0} suggerimenti dopo questa settimana",
+   "{0} updated your routines": "{0} ha aggiornato le tue schede",
+   "Open the app to see them.": "Apri l’app per vederle.",
+   "Your trainer removed the routines they had assigned you.": "Il tuo personal trainer ha tolto le schede che ti aveva assegnato.",
+   "Your access ends soon": "Il tuo accesso sta per scadere",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Il tuo accesso scade il {0}. Chiedi all’amministratore di rinnovarlo.",
+   "Your access has ended": "Il tuo accesso è scaduto",
+   "Your clients can train until {0}. Renew to keep them active.": "I tuoi clienti possono allenarsi fino al {0}. Rinnova per tenerli attivi."
   },
   "ko": {
    "Rest over — next set!": "휴식 끝 — 다음 세트!",
@@ -62,7 +104,14 @@
    "Test notification — this is what alerts look like.": "테스트 알림 — 알림은 이렇게 표시돼요.",
    "Your Coach has been reading": "코치가 이번 주 기록을 검토했어요",
    "1 suggestion after this week": "이번 주 제안 1개",
-   "{0} suggestions after this week": "이번 주 제안 {0}개"
+   "{0} suggestions after this week": "이번 주 제안 {0}개",
+   "{0} updated your routines": "{0} 님이 루틴을 업데이트했어요",
+   "Open the app to see them.": "앱을 열어 확인하세요.",
+   "Your trainer removed the routines they had assigned you.": "트레이너가 배정했던 루틴을 삭제했어요.",
+   "Your access ends soon": "이용 기간이 곧 끝납니다",
+   "Your access ends on {0}. Ask the administrator to renew it.": "이용 기간이 {0}에 끝납니다. 관리자에게 연장을 요청하세요.",
+   "Your access has ended": "이용 기간이 끝났습니다",
+   "Your clients can train until {0}. Renew to keep them active.": "고객은 {0}까지 운동할 수 있습니다. 계속 이용하려면 연장하세요."
   },
   "pl": {
    "Rest over — next set!": "Koniec przerwy — następna seria!",
@@ -71,7 +120,14 @@
    "Test notification — this is what alerts look like.": "Powiadomienie testowe — tak wyglądają alerty.",
    "Your Coach has been reading": "Twój trener przeanalizował twój tydzień",
    "1 suggestion after this week": "1 sugestia po tym tygodniu",
-   "{0} suggestions after this week": "Sugestie po tym tygodniu: {0}"
+   "{0} suggestions after this week": "Sugestie po tym tygodniu: {0}",
+   "{0} updated your routines": "{0} zaktualizował twoje plany",
+   "Open the app to see them.": "Otwórz aplikację, aby je zobaczyć.",
+   "Your trainer removed the routines they had assigned you.": "Twój trener usunął plany, które ci przypisał.",
+   "Your access ends soon": "Twój dostęp wkrótce wygaśnie",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Twój dostęp wygasa {0}. Poproś administratora o przedłużenie.",
+   "Your access has ended": "Twój dostęp wygasł",
+   "Your clients can train until {0}. Renew to keep them active.": "Twoi klienci mogą trenować do {0}. Przedłuż, aby pozostali aktywni."
   },
   "pt": {
    "Rest over — next set!": "Descanso terminado — próxima série!",
@@ -80,7 +136,14 @@
    "Test notification — this is what alerts look like.": "Notificação de teste — é assim que os alertas aparecem.",
    "Your Coach has been reading": "O teu treinador analisou a tua semana",
    "1 suggestion after this week": "1 sugestão após esta semana",
-   "{0} suggestions after this week": "{0} sugestões após esta semana"
+   "{0} suggestions after this week": "{0} sugestões após esta semana",
+   "{0} updated your routines": "{0} atualizou as tuas rotinas",
+   "Open the app to see them.": "Abra o app para vê-las.",
+   "Your trainer removed the routines they had assigned you.": "O teu treinador retirou as rotinas que te tinha atribuído.",
+   "Your access ends soon": "Seu acesso termina em breve",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Seu acesso termina em {0}. Peça ao administrador para renová-lo.",
+   "Your access has ended": "Seu acesso terminou",
+   "Your clients can train until {0}. Renew to keep them active.": "Seus clientes podem treinar até {0}. Renove para mantê-los ativos."
   },
   "ru": {
    "Rest over — next set!": "Отдых окончен — следующий подход!",
@@ -89,7 +152,14 @@
    "Test notification — this is what alerts look like.": "Тестовое уведомление — так выглядят оповещения.",
    "Your Coach has been reading": "Тренер разобрал твою неделю",
    "1 suggestion after this week": "Предложений по итогам недели: 1",
-   "{0} suggestions after this week": "Предложений по итогам недели: {0}"
+   "{0} suggestions after this week": "Предложений по итогам недели: {0}",
+   "{0} updated your routines": "{0} обновил твои планы",
+   "Open the app to see them.": "Откройте приложение, чтобы их увидеть.",
+   "Your trainer removed the routines they had assigned you.": "Тренер убрал планы, которые тебе назначил.",
+   "Your access ends soon": "Доступ скоро закончится",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Ваш доступ заканчивается {0}. Попросите администратора продлить его.",
+   "Your access has ended": "Ваш доступ закончился",
+   "Your clients can train until {0}. Renew to keep them active.": "Ваши клиенты могут тренироваться до {0}. Продлите доступ, чтобы они оставались активными."
   },
   "tr": {
    "Rest over — next set!": "Dinlenme bitti — sıradaki set!",
@@ -98,7 +168,14 @@
    "Test notification — this is what alerts look like.": "Test bildirimi — uyarılar böyle görünür.",
    "Your Coach has been reading": "Koçun haftanı inceledi",
    "1 suggestion after this week": "Bu haftadan sonra 1 öneri",
-   "{0} suggestions after this week": "Bu haftadan sonra {0} öneri"
+   "{0} suggestions after this week": "Bu haftadan sonra {0} öneri",
+   "{0} updated your routines": "{0} rutinlerini güncelledi",
+   "Open the app to see them.": "Görmek için uygulamayı aç.",
+   "Your trainer removed the routines they had assigned you.": "Antrenörün sana atadığı rutinleri kaldırdı.",
+   "Your access ends soon": "Erişimin yakında bitiyor",
+   "Your access ends on {0}. Ask the administrator to renew it.": "Erişimin {0} tarihinde bitiyor. Yöneticiden yenilemesini iste.",
+   "Your access has ended": "Erişimin sona erdi",
+   "Your clients can train until {0}. Renew to keep them active.": "Müşterilerin {0} tarihine kadar antrenman yapabilir. Aktif kalmaları için yenile."
   },
   "zh": {
    "Rest over — next set!": "休息结束——下一组！",
@@ -107,7 +184,14 @@
    "Test notification — this is what alerts look like.": "测试通知——提醒就是这样显示的。",
    "Your Coach has been reading": "教练已查看你本周的训练",
    "1 suggestion after this week": "本周后有 1 条建议",
-   "{0} suggestions after this week": "本周后有 {0} 条建议"
+   "{0} suggestions after this week": "本周后有 {0} 条建议",
+   "{0} updated your routines": "{0} 更新了你的计划",
+   "Open the app to see them.": "打开应用查看。",
+   "Your trainer removed the routines they had assigned you.": "你的教练移除了之前分配给你的计划。",
+   "Your access ends soon": "你的访问权限即将到期",
+   "Your access ends on {0}. Ask the administrator to renew it.": "你的访问权限将于 {0} 到期。请联系管理员续期。",
+   "Your access has ended": "你的访问权限已到期",
+   "Your clients can train until {0}. Renew to keep them active.": "你的客户可以训练到 {0}。续期以保持他们的访问。"
   }
  }
 }

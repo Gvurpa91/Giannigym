@@ -1,7 +1,7 @@
 // Credits and access time: the pure rules (access.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths, accessOf, grant, undoGrant, applyInvite, creditTotal, creditsFor, roleOf, effectiveAccess, cannotTakeClient, leaveTrainer, TRAINER_GRACE_DAYS } from '../access.js';
+import { addMonths, accessOf, grant, undoGrant, applyInvite, creditTotal, creditsFor, roleOf, effectiveAccess, cannotTakeClient, leaveTrainer, TRAINER_GRACE_DAYS, expiryNotice } from '../access.js';
 
 const NOW = Date.parse('2026-03-15T10:00:00Z');
 
@@ -187,4 +187,25 @@ test('leaving a trainer makes a normal account that waits for the admin', () => 
   assert.equal(c.clientPaused, undefined);
   assert.deepEqual(accessOf(c, T0), { unlimited: false, legacy: false, until: iso(T0), expired: true, pending: true });
   assert.throws(() => leaveTrainer(c, T0), /no trainer/);
+});
+
+test('access-ending notices: a week before, in the last day, and a trainer in its grace days', () => {
+  const N = Date.parse('2026-12-15T10:00:00Z');
+  const at = days => ({ until: new Date(N + days * 864e5).toISOString() });
+  assert.equal(expiryNotice({ id: 'u', access: at(10) }, N), null);
+  const week = expiryNotice({ id: 'u', access: at(6) }, N);
+  assert.equal(week.stage, 'soon');
+  const day = expiryNotice({ id: 'u', access: at(0.5) }, N);
+  assert.equal(day.stage, 'soon');
+  assert.notEqual(week.key, day.key, 'the last-day notice is a second one');
+  assert.equal(expiryNotice({ id: 'u', access: at(-1) }, N), null, 'an expired user sees the lock screen instead');
+  const g = expiryNotice({ id: 't', role: 'trainer', access: at(-2) }, N);
+  assert.equal(g.stage, 'grace');
+  assert.equal(g.date, new Date(N + 5 * 864e5).toISOString());
+  assert.equal(expiryNotice({ id: 't', role: 'trainer', access: at(-8) }, N), null);
+  // A renewal moves the end date, so the count starts again.
+  assert.notEqual(expiryNotice({ id: 'u', access: at(6) }, N).key, expiryNotice({ id: 'u', access: at(36) }, N + 30 * 864e5).key);
+  for (const u of [{ id: 'a' }, { id: 'b', access: { unlimited: true } }, { id: 'c', trainerId: 't' },
+    { id: 'd', access: { ...at(3), pending: true } }, { id: 'e', disabled: true, access: at(3) }])
+    assert.equal(expiryNotice(u, N), null, u.id);
 });

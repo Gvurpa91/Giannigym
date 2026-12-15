@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ, fmtDate, fmtDateY } from '../lib/format.js'
 import { exportBackup } from '../lib/backup.js'
 import { effortOf } from '../lib/history.js'
-import { webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
+import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
 import { t, LANGS, INSTR_LANGS } from '../lib/i18n.js'
@@ -29,6 +29,22 @@ function AccessRow({ user }) {
     title={t('Your trainer')} subtitle={(a.trainerName || '—') + ' · ' + sub} />
   return <Row icon="calendar" iconTint={left != null && left <= 7 ? 'var(--red)' : 'var(--green)'}
     title={user.role === 'trainer' ? t('Personal trainer') : t('Your access')} subtitle={sub} />
+}
+
+// A client's consent: its trainer sees its workouts, and body weight and measurements only if this
+// is on. Stored on the server (it decides what the trainer can read), off until the client says so.
+function ShareBodyRow({ user, setUser, toast }) {
+  const [busy, setBusy] = useState(false)
+  const on = !!user.access.shareBody
+  const toggle = v => {
+    setBusy(true)
+    api('/api/me/share-body', { method: 'POST', body: JSON.stringify({ on: v }) })
+      .then(r => setUser(r.user)).catch(e => toast(e.message)).finally(() => setBusy(false))
+  }
+  return <Row icon="scale" iconTint="var(--blue)" title={t('Share body data with {0}', user.access.trainerName || t('your trainer'))}
+    subtitle={t('Body weight and measurements. Your trainer always sees your workouts.')}>
+    <Switch checked={on} disabled={busy} onChange={toggle} />
+  </Row>
 }
 
 export default function Settings() {
@@ -102,6 +118,7 @@ export default function Settings() {
         <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Signed in with passkey — data syncs to this profile.')} />
         {!user.admin && user.access && <AccessRow user={user} />}
         {!user.admin && user.role === 'trainer' && <Row icon="person" iconTint="var(--acc)" title={t('My clients')} accessory="chevron" onClick={() => nav('/trainer')} />}
+        {!user.admin && user.access?.client && <ShareBodyRow user={user} setUser={setUser} toast={toast} />}
         {!user.admin && user.access?.client && <Row icon="signOut" iconTint="var(--red)" title={t('Leave trainer')} danger onClick={() => confirmLeaveTrainer({ user, setUser, toast })} />}
         {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
         <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />

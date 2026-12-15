@@ -171,5 +171,37 @@ export function leaveTrainer(user, now = Date.now()) {
   if (!user.trainerId) throw Object.assign(new Error('this account has no trainer'), { status: 400 });
   delete user.trainerId;
   delete user.clientPaused;
+  delete user.shareBody;   // consent was given to that trainer, not to the next one
   user.access = { until: new Date(now).toISOString(), pending: true };
+}
+
+/* ---------- access-ending notices ---------- */
+
+/** How many days before the end an account is told its access is running out. */
+export const NOTICE_DAYS = 7;
+
+/**
+ * The access-ending notice an account is due right now, or null.
+ *   'soon'  — 7 days or less left (sent again when 1 day or less is left)
+ *   'grace' — a trainer whose time ended: its clients keep training until `date`
+ * `key` changes with the end date and the stage, so the caller sends each notice once and a
+ * renewal starts the count again. Clients get none (their access follows the trainer), nor do
+ * unlimited, never-activated or disabled accounts.
+ */
+export function expiryNotice(user, now = Date.now()) {
+  if (!user || user.trainerId || user.disabled) return null;
+  const a = accessOf(user, now);
+  if (a.unlimited || a.pending || !a.until) return null;
+  const end = Date.parse(a.until);
+  const left = end - now;
+  if (left > 0) {
+    if (left <= DAY) return { stage: 'soon', date: a.until, key: a.until + '|1' };
+    if (left <= NOTICE_DAYS * DAY) return { stage: 'soon', date: a.until, key: a.until + '|7' };
+    return null;
+  }
+  if (isTrainer(user)) {
+    const graceEnd = end + TRAINER_GRACE_DAYS * DAY;
+    if (now < graceEnd) return { stage: 'grace', date: new Date(graceEnd).toISOString(), key: a.until + '|grace' };
+  }
+  return null;
 }

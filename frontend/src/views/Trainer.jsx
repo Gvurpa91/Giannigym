@@ -14,7 +14,8 @@ import { Button, Switch } from '../components/ui.jsx'
    the codes not used yet, pausing or resuming a client, and the routines assigned to each
    (built in the trainer's own plan, sent as a copy). The server decides who is whose
    (GET /api/trainer answers with this trainer's clients only); this screen shows only how many
-   workouts a client logged and when the last one was — nothing about body weight or measurements. */
+   workouts a client logged and when the last one was; ClientProgress.jsx shows the workouts
+   themselves, and body weight and measurements only when the client chose to share them. */
 
 const mono = { fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace', letterSpacing: '.06em' }
 
@@ -88,6 +89,7 @@ function AssignSheet({ client, current, close, onDone }) {
 
 /** One client: its routines from the trainer, and pause / resume. */
 function ClientSheet({ client, close, onChanged }) {
+  const nav = useNavigate()
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   const [p, setP] = useState(null)
@@ -108,6 +110,8 @@ function ClientSheet({ client, close, onChanged }) {
     <div className="small muted" style={{ marginBottom: 12 }}>
       {t(client.workouts === 1 ? '1 workout' : '{0} workouts', client.workouts)}{client.lastWorkout ? ' · ' + t('last workout {0}', fmtDate(client.lastWorkout)) : ''}
     </div>
+    <Button icon="chartLine" onClick={() => { close(); nav('/trainer/' + encodeURIComponent(client.id)) }}>{t('Progress')}</Button>
+    <div style={{ height: 14 }} />
     <h4 className="sec">{t('Assigned routines')}</h4>
     {!p ? <div className="small dim">…</div> : p.plan ? <div className="card" style={{ padding: '6px 14px', marginBottom: 10 }}>
       {p.plan.routines.map(r => <div key={r.id} className="row between" style={{ padding: '7px 0', borderBottom: '1px solid var(--sep)' }}>
