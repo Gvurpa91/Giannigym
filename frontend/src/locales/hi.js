@@ -872,4 +872,17 @@ export default {
   'Keep going — add more under “Exercises” at the top': 'जारी रखें — ऊपर “व्यायाम” से और जोड़ें',
   '1Y': '1व',
   'skipped': 'छोड़ा',
+  // Exercise alternatives + server push notifications
+  'Pick an alternative': 'विकल्प चुनें',
+  'Alternatives': 'विकल्प',
+  'Machine taken? During the workout you can switch to one of these. Up to {0}.': 'मशीन खाली नहीं? वर्कआउट के दौरान आप इनमें से किसी पर स्विच कर सकते हैं। अधिकतम {0}।',
+  'Add alternative': 'विकल्प जोड़ें',
+  'Switch exercise': 'एक्सरसाइज़ बदलें',
+  'Sets already logged stay on {0}; the rest move to the one you pick.': 'दर्ज किए गए सेट {0} पर रहेंगे; बाकी आपके चुने हुए पर चले जाएँगे।',
+  'For this workout only — your routine stays as it is.': 'सिर्फ़ इस वर्कआउट के लिए — आपका रूटीन वैसा ही रहेगा।',
+  'Not done yet': 'अभी तक नहीं किया',
+  'Test notification — this is what alerts look like.': 'परीक्षण सूचना — सूचनाएँ ऐसी दिखती हैं।',
+  'Your Coach has been reading': 'आपके कोच ने आपका सप्ताह देखा',
+  '1 suggestion after this week': 'इस सप्ताह के बाद 1 सुझाव',
+  '{0} suggestions after this week': 'इस सप्ताह के बाद {0} सुझाव',
 }

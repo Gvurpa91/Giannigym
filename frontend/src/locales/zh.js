@@ -872,4 +872,17 @@ export default {
   'Keep going — add more under “Exercises” at the top': '继续 — 在顶部“动作”里添加更多',
   '1Y': '1年',
   'skipped': '已跳过',
+  // Exercise alternatives + server push notifications
+  'Pick an alternative': '选择替代动作',
+  'Alternatives': '替代动作',
+  'Machine taken? During the workout you can switch to one of these. Up to {0}.': '器械被占用？训练时可以切换到其中一个。最多 {0} 个。',
+  'Add alternative': '添加替代动作',
+  'Switch exercise': '切换动作',
+  'Sets already logged stay on {0}; the rest move to the one you pick.': '已记录的组保留在{0}；剩下的组转到你选择的动作。',
+  'For this workout only — your routine stays as it is.': '仅限本次训练——你的计划不会改变。',
+  'Not done yet': '还没做过',
+  'Test notification — this is what alerts look like.': '测试通知——提醒就是这样显示的。',
+  'Your Coach has been reading': '教练已查看你本周的训练',
+  '1 suggestion after this week': '本周后有 1 条建议',
+  '{0} suggestions after this week': '本周后有 {0} 条建议',
 }

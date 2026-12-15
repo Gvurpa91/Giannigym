@@ -872,4 +872,17 @@ export default {
   'Keep going — add more under “Exercises” at the top': 'Sigue — añade más en «Ejercicios» arriba',
   '1Y': '1A',
   'skipped': 'saltada',
+  // Exercise alternatives + server push notifications
+  'Pick an alternative': 'Elige una alternativa',
+  'Alternatives': 'Alternativas',
+  'Machine taken? During the workout you can switch to one of these. Up to {0}.': '¿Máquina ocupada? Durante el entrenamiento puedes cambiar a uno de estos. Hasta {0}.',
+  'Add alternative': 'Añadir alternativa',
+  'Switch exercise': 'Cambiar ejercicio',
+  'Sets already logged stay on {0}; the rest move to the one you pick.': 'Las series ya registradas se quedan en {0}; el resto pasan al que elijas.',
+  'For this workout only — your routine stays as it is.': 'Solo para este entrenamiento — tu rutina no cambia.',
+  'Not done yet': 'Aún no lo has hecho',
+  'Test notification — this is what alerts look like.': 'Notificación de prueba — así se ven los avisos.',
+  'Your Coach has been reading': 'Tu entrenador ha revisado tu semana',
+  '1 suggestion after this week': '1 sugerencia tras esta semana',
+  '{0} suggestions after this week': '{0} sugerencias tras esta semana',
 }

@@ -1,0 +1,113 @@
+{
+ "generated_from": "frontend/src/locales/*.js",
+ "keys": [
+  "Rest over — next set!",
+  "Workout day",
+  "{0} is on the plan today — let’s go!",
+  "Test notification — this is what alerts look like.",
+  "Your Coach has been reading",
+  "1 suggestion after this week",
+  "{0} suggestions after this week"
+ ],
+ "strings": {
+  "de": {
+   "Rest over — next set!": "Pause vorbei — nächster Satz!",
+   "Workout day": "Trainingstag",
+   "{0} is on the plan today — let’s go!": "{0} steht heute auf dem Plan — los geht’s!",
+   "Test notification — this is what alerts look like.": "Testbenachrichtigung — so sehen Hinweise aus.",
+   "Your Coach has been reading": "Dein Coach hat deine Woche ausgewertet",
+   "1 suggestion after this week": "1 Vorschlag nach dieser Woche",
+   "{0} suggestions after this week": "{0} Vorschläge nach dieser Woche"
+  },
+  "es": {
+   "Rest over — next set!": "¡Descanso terminado — siguiente serie!",
+   "Workout day": "Día de entrenamiento",
+   "{0} is on the plan today — let’s go!": "¡Hoy toca {0} — vamos!",
+   "Test notification — this is what alerts look like.": "Notificación de prueba — así se ven los avisos.",
+   "Your Coach has been reading": "Tu entrenador ha revisado tu semana",
+   "1 suggestion after this week": "1 sugerencia tras esta semana",
+   "{0} suggestions after this week": "{0} sugerencias tras esta semana"
+  },
+  "fr": {
+   "Rest over — next set!": "Repos fini — série suivante !",
+   "Workout day": "Jour d’entraînement",
+   "{0} is on the plan today — let’s go!": "{0} est au programme aujourd’hui — allez !",
+   "Test notification — this is what alerts look like.": "Notification de test — voici à quoi ressemblent les alertes.",
+   "Your Coach has been reading": "Ton Coach a analysé ta semaine",
+   "1 suggestion after this week": "1 suggestion après cette semaine",
+   "{0} suggestions after this week": "{0} suggestions après cette semaine"
+  },
+  "hi": {
+   "Rest over — next set!": "आराम खत्म — अगला सेट!",
+   "Workout day": "वर्कआउट का दिन",
+   "{0} is on the plan today — let’s go!": "आज प्लान में {0} है — चलो शुरू करें!",
+   "Test notification — this is what alerts look like.": "परीक्षण सूचना — सूचनाएँ ऐसी दिखती हैं।",
+   "Your Coach has been reading": "आपके कोच ने आपका सप्ताह देखा",
+   "1 suggestion after this week": "इस सप्ताह के बाद 1 सुझाव",
+   "{0} suggestions after this week": "इस सप्ताह के बाद {0} सुझाव"
+  },
+  "it": {
+   "Rest over — next set!": "Riposo finito — prossima serie!",
+   "Workout day": "Giorno di allenamento",
+   "{0} is on the plan today — let’s go!": "Oggi è in programma {0} — forza!",
+   "Test notification — this is what alerts look like.": "Notifica di prova — ecco come appaiono gli avvisi.",
+   "Your Coach has been reading": "Il tuo Coach ha analizzato la settimana",
+   "1 suggestion after this week": "1 suggerimento dopo questa settimana",
+   "{0} suggestions after this week": "{0} suggerimenti dopo questa settimana"
+  },
+  "ko": {
+   "Rest over — next set!": "휴식 끝 — 다음 세트!",
+   "Workout day": "운동하는 날",
+   "{0} is on the plan today — let’s go!": "오늘은 {0} 하는 날이에요 — 화이팅!",
+   "Test notification — this is what alerts look like.": "테스트 알림 — 알림은 이렇게 표시돼요.",
+   "Your Coach has been reading": "코치가 이번 주 기록을 검토했어요",
+   "1 suggestion after this week": "이번 주 제안 1개",
+   "{0} suggestions after this week": "이번 주 제안 {0}개"
+  },
+  "pl": {
+   "Rest over — next set!": "Koniec przerwy — następna seria!",
+   "Workout day": "Dzień treningu",
+   "{0} is on the plan today — let’s go!": "Dziś w planie: {0} — do dzieła!",
+   "Test notification — this is what alerts look like.": "Powiadomienie testowe — tak wyglądają alerty.",
+   "Your Coach has been reading": "Twój trener przeanalizował twój tydzień",
+   "1 suggestion after this week": "1 sugestia po tym tygodniu",
+   "{0} suggestions after this week": "Sugestie po tym tygodniu: {0}"
+  },
+  "pt": {
+   "Rest over — next set!": "Descanso terminado — próxima série!",
+   "Workout day": "Dia de treino",
+   "{0} is on the plan today — let’s go!": "Hoje tens {0} no plano — vamos!",
+   "Test notification — this is what alerts look like.": "Notificação de teste — é assim que os alertas aparecem.",
+   "Your Coach has been reading": "O teu treinador analisou a tua semana",
+   "1 suggestion after this week": "1 sugestão após esta semana",
+   "{0} suggestions after this week": "{0} sugestões após esta semana"
+  },
+  "ru": {
+   "Rest over — next set!": "Отдых окончен — следующий подход!",
+   "Workout day": "День тренировки",
+   "{0} is on the plan today — let’s go!": "Сегодня по плану {0} — вперёд!",
+   "Test notification — this is what alerts look like.": "Тестовое уведомление — так выглядят оповещения.",
+   "Your Coach has been reading": "Тренер разобрал твою неделю",
+   "1 suggestion after this week": "Предложений по итогам недели: 1",
+   "{0} suggestions after this week": "Предложений по итогам недели: {0}"
+  },
+  "tr": {
+   "Rest over — next set!": "Dinlenme bitti — sıradaki set!",
+   "Workout day": "Antrenman günü",
+   "{0} is on the plan today — let’s go!": "Bugün planda {0} var — hadi!",
+   "Test notification — this is what alerts look like.": "Test bildirimi — uyarılar böyle görünür.",
+   "Your Coach has been reading": "Koçun haftanı inceledi",
+   "1 suggestion after this week": "Bu haftadan sonra 1 öneri",
+   "{0} suggestions after this week": "Bu haftadan sonra {0} öneri"
+  },
+  "zh": {
+   "Rest over — next set!": "休息结束——下一组！",
+   "Workout day": "训练日",
+   "{0} is on the plan today — let’s go!": "今天的计划是{0}——加油！",
+   "Test notification — this is what alerts look like.": "测试通知——提醒就是这样显示的。",
+   "Your Coach has been reading": "教练已查看你本周的训练",
+   "1 suggestion after this week": "本周后有 1 条建议",
+   "{0} suggestions after this week": "本周后有 {0} 条建议"
+  }
+ }
+}

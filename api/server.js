@@ -9,6 +9,7 @@ import {
   generateAuthenticationOptions, verifyAuthenticationResponse
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
+import { tp } from './push-i18n.js';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
@@ -69,6 +70,10 @@ catch { vapid = webpush.generateVAPIDKeys(); fs.writeFileSync(vapidFile, JSON.st
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || (SECURE ? ORIGIN : 'mailto:admin@localhost');
 webpush.setVapidDetails(VAPID_SUBJECT, vapid.publicKey, vapid.privateKey);
 
+// The recipient's app language (Settings → Language, stored with the rest of their state), so
+// a notification reads in the same language as the app that scheduled it.
+const langOf = userId => readState(userId)?.lang || 'en';
+
 async function sendPush(userId, payload) {
   const subs = db.subs.filter(s => s.userId === userId);
   if (!subs.length) return;
@@ -99,7 +104,7 @@ function scheduleRestTimer(userId, sec) {
   if (t) clearTimeout(t);
   restTimers.set(userId, setTimeout(() => {
     restTimers.delete(userId);
-    sendPush(userId, { title: 'Rest over 💪', body: 'Time for your next set.', tag: 'rest-timer' });
+    sendPush(userId, { title: tp(langOf(userId), 'Rest over — next set!'), body: '', tag: 'rest-timer' });
   }, sec * 1000));
 }
 function cancelRestTimer(userId) {
@@ -146,9 +151,11 @@ setInterval(() => {
     console.log('reminder firing', user.id, rid);
     user.lastReminder = now.date;
     saveDb();
+    // Same wording as the mobile app's native reminder (lib/mobile.js), in the user's language.
+    const lang = S.lang || 'en';
     sendPush(user.id, {
-      title: routine ? `${routine.emoji || '🏋️'} ${routine.name} today` : 'Workout planned today',
-      body: "It's on your plan — let's go 💪",
+      title: tp(lang, 'Workout day'),
+      body: tp(lang, '{0} is on the plan today — let’s go!', routine ? routine.name : '🏋️'),
       tag: 'day-reminder'
     });
   }
@@ -441,7 +448,7 @@ const routes = {
   'POST /api/push/test': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    await sendPush(user.id, { title: 'GianniGym', body: 'Test notification ✅ — this is what alerts look like.', tag: 'test' });
+    await sendPush(user.id, { title: 'GianniGym', body: tp(langOf(user.id), 'Test notification — this is what alerts look like.'), tag: 'test' });
     json(res, 200, { ok: true });
   },
 
@@ -580,9 +587,10 @@ coachJobs.recoverOnBoot();
 coachJobs.setProposalHook((uid, pending) => {
   const n = (pending?.changes || []).length;
   if (!n) return;
+  const lang = langOf(uid);
   sendPush(uid, {
-    title: 'Your Coach has been reading',
-    body: n === 1 ? '1 suggestion after this week' : `${n} suggestions after this week`,
+    title: tp(lang, 'Your Coach has been reading'),
+    body: n === 1 ? tp(lang, '1 suggestion after this week') : tp(lang, '{0} suggestions after this week', n),
     tag: 'coach-proposal', url: '#/coach'
   });
 });
