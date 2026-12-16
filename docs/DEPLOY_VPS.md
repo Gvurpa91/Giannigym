@@ -239,7 +239,8 @@ I dati in `data/` e i certificati nel volume di Caddy non vengono toccati.
 | Il pulsante passkey non compare o fallisce | `RP_ID`/`ORIGIN` diversi dall'indirizzo nel browser | Devono coincidere esattamente con il dominio in barra, con `https://` in `ORIGIN` |
 | Dal telefono vedi solo la modalità ospite | Stai aprendo `http://IP:8080` | Usa sempre `https://gym.tuodominio.it` |
 | Le animazioni degli esercizi mancano | Download dei media fallito al primo avvio | `docker compose ... up media` e poi riavvia `web` |
-| Hai cambiato dominio e nessuno riesce a entrare | Le passkey erano legate al vecchio nome | Si ricreano i profili: per questo il dominio va scelto prima |
+| Un utente ha perso la passkey (telefono perso o cambiato) | La passkey stava solo su quel dispositivo | Pannello admin → l'utente → **Nuovo codice di recupero**. L'utente tocca "Hai perso la passkey?" nella schermata di accesso e inserisce il codice: crea una passkey nuova e i dati restano. Il codice vale 48 ore e una volta sola |
+| Hai cambiato dominio e nessuno riesce a entrare | Le passkey erano legate al vecchio nome | Prima del cambio, genera dal pannello admin un codice di recupero per ogni profilo (valgono 48 ore): sul nuovo dominio ognuno crea una passkey nuova e i dati restano. Il tuo account admin non ha chi gli generi un codice: tienilo per ultimo o scegli il dominio prima |
 
 Per il resto (notifiche, Coach AI opzionale, più utenti) vale la guida generale in
 [SELF_HOSTING.md](SELF_HOSTING.md).

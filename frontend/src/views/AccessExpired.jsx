@@ -8,6 +8,7 @@ import { fmtDateY } from '../lib/format.js'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { confirmLeaveTrainer } from './Trainer.jsx'
+import { openDeleteAccount } from '../components/DeleteAccount.jsx'
 
 /* Shown in place of the app when the account's paid time has run out (or an invite opened it
    without any yet). The server refuses everything but reading and exporting the account's own
@@ -70,5 +71,7 @@ export default function AccessExpired() {
     <div style={{ height: 8 }} />
     {a.client && <><Button danger onClick={() => confirmLeaveTrainer({ user, setUser, toast })}>{t('Leave trainer')}</Button><div style={{ height: 8 }} /></>}
     <Button variant="ghost" className="dim" icon="signOut" onClick={() => signOut()}>{t('Sign out')}</Button>
+    <div style={{ height: 18 }} />
+    <button className="wl-link small dim" style={{ background: 'none', border: 0, color: 'var(--red)' }} onClick={() => openDeleteAccount()}>{t('Delete account')}</button>
   </div>
 }

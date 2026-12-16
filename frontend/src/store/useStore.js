@@ -107,7 +107,8 @@ export const useStore = create((set, get) => {
     localStorage.removeItem('gym_guest')
     localStorage.removeItem('gym_dirty')
     localStorage.removeItem(KEY)
-    persist(clone(DEF), false)
+    // The app language stays: the sign-in screen that follows should read like the app did.
+    persist({ ...clone(DEF), lang: get().S.lang || DEF.lang }, false)
   }
 
   return {
@@ -196,6 +197,13 @@ export const useStore = create((set, get) => {
     async signOutAll() {
       await get().pushState()   // never throws — stores gym_dirty and moves on when offline
       await api('/api/logout/all', { method: 'POST', body: '{}' })
+      clearLocalSession()
+    },
+
+    // Deletes the profile on the server, then this device's copy. Nothing is synced first: the
+    // data is going away. Throws (and leaves everything as it was) if the server says no.
+    async deleteAccount(confirm) {
+      await api('/api/me/delete', { method: 'POST', body: JSON.stringify({ confirm }) })
       clearLocalSession()
     },
 

@@ -13,6 +13,7 @@ import { tp } from './push-i18n.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
   effectiveAccess, activeClients, cannotTakeClient, leaveTrainer, expiryNotice } from './access.js';
 import { validatePlanBundle } from './trainer-plan.js';
+import { deleteBlocker, purgeAccount, nameMatches, createRecovery, findRecovery, completeRecovery, MAX_PASSKEYS } from './account.js';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
@@ -54,6 +55,7 @@ try { db = JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch {}
 db.subs = db.subs || [];
 db.invites = db.invites || [];
 db.grants = db.grants || [];   // credit ledger, see access.js
+db.recovery = db.recovery || [];   // one-time passkey recovery codes, see account.js
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
 const findUser = id => db.users.find(u => u.id === id);
 const nameOf = id => (findUser(id) || {}).name || null;
@@ -72,7 +74,9 @@ const userJson = user => ({ id: user.id, name: user.name, admin: isAdmin(user), 
 // server, and the app is local-first anyway, so refusing the save would only lose data.
 const isLocked = user => !!user && !isAdmin(user) && accessNow(user).expired;
 const OPEN_WHEN_LOCKED = new Set(['GET /api/health', 'GET /api/config', 'GET /api/me', 'GET /api/data', 'PUT /api/data', 'POST /api/me/leave-trainer', 'POST /api/me/share-body', 'POST /api/logout', 'POST /api/logout/all',
-  'POST /api/register/options', 'POST /api/register/verify', 'POST /api/login/options', 'POST /api/login/verify']);
+  'POST /api/register/options', 'POST /api/register/verify', 'POST /api/login/options', 'POST /api/login/verify',
+  // Deleting the account and getting back into it must work whatever the access state.
+  'POST /api/me/delete', 'POST /api/me/passkey/options', 'POST /api/me/passkey/verify', 'POST /api/recover/options', 'POST /api/recover/verify']);
 function saveDb() { atomicWrite(dbFile, JSON.stringify(db, null, 2)); }
 function atomicWrite(file, content) {
   const tmp = file + '.tmp';
@@ -303,6 +307,51 @@ function takeChallenge(cid) {
 }
 setInterval(() => { for (const [k, v] of challenges) if (v.exp < Date.now()) challenges.delete(k); }, 60000).unref();
 
+/* ---------- passkeys on an existing account (add one, or recover) ---------- */
+// The WebAuthn user handle is the account id, as at sign-up, so an authenticator that already
+// holds a passkey for this account replaces it instead of keeping two.
+async function passkeyOptionsFor(user, exclude) {
+  return generateRegistrationOptions({
+    rpName: RP_NAME, rpID: RP_ID,
+    userID: Buffer.from(user.id), userName: user.name, userDisplayName: user.name,
+    attestationType: 'none',
+    authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    excludeCredentials: exclude.map(c => ({ id: c.id, transports: c.transports }))
+  });
+}
+// The stored credential, or an error object for json().
+async function verifyNewPasskey(c, body, userId) {
+  let verification;
+  try {
+    verification = await verifyRegistrationResponse({
+      response: body.credential, expectedChallenge: c.challenge,
+      expectedOrigin: ORIGIN, expectedRPID: RP_ID, requireUserVerification: false
+    });
+  } catch (e) { return { status: 400, error: 'verification failed: ' + e.message }; }
+  if (!verification.verified) return { status: 400, error: 'not verified' };
+  const { credential } = verification.registrationInfo;
+  if (db.creds.find(x => x.id === credential.id)) return { status: 409, error: 'credential already registered' };
+  return { cred: {
+    id: credential.id, userId,
+    publicKey: Buffer.from(credential.publicKey).toString('base64url'),
+    counter: credential.counter || 0,
+    transports: body.credential?.response?.transports || []
+  } };
+}
+
+/* ---------- account deletion ---------- */
+// Everything the person left on this server goes, files included. See account.js for the two
+// records that stay (credit ledger, spent invite codes) and why.
+function deleteAccount(u) {
+  purgeAccount(db, u.id);
+  for (const f of [stateFile(u.id), ptPlanFile(u.id)]) { try { fs.unlinkSync(f); } catch {} }
+  coachJobs.clearUser(u.id);
+  presence.delete(u.id);
+  cancelRestTimer(u.id);
+  saveDb();
+  console.log('account deleted', u.id);
+}
+
 /* ---------- helpers ---------- */
 function json(res, code, obj, extraHeaders) {
   const body = JSON.stringify(obj);
@@ -478,6 +527,69 @@ const routes = {
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
+  // Delete my account. The name typed back is the confirmation; open even when access ran out,
+  // because leaving must always be possible.
+  'POST /api/me/delete': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const body = await readBody(req);
+    if (!nameMatches(user, body.confirm)) return json(res, 400, { error: 'type your profile name to confirm', code: 'confirm' });
+    const why = deleteBlocker(user, db.users, isAdmin);
+    if (why) return json(res, 409, why);
+    deleteAccount(user);
+    json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
+  },
+
+  // Add a passkey to the signed-in account: another device, or a phone through the browser's
+  // "use a phone" QR code. Existing passkeys stay.
+  'POST /api/me/passkey/options': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const mine = db.creds.filter(c => c.userId === user.id);
+    if (mine.length >= MAX_PASSKEYS) return json(res, 409, { error: 'too many passkeys on this account', code: 'too_many' });
+    const options = await passkeyOptionsFor(user, mine);
+    json(res, 200, { cid: putChallenge({ challenge: options.challenge, addTo: user.id }), options });
+  },
+
+  'POST /api/me/passkey/verify': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const body = await readBody(req);
+    const c = takeChallenge(body.cid);
+    if (!c || c.addTo !== user.id) return json(res, 400, { error: 'challenge expired — try again' });
+    const r = await verifyNewPasskey(c, body, user.id);
+    if (r.error) return json(res, r.status, { error: r.error });
+    db.creds.push(r.cred);
+    saveDb();
+    json(res, 200, { ok: true, passkeys: db.creds.filter(x => x.userId === user.id).length });
+  },
+
+  // Recovery with a one-time code from the admin or the trainer. Options names the account so
+  // the person can see it is theirs before creating the passkey.
+  'POST /api/recover/options': async (req, res) => {
+    const body = await readBody(req);
+    const entry = findRecovery(db, body.code);
+    const user = entry && findUser(entry.userId);
+    if (!user || user.disabled) return json(res, 404, { error: 'this recovery code is not valid — ask for a new one', code: 'bad_code' });
+    const options = await passkeyOptionsFor(user, []);
+    json(res, 200, { cid: putChallenge({ challenge: options.challenge, recover: entry.code }), options, name: user.name });
+  },
+
+  'POST /api/recover/verify': async (req, res) => {
+    const body = await readBody(req);
+    const c = takeChallenge(body.cid);
+    if (!c || !c.recover) return json(res, 400, { error: 'challenge expired — try again' });
+    const entry = findRecovery(db, c.recover);   // still valid now, not only when options ran
+    const user = entry && findUser(entry.userId);
+    if (!user || user.disabled) return json(res, 404, { error: 'this recovery code is not valid — ask for a new one', code: 'bad_code' });
+    const r = await verifyNewPasskey(c, body, user.id);
+    if (r.error) return json(res, r.status, { error: r.error });
+    completeRecovery(db, entry, user, r.cred);
+    saveDb();
+    console.log('account recovered', user.id, 'code by', entry.createdBy);
+    json(res, 200, { user: userJson(user) }, { 'Set-Cookie': sessionCookie(user) });
+  },
+
   'GET /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -596,6 +708,9 @@ const routes = {
       clients: roleOf(u) === 'trainer' ? db.users.filter(c => c.trainerId === u.id).map(c => ({ id: c.id, name: c.name, paused: !!c.clientPaused, disabled: !!c.disabled })) : [],
       grants: db.grants.filter(g => g.userId === u.id).slice().reverse(),
       credits: creditTotal(db.grants, u.id),
+      passkeys: db.creds.filter(c => c.userId === u.id).length,
+      recovery: (rc => rc ? { code: rc.code, expires: rc.expires } : null)(db.recovery.find(r => r.userId === u.id && Date.parse(r.expires) > Date.now())),
+      canDelete: !deleteBlocker(u, db.users, isAdmin),
       unit: S.unit || 'kg',
       lastSync: S._ts || null,
       routines: (S.routines || []).map(r => ({ id: r.id, name: r.name, emoji: r.emoji, count: (r.ex || []).length })),
@@ -680,6 +795,29 @@ const routes = {
     dropPtPlan(u.id);
     saveDb();
     json(res, 200, { ok: true, id: u.id, access: accessNow(u) });
+  },
+
+  'POST /api/admin/user/delete': async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const body = await readBody(req);
+    const u = db.users.find(x => x.id === body.id);
+    if (!u) return json(res, 404, { error: 'no such user' });
+    const why = deleteBlocker(u, db.users, isAdmin);
+    if (why) return json(res, 409, why);
+    deleteAccount(u);
+    json(res, 200, { ok: true });
+  },
+
+  // A one-time code that lets the person register a new passkey on this account.
+  'POST /api/admin/user/recovery': async (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const body = await readBody(req);
+    const u = db.users.find(x => x.id === body.id);
+    if (!u) return json(res, 404, { error: 'no such user' });
+    if (u.disabled) return json(res, 400, { error: 'this account is disabled — enable it first' });
+    const entry = createRecovery(db, u.id, admin.id);
+    saveDb();
+    json(res, 200, { recovery: { code: entry.code, expires: entry.expires } });
   },
 
   'GET /api/admin/invites': async (req, res) => {
@@ -777,6 +915,7 @@ const routes = {
     saveDb();
     json(res, 200, { ok: true, id: c.id, paused: !!c.clientPaused });
   },
+
 
   // Routines assigned to one client. Assigning replaces the whole set (the trainer's version
   // wins on the client, see trainer-plan.js); clearing removes them from the client's app.

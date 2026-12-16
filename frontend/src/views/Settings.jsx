@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { ACCENTS, todayISO, localTZ, fmtDate, fmtDateY } from '../lib/format.js'
 import { exportBackup } from '../lib/backup.js'
 import { effortOf } from '../lib/history.js'
-import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
+import { api, webauthnOK, passkeyLogin, passkeyRegister, passkeyAdd, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
 import { t, LANGS, INSTR_LANGS } from '../lib/i18n.js'
@@ -17,6 +17,7 @@ import { forgetCoach } from '../lib/coach-api.js'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
 import { confirmLeaveTrainer } from './Trainer.jsx'
+import { openDeleteAccount } from '../components/DeleteAccount.jsx'
 
 // How long this account can still train, and as what. Time is granted by the administrator.
 function AccessRow({ user }) {
@@ -86,6 +87,12 @@ export default function Settings() {
   // Ends the profile's sessions on every device — this one included, so on success it lands in
   // the same place as the plain sign-out above (home, local data cleared). On failure nothing
   // local is touched: still signed in here, and say so rather than leaving a half-signed-out app.
+  // Another passkey on this account: a new phone (through the browser's "use a phone" QR code)
+  // or another device. The ones already there keep working.
+  const addPasskey = async () => {
+    try { await passkeyAdd(); toast(t('Passkey added')) }
+    catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(e.name === 'InvalidStateError' ? t('This device already has a passkey for this profile.') : e.message || t('Registration failed')) }
+  }
   const signOutEverywhere = () => confirmSheet({
     title: t('Sign out everywhere?'),
     message: t('Signs this profile out on every device, including this one. Your passkeys keep working — sign in with them again anytime.'),
@@ -121,8 +128,10 @@ export default function Settings() {
         {!user.admin && user.access?.client && <ShareBodyRow user={user} setUser={setUser} toast={toast} />}
         {!user.admin && user.access?.client && <Row icon="signOut" iconTint="var(--red)" title={t('Leave trainer')} danger onClick={() => confirmLeaveTrainer({ user, setUser, toast })} />}
         {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
+        <Row icon="key" iconTint="var(--blue)" title={t('Add a passkey')} subtitle={t('For a new phone or another device. Your current passkeys keep working.')} accessory="chevron" onClick={addPasskey} />
         <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />
         <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
+        {!user.admin && <Row icon="trash" iconTint="var(--red)" title={t('Delete account')} subtitle={t('Removes your profile and all its data from the server.')} danger onClick={() => openDeleteAccount(() => nav('/home'))} />}
       </> : webauthnOK() ? <>
         <Row icon="sparkles" iconTint="var(--acc)" title={t('Create passkey profile')} subtitle={t('Keeps your data safe and separate per person.')} accessory="chevron" onClick={registerHere} />
         <Row icon="person" iconTint="var(--blue)" title={t('Sign in with passkey')} accessory="chevron" onClick={signInHere} />

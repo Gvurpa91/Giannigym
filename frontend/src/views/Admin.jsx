@@ -18,6 +18,55 @@ import { useLang } from '../lib/i18n.js'
 // (English, Italian, German, French, Spanish) instead of the per-language string packs.
 const dur = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60) + 'm' }
 
+function RecoveryCodeSheet({ name, recovery, close }) {
+  const toast = useUI(s => s.toast)
+  return <>
+    <h3>{ta('Recovery code')}</h3>
+    <div style={{ fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace', letterSpacing: '.06em', fontSize: 22, fontWeight: 600, textAlign: 'center',
+      padding: '18px 8px', margin: '8px 0 8px', border: '1px solid var(--sep)', borderRadius: 12, overflowWrap: 'anywhere' }}>{recovery.code}</div>
+    <div className="small dim" style={{ textAlign: 'center', marginBottom: 10 }}>{ta('Code active until {0}', fmtDateTime(recovery.expires))}</div>
+    <div className="small muted" style={{ lineHeight: 1.5, marginBottom: 14 }}>
+      {ta('{0} opens the app, taps “Lost your passkey?” and enters this code. It works once, for 48 hours; their old passkeys then stop working and every device is signed out.', name)}
+    </div>
+    <Button variant="primary" icon="clipboard" onClick={() => { navigator.clipboard?.writeText(recovery.code).catch(() => {}); toast(ta('Copied {0}', recovery.code)) }}>{ta('Copy')}</Button>
+    <div style={{ height: 8 }} />
+    <Button variant="ghost" onClick={close}>{ta('Done')}</Button>
+  </>
+}
+const fmtDateTime = iso => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+// Passkeys, a recovery code for a lost passkey, and deleting the account for good.
+function AccountCard({ d, onChanged, onDeleted }) {
+  const u = d.user
+  const toast = useUI(s => s.toast)
+  const openSheet = useUI(s => s.openSheet)
+  const showCode = recovery => openSheet(c => <RecoveryCodeSheet name={u.name} recovery={recovery} close={c} />)
+  const newCode = () => api('/api/admin/user/recovery', { method: 'POST', body: JSON.stringify({ id: u.id }) })
+    .then(r => { onChanged(); showCode(r.recovery) }).catch(e => toast(e.message))
+  const del = () => confirmSheet({
+    title: ta('Delete {0}?', u.name),
+    message: ta('Removes the profile, passkeys, workouts, routines and body data from the server. This cannot be undone. The credit history stays.'),
+    confirmText: ta('Delete'), danger: true,
+    onConfirm: () => api('/api/admin/user/delete', { method: 'POST', body: JSON.stringify({ id: u.id }) })
+      .then(() => { toast(ta('Account deleted')); onDeleted() }).catch(e => toast(e.message))
+  })
+  return <>
+    <h4 className="sec">{ta('Account')}</h4>
+    <div className="card" style={{ padding: '10px 14px', marginBottom: 10 }}>
+      <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>{plural(d.passkeys, '{0} passkey', '{0} passkeys')}</div>
+      {d.recovery && <div className="small dim" style={{ marginBottom: 8 }}>
+        <button className="btn ghost sm" style={{ padding: 0 }} onClick={() => showCode(d.recovery)}>{ta('Recovery code')}: {d.recovery.code}</button>
+        {' · '}{ta('Code active until {0}', fmtDateTime(d.recovery.expires))}
+      </div>}
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        {!u.disabled && <Button size="sm" icon="key" onClick={newCode}>{ta('New recovery code')}</Button>}
+        {!u.admin && <Button size="sm" variant="danger" icon="trash" disabled={!d.canDelete} onClick={del}>{ta('Delete account')}</Button>}
+      </div>
+      {!u.admin && !d.canDelete && <div className="small dim" style={{ marginTop: 6 }}>{ta('Detach or delete its clients first.')}</div>}
+    </div>
+  </>
+}
+
 function UserDetail({ id, onChanged, close }) {
   const [d, setD] = useState(null)
   const toast = useUI(s => s.toast)
@@ -54,6 +103,7 @@ function UserDetail({ id, onChanged, close }) {
     {!u.admin && !u.trainerId && <AccessCard key={JSON.stringify(u.access) + u.role} user={u} grants={d.grants} credits={d.credits} onChanged={() => { load(); onChanged() }} />}
     {u.trainerId && <ClientCard user={u} onChanged={() => { load(); onChanged() }} />}
     {!u.admin && u.role === 'trainer' && <TrainerClientsCard key={'cap' + u.clientCap} user={u} clients={d.clients || []} onChanged={() => { load(); onChanged() }} />}
+    <AccountCard d={d} onChanged={load} onDeleted={() => { onChanged(); close() }} />
     <h4 className="sec">{ta('Workout history')}</h4>
     {d.workouts.length ? <div className="list" style={{ gap: 0 }}>
       {d.workouts.slice(0, 60).map(w => <div key={w.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>

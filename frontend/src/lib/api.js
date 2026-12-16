@@ -66,3 +66,21 @@ export async function passkeyLogin() {
   const res = await api('/api/login/verify', { method: 'POST', body: JSON.stringify({ cid, credential: credToJSON(cred) }) })
   return res.user
 }
+
+// Another passkey on the signed-in account: this device, or a phone through the browser's
+// "use a phone" QR code. The passkeys already on the account are excluded, so the same device
+// is not registered twice.
+export async function passkeyAdd() {
+  const { cid, options } = await api('/api/me/passkey/options', { method: 'POST', body: '{}' })
+  const cred = await navigator.credentials.create({ publicKey: toCreationOptions(options) })
+  return api('/api/me/passkey/verify', { method: 'POST', body: JSON.stringify({ cid, credential: credToJSON(cred) }) })
+}
+
+// Recovery with a one-time code: first check it (answers the account's name), then create the
+// new passkey. The server then drops the account's old passkeys and every old session.
+export const recoverCheck = code => api('/api/recover/options', { method: 'POST', body: JSON.stringify({ code }) })
+export async function recoverFinish({ cid, options }) {
+  const cred = await navigator.credentials.create({ publicKey: toCreationOptions(options) })
+  const res = await api('/api/recover/verify', { method: 'POST', body: JSON.stringify({ cid, credential: credToJSON(cred) }) })
+  return res.user
+}

@@ -288,6 +288,31 @@ export const ADMIN_STRINGS = {
     fr: "Stockée chiffrée sur ce serveur et transmise à l'environnement du fournisseur uniquement pendant une tâche. Elle n'est plus jamais affichée et ne quitte jamais le serveur.",
     es: 'Se guarda cifrada en este servidor y se pasa al entorno del proveedor solo mientras se ejecuta una tarea. No se vuelve a mostrar y nunca sale del servidor.' },
   'Save key': { it: 'Salva chiave', de: 'Schlüssel speichern', fr: 'Enregistrer la clé', es: 'Guardar clave' },
+
+  // ---- account: passkeys, recovery, deletion ----
+  'Account': { it: 'Account', de: 'Konto', fr: 'Compte', es: 'Cuenta' },
+  '{0} passkey': { it: '{0} passkey', de: '{0} Passkey', fr: '{0} passkey', es: '{0} passkey' },
+  '{0} passkeys': { it: '{0} passkey', de: '{0} Passkeys', fr: '{0} passkeys', es: '{0} passkeys' },
+  'Recovery code': { it: 'Codice di recupero', de: 'Wiederherstellungscode', fr: 'Code de récupération', es: 'Código de recuperación' },
+  'New recovery code': { it: 'Nuovo codice di recupero', de: 'Neuer Wiederherstellungscode', fr: 'Nouveau code de récupération', es: 'Nuevo código de recuperación' },
+  'Code active until {0}': { it: 'Codice attivo fino al {0}', de: 'Code gültig bis {0}', fr: 'Code valable jusqu’au {0}', es: 'Código válido hasta el {0}' },
+  '{0} opens the app, taps “Lost your passkey?” and enters this code. It works once, for 48 hours; their old passkeys then stop working and every device is signed out.': {
+    it: '{0} apre l’app, tocca “Hai perso la passkey?” e inserisce questo codice. Funziona una volta sola, per 48 ore; poi le vecchie passkey smettono di funzionare e tutti i dispositivi vengono disconnessi.',
+    de: '{0} öffnet die App, tippt auf „Passkey verloren?“ und gibt diesen Code ein. Er funktioniert einmal, 48 Stunden lang; danach funktionieren die alten Passkeys nicht mehr und alle Geräte werden abgemeldet.',
+    fr: '{0} ouvre l’app, touche « Passkey perdue ? » et saisit ce code. Il fonctionne une seule fois, pendant 48 heures ; ensuite les anciennes passkeys ne fonctionnent plus et tous les appareils sont déconnectés.',
+    es: '{0} abre la app, toca «¿Perdiste tu passkey?» e introduce este código. Funciona una sola vez, durante 48 horas; después las passkeys antiguas dejan de funcionar y se cierra la sesión en todos los dispositivos.' },
+  'Copy': { it: 'Copia', de: 'Kopieren', fr: 'Copier', es: 'Copiar' },
+  'Done': { it: 'Fatto', de: 'Fertig', fr: 'Terminé', es: 'Hecho' },
+  'Delete account': { it: 'Elimina account', de: 'Konto löschen', fr: 'Supprimer le compte', es: 'Eliminar cuenta' },
+  'Delete {0}?': { it: 'Eliminare {0}?', de: '{0} löschen?', fr: 'Supprimer {0} ?', es: '¿Eliminar a {0}?' },
+  'Removes the profile, passkeys, workouts, routines and body data from the server. This cannot be undone. The credit history stays.': {
+    it: 'Rimuove dal server profilo, passkey, allenamenti, schede e dati del corpo. Non si può annullare. Lo storico dei crediti resta.',
+    de: 'Entfernt Profil, Passkeys, Trainings, Pläne und Körperdaten vom Server. Das kann nicht rückgängig gemacht werden. Der Credit-Verlauf bleibt erhalten.',
+    fr: 'Supprime du serveur le profil, les passkeys, les séances, les programmes et les données corporelles. Action irréversible. L’historique des crédits est conservé.',
+    es: 'Elimina del servidor el perfil, las passkeys, los entrenamientos, las rutinas y los datos corporales. No se puede deshacer. El historial de créditos se conserva.' },
+  'Delete': { it: 'Elimina', de: 'Löschen', fr: 'Supprimer', es: 'Eliminar' },
+  'Account deleted': { it: 'Account eliminato', de: 'Konto gelöscht', fr: 'Compte supprimé', es: 'Cuenta eliminada' },
+  'Detach or delete its clients first.': { it: 'Prima stacca o elimina i suoi clienti.', de: 'Zuerst seine Kunden lösen oder löschen.', fr: 'Détachez ou supprimez d’abord ses clients.', es: 'Primero desvincula o elimina a sus clientes.' },
 }
 
 const fill = (v, args) => {
