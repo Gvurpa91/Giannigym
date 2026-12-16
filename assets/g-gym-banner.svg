@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="660" height="190" viewBox="0 0 660 190" role="img" aria-label="GianniGym — il tuo programma, la tua palestra, i tuoi dati">
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="190" viewBox="0 0 660 190" role="img" aria-label="G-Gym — il tuo programma, la tua palestra, i tuoi dati">
   <defs>
     <radialGradient id="bg" cx="50%" cy="-10%" r="90%">
       <stop offset="0" stop-color="#2a3140"/>
@@ -24,7 +24,7 @@
   <rect x="188" y="132" width="14" height="28" rx="3" fill="#ffffff"/>
 
   <!-- wordmark -->
-  <text x="250" y="92" font-family="Inter, 'Inter Display', -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="58" font-weight="800" letter-spacing="-2.5" fill="#ffffff">Gianni<tspan fill="#c8ff2e">Gym</tspan></text>
+  <text x="250" y="92" font-family="Inter, 'Inter Display', -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="58" font-weight="800" letter-spacing="-2.5" fill="#ffffff">G-<tspan fill="#c8ff2e">Gym</tspan></text>
   <text x="252" y="128" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="2.2" fill="#c8ff2e">IL TUO PROGRAMMA · I TUOI DATI</text>
   <text x="252" y="154" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="14" fill="#9aa3b5">Programmi su misura · diario serie e pesi · progressione</text>
 </svg>

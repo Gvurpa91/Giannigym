@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="assets/giannigym-banner.png" alt="GianniGym" width="720">
+<img src="assets/g-gym-banner.png" alt="G-Gym" width="720">
 
 <br>
 
 **La tua palestra, il tuo programma, i tuoi dati.**
 
-Rispondi a cinque domande e GianniGym costruisce il programma settimanale che entra davvero
+Rispondi a cinque domande e G-Gym costruisce il programma settimanale che entra davvero
 nella tua agenda: i giorni che hai, i minuti che hai, l'attrezzatura che hai. Poi ti guida in
 sala serie per serie, ricorda cosa hai sollevato l'ultima volta e alza i carichi quando è ora.
 
@@ -43,7 +43,7 @@ sala serie per serie, ricorda cosa hai sollevato l'ultima volta e alza i carichi
 
 ## Cos'è
 
-GianniGym è un fork personale di [openGym](https://github.com/DuarteSantos8/openGym), un tracker
+G-Gym è un fork personale di [openGym](https://github.com/DuarteSantos8/openGym), un tracker
 per palestra e peso corporeo che gira su un server tuo. Tiene tutto quello che openGym sa fare e
 aggiunge tre cose:
 
@@ -170,7 +170,7 @@ Tutto in `.env` (vedi `.env.example`):
 | `WEB_PORT`       | Porta sull'host                                         | `8080`                  |
 | `WEB_BIND`       | Interfaccia su cui esporre la porta (`127.0.0.1` dietro Caddy) | `0.0.0.0`          |
 | `DOMAIN`         | Dominio per il certificato di Caddy (solo con `docker-compose.caddy.yml`) | *(nessuno)* |
-| `RP_NAME`        | Nome mostrato nel prompt della passkey                  | `GianniGym`             |
+| `RP_NAME`        | Nome mostrato nel prompt della passkey                  | `G-Gym`             |
 | `ADMIN_UIDS`     | Id utente con la dashboard admin (separati da virgola)  | *(nessuno)*             |
 | `INVITE_ONLY`    | Richiedi un codice invito per creare un profilo (serve per vendere l'accesso a crediti) | *(off)* |
 | `COACH_DISABLED` | Forza il Coach AI spento                                | *(non impostato)*       |
@@ -195,7 +195,7 @@ node scripts/check-locales.mjs           # le 11 lingue devono avere le stesse c
 
 ## Origine e licenza
 
-GianniGym nasce da [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym), passando
+G-Gym nasce da [DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym), passando
 per il fork con Coach AI di [alexpcosta](https://github.com/alexpcosta/openGym). Grazie a
 entrambi: senza il loro lavoro questo progetto non esisterebbe.
 

@@ -1,12 +1,11 @@
 // The product name, in one place.
 //
-// This fork ships under its own name. The upstream project is still openGym (AGPL v3, see
-// NOTICE.md and README.md), and the share/backup file formats keep their `opengym_*` keys so
-// files stay compatible both ways. Everything a person reads on screen goes through here —
-// including translated strings, which lib/i18n.js re-brands on the way out so the twelve
-// locale packs did not have to be touched.
-export const APP_NAME = 'GianniGym'
+// This fork ships as G-Gym. The upstream project is still openGym (AGPL v3, see NOTICE.md and
+// README.md): UPSTREAM_NAME is kept only for that credit. The share/backup file formats keep
+// their `opengym_*` keys so files stay compatible both ways. lib/i18n.js still swaps any
+// leftover upstream name in translated strings for APP_NAME on the way out.
+export const APP_NAME = 'G-Gym'
 export const UPSTREAM_NAME = 'openGym'
-export const FILE_PREFIX = 'giannigym'
+export const FILE_PREFIX = 'g-gym'
 // AGPL v3 §13: people using this over a network are offered the source of *this* version.
 export const SOURCE_URL = 'https://github.com/Gvurpa91/Giannigym'

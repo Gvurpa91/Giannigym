@@ -1,4 +1,4 @@
-# Reverse proxy for GianniGym. DOMAIN comes from .env (docker-compose.caddy.yml passes it in).
+# Reverse proxy for G-Gym. DOMAIN comes from .env (docker-compose.caddy.yml passes it in).
 # Caddy requests a Let's Encrypt certificate for it on first start and renews it by itself.
 {$DOMAIN} {
     encode zstd gzip

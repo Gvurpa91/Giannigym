@@ -1,4 +1,4 @@
-# Mettere GianniGym online su un VPS
+# Mettere G-Gym online su un VPS
 
 Alla fine di questa guida hai l'app raggiungibile a `https://gym.tuodominio.it`, con login
 tramite passkey (Face ID, Touch ID, impronta) e dati sincronizzati tra telefono e computer.
@@ -81,7 +81,7 @@ ufw allow 443/udp
 ufw enable
 ```
 
-## 3. Scarica GianniGym
+## 3. Scarica G-Gym
 
 ```bash
 git clone https://github.com/Gvurpa91/Giannigym /opt/giannigym
@@ -99,7 +99,7 @@ ORIGIN=https://gym.tuodominio.it
 WEB_PORT=8080
 WEB_BIND=127.0.0.1
 DOMAIN=gym.tuodominio.it
-RP_NAME=GianniGym
+RP_NAME=G-Gym
 ```
 
 `WEB_BIND=127.0.0.1` fa sì che la porta 8080 senza HTTPS sia raggiungibile solo dall'interno
@@ -207,7 +207,7 @@ se il server era spento) e attiva gli aggiornamenti di sicurezza automatici del 
 operativo: `dnf-automatic` su Oracle Linux, `unattended-upgrades` su Ubuntu. Si può rilanciare
 senza problemi.
 
-**Da quel momento**, per aggiornare GianniGym basta:
+**Da quel momento**, per aggiornare G-Gym basta:
 
 ```bash
 giannigym-update

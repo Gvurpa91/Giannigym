@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Renamed to G-Gym
+
+The app, its passkey prompts, notifications, installed-app name (web, Android, iOS), backup and
+plan file names (`g-gym-backup-…json`), the Coach's instructions, scripts, docs and the README
+banner now say **G-Gym**. openGym is still named where the licence requires it: `LICENSE`,
+`NOTICE.md`, the README fork notice and the "Based on openGym · AGPL" line in Settings.
+
+Kept on purpose, because changing them would break something: the `opengym_*` keys inside plan
+and backup files (old files would stop importing), the Docker Compose project name `opengym`
+(a rename starts a second stack on the same ports), the label the Coach's stored credentials are
+encrypted with, the app ids `ch.duartesantos.opengym`, the `giannigym-update` command and
+`/opt/giannigym`, and the `giannigym-*.tgz` server backup names (old backups would never be
+pruned). Servers that set `RP_NAME` in `.env` show that name in passkey prompts until it is
+changed.
+
 ### Buttons, icons and text in every language
 
 Checked the main screens (Today, Workouts, plan settings, routine, ready-made programs, program

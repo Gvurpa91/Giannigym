@@ -1,4 +1,4 @@
-# openGym → Personal Trainer digitale con AI — Analisi e piano (prima consegna)
+# G-Gym → Personal Trainer digitale con AI — Analisi e piano (prima consegna)
 
 Stato: **bozza per approvazione**. Nessuna modifica al codice applicativo è stata fatta.
 Base analizzata: `emilfunk/opengym` @ `678bf5b` (merge del branch `ai-enablement` di alexpcosta, 2026-08-01),

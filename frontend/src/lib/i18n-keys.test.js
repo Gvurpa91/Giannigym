@@ -11,7 +11,7 @@ const SRC = path.resolve(__dirname, '..')
 const DEMO_ONLY = new Set(['lib/coach-demo.js'])
 const DEMO_KEYS = new Set([
   'Start the demo',
-  'This demo runs entirely in your browser on example data — nothing is sent anywhere. Passkey sign-in and sync across your devices come with the openGym server, which you get by self-hosting it.',
+  'This demo runs entirely in your browser on example data — nothing is sent anywhere. Passkey sign-in and sync across your devices come with the G-Gym server, which you get by self-hosting it.',
   'Self-host it in a minute →',
 ])
 
