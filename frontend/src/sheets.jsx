@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { EXDB, EXIDX, BODYPARTS, isCardio, allExercises, equipmentOf, exOr } from './lib/exercises.js'
+import { EXDB, EXIDX, BODYPARTS, isCardio, allExercises, equipmentOf, exOr, exMatches } from './lib/exercises.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, MONTHS_LONG, ACCENTS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf } from './lib/history.js'
 import { beep, vibrate } from './lib/sound.js'
@@ -26,6 +26,7 @@ import { withOptions, altsOf, MAX_ALT } from './lib/alternatives.js'
 import { noteFor, setNote, NOTE_MAX } from './lib/notes.js'
 import { wHi, bwHi, parseWeight } from './lib/weight.js'
 import { SITES, SITE_LABEL, setMeasures, deleteMeasures, latest as latestMeasures, lengthUnit, toDisplay } from './lib/measures.js'
+import LocalName from './components/LocalName.jsx'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -348,6 +349,7 @@ function ExerciseDetail({ ex, close }) {
   const best = bestWeightFor(st, ex.id)
   return <>
     <h3 className="capitalize">{ex.n}</h3>
+    <LocalName id={ex.id} className="small" style={{ margin: '-6px 0 10px' }} />
     <Media ex={ex} />
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
       <span className="tag acc">{t(ex.bp)}</span>
@@ -508,7 +510,7 @@ function ExercisePicker({ onPick, close, title, initialBp = '' }) {
   const [shown, setShown] = useState(50)
   const ql = q.toLowerCase().trim()
   const all = allExercises(st)
-  const searched = all.filter(e => !ql || e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) || (e.desc || '').toLowerCase().includes(ql))
+  const searched = all.filter(e => exMatches(e, ql))
   let base = searched.filter(e => bp === '★' ? usage[e.id] : (!bp || e.bp === bp))
   if (bp === '★') base = [...base].sort((a, b) => (usage[b.id] - usage[a.id]) || (a.n < b.n ? -1 : 1))
   const eqOpts = equipmentOf(base)
@@ -531,7 +533,7 @@ function ExercisePicker({ onPick, close, title, initialBp = '' }) {
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, no animation')}</div></div><Icon name="plus" className="chev" />
       </div>}
       {f.slice(0, shown).map(e => <div key={e.id} className="item" onClick={() => onPick(e)}>
-        <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
+        <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><LocalName id={e.id} /><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}<Icon name="plus" className="chev" />
       </div>)}
       {f.length === 0 && bp === '★' && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
@@ -628,6 +630,7 @@ function ExConfig({ ex, existing, onSave: onSaveCfg, onDelete, close, routine, w
   }
   return <>
     <h3 className="capitalize">{ex.n}</h3>
+    <LocalName id={ex.id} className="small" style={{ margin: '-6px 0 10px' }} />
     <Media ex={ex} />
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0 14px' }}>
       {cardio && <span className="tag acc"><Icon name="figureRun" />{t('Cardio')}</span>}

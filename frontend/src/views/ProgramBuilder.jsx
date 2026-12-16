@@ -14,6 +14,7 @@ import IntakeWizard from './IntakeWizard.jsx'
 import Icon from '../components/Icon.jsx'
 import { Thumb } from '../components/Media.jsx'
 import { Button, Switch } from '../components/ui.jsx'
+import LocalName from '../components/LocalName.jsx'
 
 /* The rule-based program builder: answers → plan → review and edit → apply.
    No server, no account, no AI — it runs the same in guest mode, in the demo and on the
@@ -99,6 +100,7 @@ export default function ProgramBuilder() {
               <Thumb ex={ex} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="tt capitalize">{ex.n}</div>
+                <LocalName id={ex.id} />
                 <div className="ss">{exLine(e, S.unit)} · <span className="capitalize">{t(ex.tg || ex.bp)}</span></div>
                 <div className="dim" style={{ fontSize: '.74rem', marginTop: 3, lineHeight: 1.4 }}>{e.why}</div>
                 {e.alt.length > 0 && <div className="chips" style={{ marginTop: 6 }}>

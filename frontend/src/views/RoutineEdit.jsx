@@ -14,6 +14,7 @@ import { Button, SelectRow } from '../components/ui.jsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../lib/progression.js'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
+import LocalName from '../components/LocalName.jsx'
 
 export default function RoutineEdit() {
   const nav = useNavigate()
@@ -77,7 +78,7 @@ export default function RoutineEdit() {
           exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), locked ? null : () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r, true)
         }}>
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss">{exLine(e, S.unit)}</div>
+          <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={e.id} /><div className="ss">{exLine(e, S.unit)}</div>
             {altsOf(e).length > 0 && <div className="ss alt-line"><Icon name="shuffle" /><span className="capitalize">{altsOf(e).map(a => exOr(a).n).join(' · ')}</span></div>}</div>
           {!locked && <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 'none', alignItems: 'center' }}>
             {i > 0 && <button className={'iconbtn' + (linkedPrev ? ' on-ss' : '')} title={t('Superset with exercise above')} style={{ width: 32, height: 28, borderRadius: 8, fontSize: 15 }} onClick={ev => { ev.stopPropagation(); toggleLink(i) }}><Icon name="link" /></button>}

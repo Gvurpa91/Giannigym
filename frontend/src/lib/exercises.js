@@ -1,5 +1,5 @@
 import { EXDB } from './exercises-data.js'
-import { t } from './i18n.js'
+import { t, localName } from './i18n.js'
 
 export { EXDB }
 export const EXIDX = {}
@@ -23,6 +23,14 @@ export function registerCustom(list) {
   customIds = (list || []).map(e => e.id)
   ;(list || []).forEach(e => { EXIDX[e.id] = e })
 }
+// Does an exercise match a search? English name, target, equipment, a custom exercise's
+// description, and the name in the app language when there is one ("panca" finds bench press).
+export function exMatches(e, ql) {
+  if (!ql) return true
+  return e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) ||
+    (e.desc || '').toLowerCase().includes(ql) || (localName(e.id) || '').toLowerCase().includes(ql)
+}
+
 // Full searchable catalogue — customs first so your own exercises are easy to find.
 export const allExercises = st => [...(st.customEx || []), ...EXDB]
 
