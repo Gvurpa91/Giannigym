@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Switching exercises mid-workout
+
+- "Switch exercise" is offered on every exercise with a set still to do, not only on those
+  with alternatives. The sheet lists, in order: the planned exercise and the alternatives set
+  in the routine; then **Same muscles** — up to 8 exercises ranked by how alike the movement
+  is (by name: a lying leg curl suggests the seated leg curl, not a deadlift), how much of the
+  same muscles they train, the movement pattern in the program builder's lists, and whether
+  you have done them before (bands and near-duplicate variants are pushed down or dropped);
+  then a search over the whole library.
+- An exercise picked outside the alternatives joins the session's options, so switching back
+  stays one tap away. Its load comes from its own history, as for alternatives.
+- After the first set on such an exercise, if the routine slot has a free place (under 3
+  alternatives), the app asks "Save … as an alternative?" — on the rest screen and in the
+  workout. Yes adds it to the routine slot; either answer is remembered for that exercise in
+  that session. Workout entries now record the routine slot they came from (`slotIdx`).
+
 ### Plans: rotation, training days and bonus routines
 
 - Routines now live in **plans** (`S.plans`, `S.activePlan`, `routine.plan`). One plan is active

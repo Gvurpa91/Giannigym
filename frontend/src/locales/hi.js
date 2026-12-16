@@ -1087,4 +1087,15 @@ export default {
   'Add as a new plan': 'नई योजना के रूप में जोड़ें',
   'New plan added and active': 'नई योजना जोड़ी गई और सक्रिय है',
   'New plan added': 'नई योजना जोड़ी गई',
+
+  // Switching exercises mid-workout
+  'Your alternatives': 'आपके विकल्प',
+  'Picked this session': 'इस वर्कआउट में चुना गया',
+  'No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.': 'इस एक्सरसाइज़ के लिए अभी कोई विकल्प नहीं है। नीचे से एक चुनें — पहले सेट के बाद आप इसे रूटीन में सेव कर सकते हैं।',
+  'Same muscles': 'वही मांसपेशियाँ',
+  'Search all exercises': 'सभी एक्सरसाइज़ में खोजें',
+  'Save as alternative?': 'विकल्प के रूप में सेव करें?',
+  'Save {0} as an alternative?': '{0} को विकल्प के रूप में सेव करें?',
+  'Next time {0} in {1} is taken, it will be at the top of the list.': 'अगली बार {1} में {0} खाली न हो, तो यह सूची में सबसे ऊपर होगा।',
+  'Saved as an alternative in {0}': '{0} में विकल्प के रूप में सेव किया गया',
 }

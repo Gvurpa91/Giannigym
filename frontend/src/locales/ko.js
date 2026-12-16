@@ -1087,4 +1087,15 @@ export default {
   'Add as a new plan': '새 계획으로 추가',
   'New plan added and active': '새 계획이 추가되고 활성화됨',
   'New plan added': '새 계획이 추가됨',
+
+  // Switching exercises mid-workout
+  'Your alternatives': '내 대체 운동',
+  'Picked this session': '이번 운동에서 선택함',
+  'No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.': '이 운동에는 아직 대체 운동이 없어요. 아래에서 하나를 고르세요. 첫 세트 후에 루틴에 저장할 수 있어요.',
+  'Same muscles': '같은 근육',
+  'Search all exercises': '모든 운동에서 찾기',
+  'Save as alternative?': '대체 운동으로 저장할까요?',
+  'Save {0} as an alternative?': '{0}을(를) 대체 운동으로 저장할까요?',
+  'Next time {0} in {1} is taken, it will be at the top of the list.': '다음에 {1}의 {0}이(가) 사용 중이면 목록 맨 위에 표시돼요.',
+  'Saved as an alternative in {0}': '{0}에 대체 운동으로 저장했어요',
 }

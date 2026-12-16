@@ -7,7 +7,7 @@ import { noteFor } from '../lib/notes.js'
 import { effectiveRoutine, lastEntryFor, bestWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, EFFORT, effortOf, stepEffort, capEffort } from '../lib/history.js'
 import { fmtNum, todayISO, exCount, DAYN } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
-import { t } from '../lib/i18n.js'
+import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
 import Media, { Thumb } from '../components/Media.jsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
@@ -15,7 +15,8 @@ import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
 import { glyphOf } from '../lib/glyphs.js'
-import { optionsOf, canSwitch, switchEntry } from '../lib/alternatives.js'
+import { optionsOf, canSwitch, switchEntry, mainOf, slotOf, altsOf, altOffer, addAlt } from '../lib/alternatives.js'
+import { similarExercises } from '../lib/similar.js'
 import LocalName from '../components/LocalName.jsx'
 
 /* ---------- start chooser (no active workout) ---------- */
@@ -90,7 +91,7 @@ function BigStepper({ col, value, onStep, onType, small }) {
 // the profile logs (RIR 4/2/0 ≈ RPE 6/8/10). It feeds the same field the stepper writes.
 const QUICK_EFFORT = [['Easy', 4, 6], ['Just right', 2, 8], ['At the limit', 0, 10]]
 
-function RestOverlay({ timer, last, next, onEffort }) {
+function RestOverlay({ timer, last, next, onEffort, extra }) {
   const S = useStore(s => s.S)
   const { addRest, stopRest } = useUI()
   const A = S.active
@@ -124,6 +125,7 @@ function RestOverlay({ timer, last, next, onEffort }) {
       })}</div>
       <div className="rest-hint">{t('Helps decide when to add weight. Optional.')}</div>
     </div>}
+    {extra}
     {next && <div className="rest-next"><span>{t('Up next')}</span><b>{next}</b></div>}
   </div>
 }
@@ -159,31 +161,76 @@ function ExercisesSheet({ close, onJump, onAdd, onDiscard }) {
   </>
 }
 
-/* ---------- switch to an alternative ---------- */
-// The slot's planned exercise and its alternatives, each with the last load you used on it,
-// so "the hack squat is taken" is one tap away from the right weight on the leg press.
+/* ---------- switch exercise ---------- */
+// "The hack squat is taken": the slot's planned exercise and the alternatives you set come
+// first, then other exercises for the same muscles, then the whole library. Each row shows the
+// last load you used on it, so the switch lands on the right weight.
+function SwitchRow({ id, S, sub, cur, onPick }) {
+  const ex = exOr(id)
+  const last = lastEntryFor(S, id)
+  const line = [sub, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
+  return <div className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} role="button" tabIndex={0}
+    onClick={() => { if (!cur) onPick(id) }}>
+    <Thumb ex={ex} />
+    <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={id} /><div className="ss">{line}</div></div>
+    {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
+  </div>
+}
+
 function SwitchSheet({ entry, onPick, close }) {
   const S = useStore(s => s.S)
+  const A = S.active
   const started = entry.sets.some(s => s.done)
+  const main = mainOf(entry)
+  const slot = A ? slotOf(S, A, entry) : null
+  // The slot's alternatives as set in the routine, plus anything switched to earlier this session.
+  const mine = [...new Set([main, ...(slot ? altsOf(slot.cfg) : []), ...optionsOf(entry)])]
+  const similar = similarExercises(S, main, { exclude: mine, limit: 8 })
+  const pick = id => { close(); onPick(id) }
+  const more = () => {
+    const ex = exOr(main)
+    const h = exercisePicker(x => { h.close(); if (x.id !== entry.id) onPick(x.id) },
+      { title: t('Switch exercise'), initialBp: ex.bp === 'cardio' ? '' : (ex.bp || '') })
+  }
   return <>
     <h3>{t('Switch exercise')}</h3>
     <div className="small dim" style={{ margin: '-4px 2px 12px' }}>
       {started ? t('Sets already logged stay on {0}; the rest move to the one you pick.', cap(exOr(entry.id).n))
         : t('For this workout only — your routine stays as it is.')}
     </div>
+    <h4 className="sec">{t('Your alternatives')}</h4>
     <div className="list">
-      {optionsOf(entry).map((id, k) => {
-        const ex = exOr(id), cur = id === entry.id
-        const last = lastEntryFor(S, id)
-        const sub = [k === 0 ? t('Planned') : null, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
-        return <div key={id} className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} onClick={() => { close(); if (!cur) onPick(id) }}>
-          <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={id} /><div className="ss">{sub}</div></div>
-          {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
-        </div>
-      })}
+      {mine.map((id, k) => <SwitchRow key={id} id={id} S={S} cur={id === entry.id} onPick={pick}
+        sub={k === 0 ? t('Planned') : (slot && altsOf(slot.cfg).includes(id) ? null : t('Picked this session'))} />)}
     </div>
+    {mine.length < 2 && <div className="small dim" style={{ margin: '8px 2px 0' }}>{t('No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.')}</div>}
+    {similar.length > 0 && <>
+      <h4 className="sec" style={{ marginTop: 18 }}>{t('Same muscles')}</h4>
+      <div className="list">
+        {similar.map(x => <SwitchRow key={x.id} id={x.id} S={S} cur={x.id === entry.id} onPick={pick}
+          sub={[t(x.eq)].filter(Boolean).join('')} />)}
+      </div>
+    </>}
+    <div style={{ height: 12 }} />
+    <Button variant="tinted" icon="search" onClick={more}>{t('Search all exercises')}</Button>
   </>
+}
+
+/* ---------- save a stand-in as an alternative ---------- */
+// After the first set on an exercise picked outside the slot's alternatives, with a free place
+// left (up to MAX_ALT), offer to keep it in the routine for next time. Answered once per entry.
+function AltOfferCard({ offer, onAnswer }) {
+  // In a sentence the name reads best in the app's language when there is one.
+  const nm = id => localName(id) || cap(exOr(id).n)
+  const name = nm(offer.id), main = nm(offer.main)
+  return <div className="card alt-offer" role="region" aria-label={t('Save as alternative?')}>
+    <div className="tt">{t('Save {0} as an alternative?', name)}</div>
+    <div className="ss">{t('Next time {0} in {1} is taken, it will be at the top of the list.', main, offer.routine.name)}</div>
+    <div className="row" style={{ gap: 8, marginTop: 10 }}>
+      <Button size="sm" variant="tinted" icon="plus" onClick={() => onAnswer(true)}>{t('Add alternative')}</Button>
+      <Button size="sm" variant="plain" onClick={() => onAnswer(false)}>{t('Not now')}</Button>
+    </div>
+  </div>
 }
 
 /* ---------- active workout ---------- */
@@ -242,6 +289,20 @@ function ActiveWorkout() {
     if (next >= 0) { setPickS(null); setPickE(next); toTop() }
   }
   const openSwitch = idx => useUI.getState().openSheet(close => <SwitchSheet entry={A.entries[idx]} onPick={id => switchTo(idx, id)} close={close} />)
+  // The first pending "save as alternative?" question in this session, if any.
+  const offerIdx = A.entries.findIndex(e => altOffer(S, A, e))
+  const offer = offerIdx >= 0 ? altOffer(S, A, A.entries[offerIdx]) : null
+  const answerOffer = yes => {
+    let saved = false
+    update(s => {
+      const e = s.active.entries[offerIdx]
+      const o = e && altOffer(s, s.active, e)
+      if (!o) return
+      e.altAsked = true
+      if (yes) saved = addAlt(o.cfg, o.id)
+    })
+    if (saved) useUI.getState().toast(t('Saved as an alternative in {0}', offer.routine.name))
+  }
 
   // A timed set is held, not typed. The work timer records what was actually held — an early
   // finish logs 0:38 of a 0:45 target rather than crediting the full prescription — and then
@@ -438,6 +499,8 @@ function ActiveWorkout() {
       </div>}
     </div>
 
+    {offer && <AltOfferCard offer={offer} onAnswer={answerOffer} />}
+
     <Media ex={ex} key={entry.id} compact minimizable />
 
     <div className="fx-dots" aria-label={t('Set {0} of {1}', sIdx + 1, entry.sets.length)}>
@@ -493,7 +556,8 @@ function ActiveWorkout() {
     </div>
     <div style={{ height: 24 }} />
 
-    {timer && <RestOverlay timer={timer} last={last} next={nextLine} onEffort={(e, i, k, v) => setField(e, i, k, v)} />}
+    {timer && <RestOverlay timer={timer} last={last} next={nextLine} onEffort={(e, i, k, v) => setField(e, i, k, v)}
+      extra={offer && <AltOfferCard offer={offer} onAnswer={answerOffer} />} />}
   </div>
 }
 

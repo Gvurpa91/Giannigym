@@ -1436,3 +1436,7 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .prog-card{display:block;width:100%;text-align:left;font:inherit;color:inherit}
 .prog-card .chev{flex:none;margin-top:4px}
 .prog-refs{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;line-height:1.4}
+.alt-offer{margin:0 0 12px;padding:14px 16px;border:1px solid var(--sep)}
+.alt-offer .tt{font-weight:600}
+.alt-offer .ss{font-size:13px;color:var(--label-2);margin-top:2px}
+.rest-ov .alt-offer{margin:0;flex:none;text-align:left}

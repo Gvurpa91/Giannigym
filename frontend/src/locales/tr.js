@@ -1087,4 +1087,15 @@ export default {
   'Add as a new plan': 'Yeni plan olarak ekle',
   'New plan added and active': 'Yeni plan eklendi ve aktif',
   'New plan added': 'Yeni plan eklendi',
+
+  // Switching exercises mid-workout
+  'Your alternatives': 'Alternatiflerin',
+  'Picked this session': 'Bu antrenmanda seçildi',
+  'No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.': 'Bu egzersiz için henüz alternatif yok. Aşağıdan birini seç: ilk setten sonra rutine kaydedebilirsin.',
+  'Same muscles': 'Aynı kaslar',
+  'Search all exercises': 'Tüm egzersizlerde ara',
+  'Save as alternative?': 'Alternatif olarak kaydedilsin mi?',
+  'Save {0} as an alternative?': '{0} alternatif olarak kaydedilsin mi?',
+  'Next time {0} in {1} is taken, it will be at the top of the list.': '{1} içindeki {0} bir dahaki sefere doluysa, listenin en üstünde olacak.',
+  'Saved as an alternative in {0}': '{0} içine alternatif olarak kaydedildi',
 }

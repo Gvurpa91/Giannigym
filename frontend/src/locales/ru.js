@@ -1087,4 +1087,15 @@ export default {
   'Add as a new plan': 'Добавить как новый план',
   'New plan added and active': 'Новый план добавлен и активен',
   'New plan added': 'Новый план добавлен',
+
+  // Switching exercises mid-workout
+  'Your alternatives': 'Ваши альтернативы',
+  'Picked this session': 'Выбрано на этой тренировке',
+  'No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.': 'Для этого упражнения ещё нет альтернатив. Выберите ниже — после первого подхода её можно сохранить в программе.',
+  'Same muscles': 'Те же мышцы',
+  'Search all exercises': 'Искать среди всех упражнений',
+  'Save as alternative?': 'Сохранить как альтернативу?',
+  'Save {0} as an alternative?': 'Сохранить {0} как альтернативу?',
+  'Next time {0} in {1} is taken, it will be at the top of the list.': 'Когда {0} в {1} в следующий раз будет занят, оно окажется вверху списка.',
+  'Saved as an alternative in {0}': 'Сохранено как альтернатива в {0}',
 }

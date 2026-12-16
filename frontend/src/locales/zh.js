@@ -1087,4 +1087,15 @@ export default {
   'Add as a new plan': '作为新计划添加',
   'New plan added and active': '新计划已添加并启用',
   'New plan added': '新计划已添加',
+
+  // Switching exercises mid-workout
+  'Your alternatives': '你的替代动作',
+  'Picked this session': '本次训练中选择',
+  'No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.': '这个动作还没有设置替代动作。在下面选一个——完成第一组后可以把它保存到训练日。',
+  'Same muscles': '相同肌群',
+  'Search all exercises': '搜索全部动作',
+  'Save as alternative?': '保存为替代动作？',
+  'Save {0} as an alternative?': '把{0}保存为替代动作？',
+  'Next time {0} in {1} is taken, it will be at the top of the list.': '下次{1}里的{0}被占用时，它会排在列表最前面。',
+  'Saved as an alternative in {0}': '已保存为{0}的替代动作',
 }

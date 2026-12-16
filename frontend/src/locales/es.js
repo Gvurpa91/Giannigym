@@ -1087,4 +1087,15 @@ export default {
   'Add as a new plan': 'Añadir como plan nuevo',
   'New plan added and active': 'Plan nuevo añadido y activo',
   'New plan added': 'Plan nuevo añadido',
+
+  // Switching exercises mid-workout
+  'Your alternatives': 'Tus alternativas',
+  'Picked this session': 'Elegido en esta sesión',
+  'No alternatives set for this exercise yet. Pick one below — after the first set you can save it to the routine.': 'Aún no hay alternativas para este ejercicio. Elige una abajo: después de la primera serie podrás guardarla en la rutina.',
+  'Same muscles': 'Mismos músculos',
+  'Search all exercises': 'Buscar entre todos los ejercicios',
+  'Save as alternative?': '¿Guardar como alternativa?',
+  'Save {0} as an alternative?': '¿Guardar {0} como alternativa?',
+  'Next time {0} in {1} is taken, it will be at the top of the list.': 'La próxima vez que {0} en {1} esté ocupado, aparecerá arriba en la lista.',
+  'Saved as an alternative in {0}': 'Guardado como alternativa en {0}',
 }

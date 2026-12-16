@@ -49,8 +49,44 @@ export function withOptions(entry, cfg) {
   return alts.length ? { ...entry, opts: [cfg.id, ...alts] } : entry
 }
 
-/** True when the entry can be switched right now: it has options and a set still to do. */
-export const canSwitch = entry => optionsOf(entry).length > 0 && entry.sets.some(s => !s.done)
+/** The exercise the routine planned for this entry, whatever it has been switched to since. */
+export const mainOf = entry => optionsOf(entry)[0] || entry?.slot?.id || entry?.target?.id || entry?.id
+
+/**
+ * True when the entry can be switched right now: it has a set still to do. Any exercise can be
+ * picked — the slot's alternatives are just offered first.
+ */
+export const canSwitch = entry => !!entry && Array.isArray(entry.sets) && entry.sets.some(s => !s.done)
+
+/**
+ * The routine entry a workout entry was built from, as { routine, cfg }, or null (freestyle,
+ * an exercise added mid-workout, or a routine edited since so the slot no longer matches).
+ */
+export function slotOf(S, A, entry) {
+  const routine = A?.routineId ? (S.routines || []).find(r => r.id === A.routineId) : null
+  if (!routine || !entry) return null
+  const main = mainOf(entry)
+  const byIdx = Number.isInteger(entry.slotIdx) ? routine.ex[entry.slotIdx] : null
+  const cfg = byIdx && byIdx.id === main ? byIdx : routine.ex.find(c => c.id === main)
+  return cfg ? { routine, cfg } : null
+}
+
+/**
+ * Whether to offer saving the exercise an entry was switched to as one of the slot's
+ * alternatives: the switch is to something new (not the planned exercise, not already an
+ * alternative), at least one set was done on it — so it is a real stand-in, not a mis-tap —,
+ * the slot has a free place, and the question was not answered yet.
+ */
+export function altOffer(S, A, entry) {
+  if (!entry || entry.altAsked || !entry.sets.some(s => s.done)) return null
+  const main = mainOf(entry)
+  if (entry.id === main) return null
+  const slot = slotOf(S, A, entry)
+  if (!slot) return null
+  const alts = altsOf(slot.cfg)
+  if (alts.includes(entry.id) || alts.length >= MAX_ALT) return null
+  return { ...slot, main, id: entry.id }
+}
 
 /**
  * Switch the entry at `idx` of an active workout to exercise `newId` (mutates `A`, call inside
@@ -65,8 +101,11 @@ export const canSwitch = entry => optionsOf(entry).length > 0 && entry.sets.some
  */
 export function switchEntry(S, A, idx, newId, routine) {
   const entry = A.entries[idx]
-  const opts = optionsOf(entry)
-  if (!entry || !opts.includes(newId) || newId === entry.id) return -1
+  if (!entry || !newId || newId === entry.id) return -1
+  // The planned exercise stays first; one picked outside the alternatives joins the list, so
+  // switching back to it (or to the planned one) stays a tap away for the rest of the session.
+  const known = optionsOf(entry).length ? optionsOf(entry) : [mainOf(entry)]
+  const opts = known.includes(newId) ? known : [...known, newId]
   const doneSets = entry.sets.filter(s => s.done)
   const remaining = entry.sets.length - doneSets.length
   if (remaining < 1) return -1
@@ -80,7 +119,8 @@ export function switchEntry(S, A, idx, newId, routine) {
   if (newId !== opts[0]) delete target.weight
   const cfg = { ...target, sets: remaining }
   const plan = nextPrescription(S, cfg, routine)
-  const fresh = { id: newId, ...(entry.sg ? { sg: entry.sg } : {}), opts, slot, target, plan, sets: applyPrescription(buildSets(S, cfg), plan) }
+  const fresh = { id: newId, ...(entry.sg ? { sg: entry.sg } : {}), ...(Number.isInteger(entry.slotIdx) ? { slotIdx: entry.slotIdx } : {}),
+    opts, slot, target, plan, sets: applyPrescription(buildSets(S, cfg), plan) }
 
   if (!doneSets.length) {
     A.entries[idx] = fresh

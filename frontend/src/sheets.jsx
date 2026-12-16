@@ -906,9 +906,9 @@ export function beginWorkout(routineId, bw) {
   // The prescription is applied as the session is built, so you walk up to the bar with the
   // right weight already on the screen instead of being told about it afterwards. `plan` is
   // kept on the entry purely so the workout can explain the number it chose.
-  const entries = (r ? r.ex : []).map(cfg => {
+  const entries = (r ? r.ex : []).map((cfg, slotIdx) => {
     const plan = nextPrescription(st, cfg, r)
-    return withOptions({ id: cfg.id, sg: cfg.sg, target: { ...cfg }, plan, sets: applyPrescription(buildSets(st, cfg), plan) }, cfg)
+    return withOptions({ id: cfg.id, sg: cfg.sg, slotIdx, target: { ...cfg }, plan, sets: applyPrescription(buildSets(st, cfg), plan) }, cfg)
   })
   update(s => {
     s.active = { id: uid(), d: todayISO(), start: Date.now(), routineId, name: r ? r.name : t('Freestyle'), bw: bw || null, cur: 0, entries }
