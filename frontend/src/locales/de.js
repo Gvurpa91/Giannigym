@@ -1116,4 +1116,19 @@ export default {
   'Save {0} as an alternative?': '{0} als Alternative speichern?',
   'Next time {0} in {1} is taken, it will be at the top of the list.': 'Wenn {0} in {1} das nächste Mal belegt ist, steht sie ganz oben in der Liste.',
   'Saved as an alternative in {0}': 'Als Alternative in {0} gespeichert',
+
+  // Accessibility labels and the about footer
+  'Clear': 'Löschen',
+  'Previous month': 'Vorheriger Monat',
+  'Next month': 'Nächster Monat',
+  'Source code': 'Quellcode',
+  'Based on {0}': 'Basiert auf {0}',
+  'Exercise data': 'Übungsdaten',
+  'Exercise': 'Übung',
+  'Orange': 'Orange',
+  'Blue': 'Blau',
+  'Green': 'Grün',
+  'Gold': 'Gold',
+  'Pink': 'Pink',
+  'Black': 'Schwarz',
 }

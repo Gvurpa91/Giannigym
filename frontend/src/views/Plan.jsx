@@ -100,7 +100,8 @@ export default function Plan() {
             <span className="pcard-k">{plan ? t('Active plan') + ' · ' + (rotation ? t('Rotation') : t('Fixed days')) : t('Your weekly routine')}</span>
             <span className="pcard-t">{plan ? planName(plan) : t(trainingDays.length === 1 ? '{0} day a week' : '{0} days a week', trainingDays.length)}</span>
             <span className="pcard-s">{trainingDays.length
-              ? t(trainingDays.length === 1 ? '{0} day a week' : '{0} days a week', trainingDays.length) + ' · ' + trainingDays.map(d => t(DAYS[d])).join(' ')
+              // the day names stay together: a narrow card wraps before them, not between them
+              ? <>{t(trainingDays.length === 1 ? '{0} day a week' : '{0} days a week', trainingDays.length) + ' · '}<span style={{ whiteSpace: 'nowrap' }}>{trainingDays.map(d => t(DAYS[d])).join(' ')}</span></>
               : rotation ? t('Pick the days you train.') : t('Tap a day to schedule a session.')}</span>
           </div>
           {plan && <button className="pcard-b" onClick={() => planSettingsSheet(plan.id)}>{rotation && !planDaysList.length ? t('Pick days') : t('Edit plan')}</button>}

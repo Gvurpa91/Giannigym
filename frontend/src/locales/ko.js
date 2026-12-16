@@ -1098,4 +1098,19 @@ export default {
   'Save {0} as an alternative?': '{0}을(를) 대체 운동으로 저장할까요?',
   'Next time {0} in {1} is taken, it will be at the top of the list.': '다음에 {1}의 {0}이(가) 사용 중이면 목록 맨 위에 표시돼요.',
   'Saved as an alternative in {0}': '{0}에 대체 운동으로 저장했어요',
+
+  // Accessibility labels and the about footer
+  'Clear': '지우기',
+  'Previous month': '이전 달',
+  'Next month': '다음 달',
+  'Source code': '소스 코드',
+  'Based on {0}': '{0} 기반',
+  'Exercise data': '운동 데이터',
+  'Exercise': '운동',
+  'Orange': '주황',
+  'Blue': '파랑',
+  'Green': '초록',
+  'Gold': '골드',
+  'Pink': '분홍',
+  'Black': '검정',
 }

@@ -1098,4 +1098,19 @@ export default {
   'Save {0} as an alternative?': '{0} को विकल्प के रूप में सेव करें?',
   'Next time {0} in {1} is taken, it will be at the top of the list.': 'अगली बार {1} में {0} खाली न हो, तो यह सूची में सबसे ऊपर होगा।',
   'Saved as an alternative in {0}': '{0} में विकल्प के रूप में सेव किया गया',
+
+  // Accessibility labels and the about footer
+  'Clear': 'साफ़ करें',
+  'Previous month': 'पिछला महीना',
+  'Next month': 'अगला महीना',
+  'Source code': 'सोर्स कोड',
+  'Based on {0}': '{0} पर आधारित',
+  'Exercise data': 'एक्सरसाइज़ डेटा',
+  'Exercise': 'एक्सरसाइज़',
+  'Orange': 'नारंगी',
+  'Blue': 'नीला',
+  'Green': 'हरा',
+  'Gold': 'सुनहरा',
+  'Pink': 'गुलाबी',
+  'Black': 'काला',
 }

@@ -80,7 +80,7 @@ function AssignSheet({ client, current, close, onDone }) {
     </div> : <div className="empty small">{t('You have no routines yet. Build them in Workouts first, then assign them here.')}</div>}
     {own.length > 0 && <div className="row between" style={{ marginBottom: 14 }}>
       <span className="small">{t('Include the week days')}{dayCount ? ' (' + dayCount + ')' : ''}</span>
-      <Switch checked={week} onChange={setWeek} />
+      <Switch label={t('Include the week days')} checked={week} onChange={setWeek} />
     </div>}
     <Button variant="primary" icon="upload" disabled={busy || !pick.size} onClick={send}>{t('Send routines')}</Button>
     <div style={{ height: 8 }} />

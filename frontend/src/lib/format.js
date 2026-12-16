@@ -49,3 +49,5 @@ export const localTZ = () => { try { return Intl.DateTimeFormat().resolvedOption
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 export const ACCENTS = { signal: '#ff5a1f', blue: '#2f6bff', green: '#22c55e', gold: '#f5b300', pink: '#ff4d8d', ink: '#141414' }
+// What a screen reader says for each swatch.
+export const ACCENT_NAME = { signal: 'Orange', blue: 'Blue', green: 'Green', gold: 'Gold', pink: 'Pink', ink: 'Black' }

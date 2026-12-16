@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Buttons, icons and text in every language
+
+Checked the main screens (Today, Workouts, plan settings, routine, ready-made programs, program
+builder, Settings, Admin, Progress, History, Exercises, workout, switch exercise) in all 12
+languages at 360 px wide: no clipped text, nothing off-screen, no page scrolling sideways, and
+every icon name in the code exists.
+
+- "Exercise" on the Progress page had no translation in any language. A new test
+  (`lib/i18n-keys.test.js`) now fails when a `t('…')` string is missing from the locale packs —
+  `scripts/check-locales.mjs` only compared the packs with each other.
+- Screen-reader labels that were hard-coded in English are translated: clear, decrease/increase,
+  move up/down, delete, previous/next month, the colour swatches; every on/off switch is named
+  after its row.
+- Settings footer: shows this app's name, links "Source code" to this fork (AGPL v3 asks for the
+  source of the version people use), credits openGym, and is translated.
+- History and the workout sheet showed "NaN kg" for a workout without a stored volume (imported
+  or old data); the volume is now worked out when missing.
+- Plan settings: the seven training-day toggles stay on one row on narrow phones. The plan card
+  keeps the day names together instead of breaking between them.
+- Hindi, Chinese and Korean are set without the Latin letter-spacing tweak, which can pull
+  Devanagari letters apart and crowds CJK and Hangul.
+
 ### Switching exercises mid-workout
 
 - "Switch exercise" is offered on every exercise with a set still to do, not only on those

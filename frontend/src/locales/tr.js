@@ -1098,4 +1098,19 @@ export default {
   'Save {0} as an alternative?': '{0} alternatif olarak kaydedilsin mi?',
   'Next time {0} in {1} is taken, it will be at the top of the list.': '{1} içindeki {0} bir dahaki sefere doluysa, listenin en üstünde olacak.',
   'Saved as an alternative in {0}': '{0} içine alternatif olarak kaydedildi',
+
+  // Accessibility labels and the about footer
+  'Clear': 'Temizle',
+  'Previous month': 'Önceki ay',
+  'Next month': 'Sonraki ay',
+  'Source code': 'Kaynak kodu',
+  'Based on {0}': '{0} tabanlı',
+  'Exercise data': 'Egzersiz verileri',
+  'Exercise': 'Egzersiz',
+  'Orange': 'Turuncu',
+  'Blue': 'Mavi',
+  'Green': 'Yeşil',
+  'Gold': 'Altın',
+  'Pink': 'Pembe',
+  'Black': 'Siyah',
 }

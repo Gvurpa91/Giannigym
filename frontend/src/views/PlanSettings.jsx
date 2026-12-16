@@ -53,7 +53,7 @@ function PlanSettings({ id, close }) {
         ? t('Pick the days you train. The routines take turns in order and carry on from the last one you did — a missed day moves to the next session, nothing is skipped.')
         : t('Each routine on its own weekdays. Set them by tapping the days on the Workouts screen.')}
     </div>
-    {p.mode === 'rotation' && <div className="chips wrap" role="group" aria-label={t('Training days')}>
+    {p.mode === 'rotation' && <div className="chips days7" role="group" aria-label={t('Training days')}>
       {ORDER.map(d => <button key={d} className={'chip' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)}
         aria-label={t(DAYN[d])} onClick={() => toggleDay(d)}>{t(DAYS[d])}</button>)}
     </div>}

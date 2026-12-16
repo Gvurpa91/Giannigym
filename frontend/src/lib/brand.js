@@ -8,3 +8,5 @@
 export const APP_NAME = 'GianniGym'
 export const UPSTREAM_NAME = 'openGym'
 export const FILE_PREFIX = 'giannigym'
+// AGPL v3 §13: people using this over a network are offered the source of *this* version.
+export const SOURCE_URL = 'https://github.com/Gvurpa91/Giannigym'

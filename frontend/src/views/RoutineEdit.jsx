@@ -68,7 +68,7 @@ export default function RoutineEdit() {
         options={[...S.plans.map(p => ({ value: p.id, label: planName(p) })), { value: '', label: t('No plan') }]} />}
       {!locked && planById(S, r.plan) && <Row icon="star" title={t('Bonus routine')}
         subtitle={t('Outside the rotation: offered on days off, when you feel like an extra session.')}>
-        <Switch checked={!!r.bonus} onChange={v => update(s => { const x = s.routines.find(y => y.id === id); if (v) x.bonus = true; else delete x.bonus })} />
+        <Switch label={t('Bonus routine')} checked={!!r.bonus} onChange={v => update(s => { const x = s.routines.find(y => y.id === id); if (v) x.bonus = true; else delete x.bonus })} />
       </Row>}
     </div>
     <div className="small dim" style={{ margin: '-10px 2px 16px' }}>
@@ -91,8 +91,8 @@ export default function RoutineEdit() {
           {!locked && <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 'none', alignItems: 'center' }}>
             {i > 0 && <button className={'iconbtn' + (linkedPrev ? ' on-ss' : '')} title={t('Superset with exercise above')} style={{ width: 32, height: 28, borderRadius: 8, fontSize: 15 }} onClick={ev => { ev.stopPropagation(); toggleLink(i) }}><Icon name="link" /></button>}
             <div style={{ display: 'flex', gap: 4 }}>
-              <button className="iconbtn" aria-label="Move up" style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, -1) }}><Icon name="chevronUp" /></button>
-              <button className="iconbtn" aria-label="Move down" style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, 1) }}><Icon name="chevronDown" /></button>
+              <button className="iconbtn" aria-label={t('Move up')} style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, -1) }}><Icon name="chevronUp" /></button>
+              <button className="iconbtn" aria-label={t('Move down')} style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, 1) }}><Icon name="chevronDown" /></button>
             </div>
           </div>}
         </div>

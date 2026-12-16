@@ -107,7 +107,7 @@ function CreatedPlan({ p, S, update, toast, nav, refresh }) {
           <div className="lrow-t">{t('Use this weekly schedule')}</div>
           <div className="lrow-s">{t('Replaces your current week. Days this plan leaves empty become rest days.')}</div>
         </div>
-        <Switch checked={schedule} onChange={setSchedule} />
+        <Switch label={t('Use this weekly schedule')} checked={schedule} onChange={setSchedule} />
       </div>
     </div>
 

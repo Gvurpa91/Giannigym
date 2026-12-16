@@ -1098,4 +1098,19 @@ export default {
   'Save {0} as an alternative?': 'Guardar {0} como alternativa?',
   'Next time {0} in {1} is taken, it will be at the top of the list.': 'Da próxima vez que {0} em {1} estiver ocupado, aparece no topo da lista.',
   'Saved as an alternative in {0}': 'Guardado como alternativa em {0}',
+
+  // Accessibility labels and the about footer
+  'Clear': 'Limpar',
+  'Previous month': 'Mês anterior',
+  'Next month': 'Mês seguinte',
+  'Source code': 'Código-fonte',
+  'Based on {0}': 'Baseado em {0}',
+  'Exercise data': 'Dados dos exercícios',
+  'Exercise': 'Exercício',
+  'Orange': 'Laranja',
+  'Blue': 'Azul',
+  'Green': 'Verde',
+  'Gold': 'Dourado',
+  'Pink': 'Rosa',
+  'Black': 'Preto',
 }

@@ -1440,3 +1440,9 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .alt-offer .tt{font-weight:600}
 .alt-offer .ss{font-size:13px;color:var(--label-2);margin-top:2px}
 .rest-ov .alt-offer{margin:0;flex:none;text-align:left}
+/* Tracking is tuned for Latin text. Devanagari, Chinese and Korean are set as designed: a
+   non-zero letter-spacing can pull apart Devanagari conjuncts and crowds CJK and Hangul. */
+:root:lang(hi) *,:root:lang(zh) *,:root:lang(ko) *{letter-spacing:0!important}
+/* The seven training-day toggles: always one row, each an equal share of the width. */
+.chips.days7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;overflow:visible}
+.chips.days7 .chip{padding:8px 0;justify-content:center;text-align:center;min-width:0}

@@ -1098,4 +1098,19 @@ export default {
   'Save {0} as an alternative?': 'Сохранить {0} как альтернативу?',
   'Next time {0} in {1} is taken, it will be at the top of the list.': 'Когда {0} в {1} в следующий раз будет занят, оно окажется вверху списка.',
   'Saved as an alternative in {0}': 'Сохранено как альтернатива в {0}',
+
+  // Accessibility labels and the about footer
+  'Clear': 'Очистить',
+  'Previous month': 'Предыдущий месяц',
+  'Next month': 'Следующий месяц',
+  'Source code': 'Исходный код',
+  'Based on {0}': 'На основе {0}',
+  'Exercise data': 'Данные упражнений',
+  'Exercise': 'Упражнение',
+  'Orange': 'Оранжевый',
+  'Blue': 'Синий',
+  'Green': 'Зелёный',
+  'Gold': 'Золотой',
+  'Pink': 'Розовый',
+  'Black': 'Чёрный',
 }

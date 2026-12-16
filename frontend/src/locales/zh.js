@@ -1098,4 +1098,19 @@ export default {
   'Save {0} as an alternative?': '把{0}保存为替代动作？',
   'Next time {0} in {1} is taken, it will be at the top of the list.': '下次{1}里的{0}被占用时，它会排在列表最前面。',
   'Saved as an alternative in {0}': '已保存为{0}的替代动作',
+
+  // Accessibility labels and the about footer
+  'Clear': '清除',
+  'Previous month': '上个月',
+  'Next month': '下个月',
+  'Source code': '源代码',
+  'Based on {0}': '基于 {0}',
+  'Exercise data': '动作数据',
+  'Exercise': '动作',
+  'Orange': '橙色',
+  'Blue': '蓝色',
+  'Green': '绿色',
+  'Gold': '金色',
+  'Pink': '粉色',
+  'Black': '黑色',
 }

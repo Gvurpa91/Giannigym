@@ -118,7 +118,7 @@ export default function ProgramBuilder() {
 
     <div className="row between" style={{ padding: '12px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', margin: '16px 0', gap: 12 }}>
       <div><div className="tt" style={{ fontSize: 15 }}>{t('Make it my active plan')}</div><div className="small dim">{t('Your current plan is kept and you can switch back.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
+      <Switch label={t('Make it my active plan')} checked={schedule} onChange={setSchedule} />
     </div>
     <div className="dim small" style={{ marginBottom: 12, lineHeight: 1.4 }}>{t('Routines are added next to the ones you already have; you can fine-tune sets, reps and progression in the Plan tab afterwards.')}</div>
     <Button variant="primary" icon="check" onClick={apply}>{t('Use this plan')}</Button>
