@@ -1040,4 +1040,6 @@ export default {
   'Your account has been deleted': 'Tu cuenta ha sido eliminada',
   'Your clients must leave you first, or ask the administrator to detach them.': 'Primero tus clientes deben dejarte, o pide al administrador que los desvincule.',
   'This account cannot be deleted from the app.': 'Esta cuenta no se puede eliminar desde la app.',
+  // Sync: merged with another device
+  'Added the changes made on another device.': 'Se añadieron los cambios hechos en otro dispositivo.',
 }

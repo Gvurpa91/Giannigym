@@ -1040,4 +1040,6 @@ export default {
   'Your account has been deleted': '계정이 삭제되었습니다',
   'Your clients must leave you first, or ask the administrator to detach them.': '먼저 회원들이 떠나야 합니다. 또는 관리자에게 연결 해제를 요청하세요.',
   'This account cannot be deleted from the app.': '이 계정은 앱에서 삭제할 수 없습니다.',
+  // Sync: merged with another device
+  'Added the changes made on another device.': '다른 기기에서 한 변경 사항을 반영했습니다.',
 }

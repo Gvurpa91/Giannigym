@@ -1040,4 +1040,6 @@ export default {
   'Your account has been deleted': 'Твой аккаунт удалён',
   'Your clients must leave you first, or ask the administrator to detach them.': 'Сначала твои клиенты должны уйти от тебя, или попроси администратора их отвязать.',
   'This account cannot be deleted from the app.': 'Этот аккаунт нельзя удалить в приложении.',
+  // Sync: merged with another device
+  'Added the changes made on another device.': 'Добавлены изменения, сделанные на другом устройстве.',
 }

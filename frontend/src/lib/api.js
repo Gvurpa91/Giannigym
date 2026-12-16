@@ -16,7 +16,7 @@ export async function api(path, opts) {
         if (user && !user.access?.expired) setUser({ ...user, access: { ...(user.access || {}), unlimited: false, expired: true, until: data.until || null, ...(data.reason ? { reason: data.reason } : {}) } })
       }).catch(() => {})
     }
-    const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; throw e
+    const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; e.data = data; throw e
   }
   return data
 }
