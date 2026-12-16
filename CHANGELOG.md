@@ -6,7 +6,8 @@
 
 The app, its passkey prompts, notifications, installed-app name (web, Android, iOS), backup and
 plan file names (`g-gym-backup-…json`), the Coach's instructions, scripts, docs and the README
-banner now say **G-Gym**. openGym is still named where the licence requires it: `LICENSE`,
+banner now say **G-Gym**. The README banner has a light version (black G) that GitHub
+shows when the page is in light mode. openGym is still named where the licence requires it: `LICENSE`,
 `NOTICE.md`, the README fork notice and the "Based on openGym · AGPL" line in Settings.
 
 Kept on purpose, because changing them would break something: the `opengym_*` keys inside plan

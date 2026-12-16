@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="assets/g-gym-banner.png" alt="G-Gym" width="720">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/g-gym-banner-light.png">
+  <img src="assets/g-gym-banner.png" alt="G-Gym" width="720">
+</picture>
 
 <br>
 

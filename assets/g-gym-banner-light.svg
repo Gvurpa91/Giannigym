@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="190" viewBox="0 0 660 190" role="img" aria-label="G-Gym — il tuo programma, la tua palestra, i tuoi dati">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="-10%" r="90%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#f6f5f1"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#c8ff2e" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c8ff2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8ff2e"/>
+      <stop offset="1" stop-color="#9ed400"/>
+    </linearGradient>
+  </defs>
+  <rect width="660" height="190" rx="22" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="657" height="187" rx="20.5" fill="none" stroke="#e2e0d9" stroke-width="3"/>
+  <ellipse cx="128" cy="120" rx="110" ry="60" fill="url(#glow)"/>
+
+  <!-- GG mark -->
+  <text x="128" y="108" text-anchor="middle" font-family="Inter, 'Inter Display', -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="92" font-weight="900" letter-spacing="-6" fill="#111111">G<tspan fill="#5c8f00">G</tspan></text>
+  <rect x="58" y="140" width="140" height="12" rx="6" fill="url(#bar)"/>
+  <rect x="54" y="132" width="14" height="28" rx="3" fill="#111111"/>
+  <rect x="188" y="132" width="14" height="28" rx="3" fill="#111111"/>
+
+  <!-- wordmark -->
+  <text x="250" y="92" font-family="Inter, 'Inter Display', -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="58" font-weight="800" letter-spacing="-2.5" fill="#111111">G-<tspan fill="#5c8f00">Gym</tspan></text>
+  <text x="252" y="128" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="2.2" fill="#4d7c0f">IL TUO PROGRAMMA · I TUOI DATI</text>
+  <text x="252" y="154" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="14" fill="#5b6170">Programmi su misura · diario serie e pesi · progressione</text>
+</svg>
