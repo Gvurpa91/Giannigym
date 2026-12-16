@@ -67,9 +67,9 @@ export default function AccessExpired() {
     </p>
     <Button variant="primary" icon="reset" onClick={recheck} disabled={busy}>{t('Check again')}</Button>
     <div style={{ height: 8 }} />
-    <Button icon="download" onClick={() => exportBackup(S)}>{t('Export backup (JSON)')}</Button>
+    <Button variant="tinted" icon="download" onClick={() => exportBackup(S)}>{t('Export backup (JSON)')}</Button>
     <div style={{ height: 8 }} />
-    {a.client && <><Button danger onClick={() => confirmLeaveTrainer({ user, setUser, toast })}>{t('Leave trainer')}</Button><div style={{ height: 8 }} /></>}
+    {a.client && <><Button variant="danger" onClick={() => confirmLeaveTrainer({ user, setUser, toast })}>{t('Leave trainer')}</Button><div style={{ height: 8 }} /></>}
     <Button variant="ghost" className="dim" icon="signOut" onClick={() => signOut()}>{t('Sign out')}</Button>
     <div style={{ height: 18 }} />
     <button className="wl-link small dim" style={{ background: 'none', border: 0, color: 'var(--red)' }} onClick={() => openDeleteAccount()}>{t('Delete account')}</button>

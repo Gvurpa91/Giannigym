@@ -34,7 +34,7 @@ function DeleteAccountSheet({ close, onDone }) {
       {t('Your profile, passkeys, workouts, routines and body data are removed from the server and from this device. This cannot be undone.')}
       {user?.access?.client ? ' ' + t('Your trainer will no longer see you.') : ''}
     </div>
-    <Button icon="download" onClick={() => exportBackup(S)}>{t('Export backup first')}</Button>
+    <Button variant="tinted" icon="download" onClick={() => exportBackup(S)}>{t('Export backup first')}</Button>
     <div style={{ height: 14 }} />
     <div className="small" style={{ marginBottom: 6 }}>{t('Type {0} to confirm', user?.name || '')}</div>
     <input className="input" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} />

@@ -155,7 +155,7 @@ export default function IntakeWizard({ initial, mode = 'rules', title, finishLab
           <button className="iconbtn" aria-label={t('Remove')} onClick={() => set({ avoid: p.avoid.filter(x => x !== id) })}><Icon name="xmark" /></button>
         </div> })}
       </div>}
-      <Button icon="plus" onClick={addAvoid}>{t('Add an exercise to avoid')}</Button>
+      <Button variant="tinted" icon="plus" onClick={addAvoid}>{t('Add an exercise to avoid')}</Button>
       <div className="wz-hint warn">
         {t('If something actually hurts, see a professional. This is a training suggestion, not medical advice.')}
       </div>

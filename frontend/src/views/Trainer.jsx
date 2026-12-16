@@ -35,7 +35,7 @@ function InviteCodeSheet({ code, close }) {
     </div>
     <div className="row" style={{ gap: 8 }}>
       <Button variant="primary" icon="clipboard" onClick={() => copy(code, toast)}>{t('Copy')}</Button>
-      {typeof navigator !== 'undefined' && navigator.share && <Button icon="upload" onClick={share}>{t('Share')}</Button>}
+      {typeof navigator !== 'undefined' && navigator.share && <Button variant="tinted" icon="upload" onClick={share}>{t('Share')}</Button>}
     </div>
     <div style={{ height: 8 }} />
     <Button variant="ghost" onClick={close}>{t('Done')}</Button>
@@ -110,7 +110,7 @@ function ClientSheet({ client, close, onChanged }) {
     <div className="small muted" style={{ marginBottom: 12 }}>
       {t(client.workouts === 1 ? '1 workout' : '{0} workouts', client.workouts)}{client.lastWorkout ? ' · ' + t('last workout {0}', fmtDate(client.lastWorkout)) : ''}
     </div>
-    <Button icon="chartLine" onClick={() => { close(); nav('/trainer/' + encodeURIComponent(client.id)) }}>{t('Progress')}</Button>
+    <Button variant="tinted" icon="chartLine" onClick={() => { close(); nav('/trainer/' + encodeURIComponent(client.id)) }}>{t('Progress')}</Button>
     <div style={{ height: 14 }} />
     <h4 className="sec">{t('Assigned routines')}</h4>
     {!p ? <div className="small dim">…</div> : p.plan ? <div className="card" style={{ padding: '6px 14px', marginBottom: 10 }}>
@@ -123,11 +123,11 @@ function ClientSheet({ client, close, onChanged }) {
     {p && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
       <Button size="sm" variant="primary" icon="list" onClick={() => openSheet(c2 => <AssignSheet client={client} current={p} close={c2} onDone={load} />)}>
         {p.plan ? t('Change routines') : t('Assign routines')}</Button>
-      {p.plan && <Button size="sm" danger onClick={clear}>{t('Remove routines')}</Button>}
+      {p.plan && <Button size="sm" variant="danger" onClick={clear}>{t('Remove routines')}</Button>}
     </div>}
     {client.paused
       ? <Button variant="primary" onClick={() => pause(false)}>{t('Resume')}</Button>
-      : <Button danger onClick={() => confirmSheet({
+      : <Button variant="danger" onClick={() => confirmSheet({
         title: t('Pause {0}?', client.name),
         message: t('{0} cannot use the app until you resume them. Their data stays safe, and they stop counting toward your limit.', client.name),
         confirmText: t('Pause'), danger: true, onConfirm: () => pause(true)
@@ -168,9 +168,9 @@ export default function Trainer() {
     : t(d.active === 1 ? '1 active client' : '{0} active clients', d.active)
 
   return <div className="narrow">
-    <div className="hdr">
+    <div className="hdr back">
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('My clients')}</h1><div className="sub">{sub}</div></div>
+      <div><h1>{t('My clients')}</h1><div className="sub">{sub}</div></div>
     </div>
 
     <div className="card">

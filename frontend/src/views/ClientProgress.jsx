@@ -56,9 +56,9 @@ export default function ClientProgress() {
   const sites = SITES.filter(k => meas[k] != null)
 
   return <div className="narrow">
-    <div className="hdr">
+    <div className="hdr back">
       <button className="iconbtn" onClick={() => nav('/trainer')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{name || '…'}</h1><div className="sub">{t('Progress')}</div></div>
+      <div><h1>{name || '…'}</h1><div className="sub">{t('Progress')}</div></div>
     </div>
 
     {!P ? <div className="small dim">…</div> : !P.workouts.length ? <div className="card"><div className="empty">{t('{0} has not logged a workout yet.', name)}</div></div> : <>

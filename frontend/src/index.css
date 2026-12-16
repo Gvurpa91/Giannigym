@@ -968,6 +968,17 @@ a{color:var(--label)}
 .hdr h1{font-size:36px;line-height:40px;font-weight:600;letter-spacing:-.045em}
 @media (max-width:340px){.hdr h1{font-size:30px;line-height:34px}}
 .hdr .sub{font-size:15px;font-weight:500;color:var(--label-3);letter-spacing:-.005em;margin-top:6px}
+/* Pages with a back button: the button (and any page actions) get their own row above
+   the large title, so they line up with each other and never push a long title off-screen. */
+.hdr.back{flex-wrap:wrap;align-items:center;row-gap:10px;margin-top:6px}
+.hdr.back > div{flex:1 1 100%;min-width:0}
+.hdr.back > .iconbtn + .iconbtn{margin-left:auto}
+.hdr h1{overflow-wrap:break-word}
+/* Dense stat grid (admin): four per row, smaller numbers. */
+.tiles.compact{grid-template-columns:repeat(4,1fr);gap:8px}
+.tiles.compact .tile{padding:10px 10px 12px}
+.tiles.compact .tile .l{font-size:11px;line-height:1.25;min-height:2.5em}
+.tiles.compact .tile .v{font-size:22px;margin-top:4px}
 
 /* section labels: quiet, sentence case — the content is the loud thing */
 h4.sec{font-size:13px;font-weight:600;letter-spacing:-.005em;color:var(--label-3);text-transform:none;margin:28px 0 10px;padding:0 2px}
