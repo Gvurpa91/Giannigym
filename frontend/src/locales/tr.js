@@ -1040,4 +1040,6 @@ export default {
   'Your account has been deleted': 'Hesabın silindi',
   'Your clients must leave you first, or ask the administrator to detach them.': 'Önce müşterilerinin senden ayrılması gerekiyor ya da yöneticiden onları ayırmasını iste.',
   'This account cannot be deleted from the app.': 'Bu hesap uygulamadan silinemez.',
+  // Sync: merged with another device
+  'Added the changes made on another device.': 'Başka bir cihazda yapılan değişiklikler eklendi.',
 }

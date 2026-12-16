@@ -1040,4 +1040,6 @@ export default {
   'Your account has been deleted': '你的账户已删除',
   'Your clients must leave you first, or ask the administrator to detach them.': '你的客户必须先离开你，或请管理员解除他们的关联。',
   'This account cannot be deleted from the app.': '此账户无法在应用中删除。',
+  // Sync: merged with another device
+  'Added the changes made on another device.': '已合并在其他设备上所做的更改。',
 }

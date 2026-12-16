@@ -6,6 +6,7 @@ import { registerCustom } from '../lib/exercises.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder } from '../lib/mobile.js'
 import { applyTrainerPlan, fromTrainer } from '../lib/trainer-plan.js'
+import { mergeStates, same, syncable } from '../lib/sync-merge.js'
 
 const KEY = 'gym_state_v1'
 let warned413 = false
@@ -37,10 +38,24 @@ function loadState() {
   return clone(DEF)
 }
 
+// Sync bookkeeping (see lib/sync-merge.js): the server revision this device's copy is based on,
+// and that revision's state — the common ancestor a three-way merge needs after a conflict.
+// The base is a second copy of the data in localStorage; if it does not fit, merges fall back to
+// keeping everything from both sides (nothing deleted on one side is lost on the other).
+const SYNC_REV = 'gym_rev', SYNC_BASE = 'gym_base'
+const readRev = () => { const v = localStorage.getItem(SYNC_REV); return v == null || v === '' ? null : Number(v) }
+const readBase = () => { try { const r = localStorage.getItem(SYNC_BASE); return r ? JSON.parse(r) : null } catch { return null } }
+const saveSync = (rev, state) => {
+  localStorage.setItem(SYNC_REV, String(rev))
+  try { localStorage.setItem(SYNC_BASE, JSON.stringify(syncable(state))) } catch { localStorage.removeItem(SYNC_BASE) }
+}
+const clearSync = () => { localStorage.removeItem(SYNC_REV); localStorage.removeItem(SYNC_BASE) }
+
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length)
 
 export const useStore = create((set, get) => {
   let pushTm = null
+  let pushing = null, pushAgain = false
   let saveTm = null
 
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
@@ -101,11 +116,35 @@ export const useStore = create((set, get) => {
     }
   })
 
+  // Take the server's copy as it is (keeping this device's in-progress workout).
+  const adopt = (state, rev) => {
+    const active = get().S.active
+    const next = Object.assign(clone(DEF), state)
+    delete next._rev
+    if (active) next.active = active
+    persist(next, false)
+    saveSync(rev, state)
+    localStorage.removeItem('gym_dirty')
+  }
+  // Fold the server's copy into this one (three-way, against the stored base). The server's
+  // copy becomes the new base; the caller saves the merged result on top of its revision.
+  const mergeIn = server => {
+    const S = get().S
+    const r = mergeStates(readBase(), S, server)
+    const next = Object.assign(clone(DEF), r.state)
+    if (S.active) next.active = S.active
+    persist(next, false)
+    saveSync(Number.isInteger(server._rev) ? server._rev : 0, server)
+    localStorage.setItem('gym_dirty', '1')
+    if (r.fromServer) import('./useUI.js').then(m => m.useUI.getState().toast(t('Added the changes made on another device.'))).catch(() => {})
+  }
+
   // Everything a sign-out leaves behind on this device, whichever way it was triggered.
   const clearLocalSession = () => {
     get().setUser(null)
     localStorage.removeItem('gym_guest')
     localStorage.removeItem('gym_dirty')
+    clearSync()
     localStorage.removeItem(KEY)
     // The app language stays: the sign-in screen that follows should read like the app did.
     persist({ ...clone(DEF), lang: get().S.lang || DEF.lang }, false)
@@ -140,30 +179,56 @@ export const useStore = create((set, get) => {
       set({ user: u })
     },
 
+    // Save to the server on top of the revision this copy is based on. If the server has moved
+    // on (another device saved meanwhile), it answers 409 with its copy: merge, then save again.
+    // One save at a time; a change made while one is in flight is saved right after it.
     async pushState() {
       if (!get().user) return
       clearTimeout(pushTm)
-      try { await api('/api/data', { method: 'PUT', body: JSON.stringify({ state: get().S }) }); localStorage.removeItem('gym_dirty') }
-      catch (e) {
-        localStorage.setItem('gym_dirty', '1')
-        // Offline is retried quietly; a refusal for size never fixes itself, so say it once.
-        if (e && e.status === 413 && !warned413) {
-          warned413 = true
-          import('./useUI.js').then(m => m.useUI.getState().toast(t('Sync failed: your data is larger than the server accepts. Export a backup from Settings.'))).catch(() => {})
+      // Already saving: queue one more, and let the caller wait for that one too.
+      if (pushing) { pushAgain = true; return pushing.then(() => pushing || undefined) }
+      pushing = (async () => {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const sent = clone(get().S); delete sent.active
+          try {
+            const r = await api('/api/data', { method: 'PUT', body: JSON.stringify({ state: sent, base: readRev() }) })
+            saveSync(r.rev ?? 0, sent)
+            if (same(syncable(get().S), syncable(sent))) localStorage.removeItem('gym_dirty')
+            else { localStorage.setItem('gym_dirty', '1'); pushAgain = true }   // edited during the save
+            return
+          } catch (e) {
+            if (e && e.status === 409 && e.data?.state) { mergeIn(e.data.state); continue }
+            localStorage.setItem('gym_dirty', '1')
+            // Offline is retried quietly; a refusal for size never fixes itself, so say it once.
+            if (e && e.status === 413 && !warned413) {
+              warned413 = true
+              import('./useUI.js').then(m => m.useUI.getState().toast(t('Sync failed: your data is larger than the server accepts. Export a backup from Settings.'))).catch(() => {})
+            }
+            return
+          }
         }
-      }
+        localStorage.setItem('gym_dirty', '1')   // still racing another device: next save retries
+      })().finally(() => {
+        pushing = null
+        if (pushAgain) { pushAgain = false; get().pushState() }
+      })
+      return pushing
     },
     async pullState() {
       try {
         const { state } = await api('/api/data')
         const S = get().S
-        const dirty = localStorage.getItem('gym_dirty') === '1'
-        if (state && (!hasData(S) || ((state._ts || 0) >= (S._ts || 0) && !dirty))) {
-          const active = S.active
-          const next = Object.assign(clone(DEF), state)
-          if (active) next.active = active
-          persist(next, false)
-        } else if (hasData(S)) { await get().pushState() }
+        if (!state) { if (hasData(S)) await get().pushState(); return }
+        const rev = Number.isInteger(state._rev) ? state._rev : 0
+        if (!hasData(S)) { adopt(state, rev); return }
+        const base = readBase()
+        // Unsaved local changes: compared with the base when there is one; otherwise the old rule.
+        const dirty = base ? !same(syncable(S), base)
+          : localStorage.getItem('gym_dirty') === '1' || (S._ts || 0) > (state._ts || 0)
+        const current = base && readRev() === rev
+        if (!dirty) { if (!current) adopt(state, rev); return }
+        if (!current) mergeIn(state)
+        await get().pushState()
       } catch (e) { /* offline — keep local */ }
     },
 
@@ -212,6 +277,7 @@ export const useStore = create((set, get) => {
     async resetDemo() {
       const { buildDemoState } = await import('../lib/demoSeed.js')
       localStorage.removeItem('gym_dirty')
+      clearSync()
       persist(Object.assign(clone(DEF), buildDemoState()), false)
     },
 

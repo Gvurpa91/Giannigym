@@ -605,8 +605,19 @@ const routes = {
     const body = await readBody(req);
     if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
     delete body.state.active;              // in-progress workouts stay device-local
+    // Optimistic concurrency. Each save bumps the state's revision (_rev). A client says which
+    // revision its copy is based on (`base`); if the server has moved on since (another device,
+    // or this one was offline), the save is refused with the server's copy so the client can
+    // merge the two (frontend/src/lib/sync-merge.js) and save again. Before this, the last save
+    // simply replaced everything and a workout logged on another device could vanish.
+    // A client that sends no `base` (an app version from before this) is accepted as before.
+    // readState → atomicWrite runs with no await in between, so two saves cannot interleave.
+    const cur = readState(user.id);
+    const rev = cur && Number.isInteger(cur._rev) ? cur._rev : 0;
+    if ('base' in body && cur && body.base !== rev) return json(res, 409, { error: 'conflict', code: 'conflict', rev, state: cur });
+    body.state._rev = rev + 1;
     atomicWrite(stateFile(user.id), JSON.stringify(body.state));
-    json(res, 200, { ok: true, ts: body.state._ts || null });
+    json(res, 200, { ok: true, ts: body.state._ts || null, rev: body.state._rev });
   },
 
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),

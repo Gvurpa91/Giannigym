@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Safe sync between devices
+
+- Before: every save replaced the whole profile on the server. A phone that had been offline
+  overwrote whatever another device (or the trainer's routines merge) had saved meanwhile — a
+  workout deleted on the computer came back, and one logged there could vanish.
+- The server now keeps a revision number in the state (`_rev`). The app sends the revision its
+  copy is based on (`base`); if the server has moved on, `PUT /api/data` answers 409 with its copy.
+- The app then does a three-way merge (`lib/sync-merge.js`) against the copy it last agreed with
+  the server on (kept in localStorage as `gym_base` / `gym_rev`) and saves the result:
+  workouts, routines, custom exercises, weigh-ins and measurements merge record by record, maps
+  (`exWeights`, `exNotes`, `week`, …) key by key, settings value by value. Additions on either
+  side are kept, a deletion is honoured unless the other side edited that record, and when both
+  sides changed the same thing this device wins. A toast says when another device's changes were
+  added.
+- Saves run one at a time; a change made during a save is saved right after it.
+- An app version from before this sends no `base` and is accepted as before. If the base copy
+  does not fit in localStorage, a merge keeps everything from both sides.
+
 ### Button layout
 
 - Pages with a back button (Admin, Settings, My clients, client progress, ready-made programs,
