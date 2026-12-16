@@ -6,6 +6,7 @@ import { exercisePicker } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Thumb } from '../components/Media.jsx'
 import { Button, TextArea } from '../components/ui.jsx'
+import LocalName from '../components/LocalName.jsx'
 
 /* The intake wizard, shared by the rule-based program builder and the AI Coach: one topic per
    screen, because a single form with eleven fields is a form people abandon. Only the first
@@ -150,7 +151,7 @@ export default function IntakeWizard({ initial, mode = 'rules', title, finishLab
       {p.avoid.length > 0 && <div className="list" style={{ marginBottom: 10 }}>
         {p.avoid.map(id => { const ex = exOr(id); return <div key={id} className="item">
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss capitalize">{t(ex.tg || ex.bp)}</div></div>
+          <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={ex.id} /><div className="ss capitalize">{t(ex.tg || ex.bp)}</div></div>
           <button className="iconbtn" aria-label={t('Remove')} onClick={() => set({ avoid: p.avoid.filter(x => x !== id) })}><Icon name="xmark" /></button>
         </div> })}
       </div>}

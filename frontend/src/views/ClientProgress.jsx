@@ -10,6 +10,7 @@ import { SITES, SITE_LABEL, latest } from '../lib/measures.js'
 import { progressSummary, topExercises, recentWorkouts, bodyweightPoints } from '../lib/client-progress.js'
 import Icon from '../components/Icon.jsx'
 import LineChart from '../components/LineChart.jsx'
+import LocalName from '../components/LocalName.jsx'
 
 /* A personal trainer's view of one client's training: how often they train, the strength trend
    of the exercises they do most, their recent workouts set by set, and — only if the client
@@ -74,7 +75,7 @@ export default function ClientProgress() {
         <h4 className="sec">{t('Strength trend')}</h4>
         <div className="card">
           <div className="row between" style={{ alignItems: 'flex-end', marginBottom: 6 }}>
-            <div className="tt capitalize" style={{ fontWeight: 600 }}>{exName(sel.id)}</div>
+            <div><div className="tt capitalize" style={{ fontWeight: 600 }}>{exName(sel.id)}</div><LocalName id={sel.id} /></div>
             <div className="small dim" style={{ textAlign: 'right' }}>{t('best: {0}', fmtNum(sel.best.w) + ' × ' + sel.best.r)}<br />{fmtDate(sel.best.d)}</div>
           </div>
           {sel.points.length > 1
@@ -86,6 +87,7 @@ export default function ClientProgress() {
           {top.map(x => <div key={x.id} className="item" onClick={() => setPick(x.id)} style={x.id === sel.id ? { outline: '2px solid var(--label)', outlineOffset: -2 } : null}>
             <div className="grow">
               <div className="tt capitalize">{exName(x.id)}</div>
+              <LocalName id={x.id} />
               <div className="ss">{t(x.sessions === 1 ? '1 session' : '{0} sessions', x.sessions)} · {t('last: {0}', x.last.note)}</div>
             </div>
             <span className="small" style={{ fontWeight: 600 }}>{fmtNum(x.best.est)} {unit}</span>

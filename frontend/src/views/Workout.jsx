@@ -16,6 +16,7 @@ import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { optionsOf, canSwitch, switchEntry } from '../lib/alternatives.js'
+import LocalName from '../components/LocalName.jsx'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -141,7 +142,7 @@ function ExercisesSheet({ close, onJump, onAdd, onDiscard }) {
         const isCur = u.includes(cur)
         return <button key={idx} className={'exlist-r' + (isCur ? ' on' : '')} onClick={() => { onJump(idx); close() }}>
           <span className="exlist-n">{u.length > 1 ? (k + 1) + String.fromCharCode(97 + j) : k + 1}</span>
-          <span className="exlist-m"><span className="exlist-t">{cap(exOr(e.id).n)}</span>
+          <span className="exlist-m"><span className="exlist-t">{cap(exOr(e.id).n)}</span><LocalName id={e.id} as="span" className="exlist-s" style={{ display: 'block' }} />
             <span className="exlist-s">{t('{0} of {1} sets', n, e.sets.length)}{u.length > 1 ? ' · ' + t('Superset') : ''}</span></span>
           {n === e.sets.length && n > 0 ? <Icon name="checkCircle" className="exlist-ok" /> : <Icon name="chevronRight" className="chev" />}
         </button>
@@ -177,7 +178,7 @@ function SwitchSheet({ entry, onPick, close }) {
         const sub = [k === 0 ? t('Planned') : null, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
         return <div key={id} className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} onClick={() => { close(); if (!cur) onPick(id) }}>
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss">{sub}</div></div>
+          <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={id} /><div className="ss">{sub}</div></div>
           {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
         </div>
       })}
@@ -424,7 +425,7 @@ function ActiveWorkout() {
         <button aria-label={t('Next')} disabled={isLastUnit} onClick={() => goUnit(unitIdx + 1)}><Icon name="chevronRight" /></button>
       </div>
       <div className="fx-name">
-        <h1>{cap(ex.n)}</h1>
+        <div style={{ flex: 1, minWidth: 0 }}><h1>{cap(ex.n)}</h1><LocalName id={ex.id} className="sub" style={{ marginTop: 4 }} /></div>
         <div className="fx-name-b">
           {canSwitch(entry) && <button className="fx-ib" aria-label={t('Switch exercise')} title={t('Switch exercise')} onClick={() => openSwitch(eIdx)}><Icon name="shuffle" /></button>}
           <button className="fx-ib" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>

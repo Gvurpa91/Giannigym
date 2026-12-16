@@ -14,6 +14,7 @@ import { exerciseDetailSheet, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Thumb } from '../components/Media.jsx'
 import { Button, Switch } from '../components/ui.jsx'
+import LocalName from '../components/LocalName.jsx'
 
 /* Ready-made programs: a list filtered by goal, and one program in full before it is added.
    Adding one is the ordinary plan-import path, the same as the program builder. */
@@ -135,6 +136,7 @@ function ProgramDetail({ p }) {
               <Thumb ex={ex} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="tt capitalize">{ex.n}</div>
+                <LocalName id={ex.id} />
                 <div className="ss">{range} · <span className="capitalize">{t(ex.tg || ex.bp)}</span></div>
                 {e.alt?.length > 0 && <div className="ss alt-line"><Icon name="shuffle" /><span className="capitalize">{e.alt.map(a => exOr(a).n).join(' · ')}</span></div>}
               </div>

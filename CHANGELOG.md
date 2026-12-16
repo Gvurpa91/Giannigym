@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Exercise names in Italian
+
+- With the app in Italian, every exercise shows its Italian name under the English one (library,
+  exercise picker and details, routines, workout, ready-made programs, program builder, a client's
+  progress). All 1324 exercises, hand-written in `frontend/src/exnames/it.js`: gym terms Italians
+  say in English stay in English, the equipment goes last ("Panca piana con bilanciere",
+  "Pulley basso", "Leg press 45°"). Other languages show the English name only, as before.
+- Searching in Italian also matches the Italian name ("panca" finds the bench presses).
+- The names file loads only when the app is in Italian; another language is another file there.
+
 ### Personal trainers: client progress and notifications (phase 4)
 
 - A trainer opens a client's **Progress**: workouts in the last 30 days and per week, the
