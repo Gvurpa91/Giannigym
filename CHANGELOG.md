@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Account deletion and passkey recovery
+
+- **Delete account** (Settings, and the "access expired" screen): removes the profile, passkeys,
+  push subscriptions, workouts and every other server file of the account, then this device's copy.
+  The profile name typed back is the confirmation (`POST /api/me/delete`, open even while locked).
+  The admin can delete any account from its detail page (`POST /api/admin/user/delete`). Admins
+  cannot be deleted, and a trainer only once it has no clients. The credit ledger and spent invite
+  codes stay: they are the admin's records and point at nothing afterwards.
+- **Lost passkey**: the admin creates a one-time recovery code, valid 48 hours
+  (`POST /api/admin/user/recovery`). Not a trainer: recovering an account opens all of it, notes and
+  body data included, which a trainer sees only with the client's consent.
+  On the sign-in screen, "Lost your passkey?" takes the code, shows whose profile it is and creates
+  a new passkey (`POST /api/recover/options|verify`). The account then keeps only that passkey and
+  every old session ends, so a lost or stolen device stops working.
+- **Add a passkey** (Settings): another device or a new phone, through the browser's "use a phone"
+  QR code; existing passkeys keep working (`POST /api/me/passkey/options|verify`).
+- Signing out keeps the app language, so the sign-in screen reads like the app did.
+
 ### Exercise names in Italian
 
 - With the app in Italian, every exercise shows its Italian name under the English one (library,
