@@ -75,9 +75,23 @@ export function stallCount(sessions) {
   return n;
 }
 
+/* ---------- names, as the person reads them ----------
+   Under an Italian UI the app shows the Italian name under the English one, so the Coach gets
+   both and is told to use the Italian one in its text. Custom exercises carry their own name. */
+const MAX_ALT = 3;
+export function namer(S) {
+  const lang = (S && S.lang) || 'en';
+  const custom = new Map(((S && S.customEx) || []).map(c => [c.id, c.n]));
+  return id => {
+    const e = LIB_BY_ID.get(id);
+    if (!e) return custom.get(id) || null;
+    return lang === 'it' && e.it ? `${e.it} (${e.n})` : e.n;
+  };
+}
+
 /* ---------- plan cleaning (mirrors plan-share.js cleanEx) ---------- */
-function cleanEx(e) {
-  const o = { id: e.id, name: LIB_BY_ID.get(e.id)?.n || null, sets: e.sets };
+function cleanEx(e, nm = libraryName) {
+  const o = { id: e.id, name: nm(e.id), sets: e.sets };
   const mode = modeOf(e, LIB_BY_ID.get(e.id));
   o.mode = mode;
   if (mode === 'cardio') { if (e.min != null) o.min = e.min; if (e.speed != null) o.speed = e.speed; }
@@ -87,6 +101,10 @@ function cleanEx(e) {
   if (e.inc > 0) o.inc = e.inc;
   if (e.repsMin != null) o.repsMin = e.repsMin;
   if (e.sg) o.sg = e.sg;
+  // The slot's alternatives: what the person switches to mid-workout when the main exercise's
+  // machine is taken (the "Switch exercise" button). Same muscles, same prescription.
+  const alt = [...new Set((Array.isArray(e.alt) ? e.alt : []).filter(a => a && a !== e.id))].slice(0, MAX_ALT);
+  if (alt.length) o.alt = alt.map(id => ({ id, name: nm(id) }));
   return o;
 }
 /**
@@ -122,11 +140,12 @@ export function canonicalPlan(S) {
 }
 
 export function cleanPlan(S) {
+  const nm = namer(S);
   const routines = (S.routines || []).map(r => ({
     id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}),
     // Assigned by the person's personal trainer: the trainer owns it, the Coach may not touch it.
     ...(r.pt ? { locked: true } : {}),
-    ex: (r.ex || []).map(cleanEx)
+    ex: (r.ex || []).map(e => cleanEx(e, nm))
   }));
   const week = {};
   [1, 2, 3, 4, 5, 6, 0].forEach(d => { if (S.week?.[d]) week[d] = S.week[d]; });
@@ -134,14 +153,20 @@ export function cleanPlan(S) {
 }
 
 /* ---------- the library slice the model gets to choose from ---------- */
-export function librarySlice(S, equipment) {
+export function librarySlice(S, equipment, avoid = []) {
   const wanted = (equipment || []).map(x => String(x).toLowerCase());
-  const customs = (S.customEx || []).map(c => ({ id: c.id, n: c.n, bp: c.bp, tg: null, eq: 'custom', custom: true }));
+  const skip = new Set(avoid || []);
+  const italian = (S.lang || 'en') === 'it';
+  const customs = (S.customEx || []).filter(c => !skip.has(c.id)).map(c => ({ id: c.id, n: c.n, bp: c.bp, tg: null, eq: 'custom', custom: true }));
   // No equipment stated (or "everything") ⇒ the whole catalogue. Filtering to nothing would
   // leave the Coach unable to propose anything at all, which is a worse failure than a
   // slightly larger payload.
   const base = wanted.length ? LIBRARY.filter(e => wanted.includes((e.eq || '').toLowerCase())) : LIBRARY;
-  return [...customs, ...(base.length ? base : LIBRARY)];
+  // Exercises the person said to avoid are simply not offered. The Italian name only travels
+  // when the app is in Italian; `c` (used by the app's own plans) always does.
+  const lib = (base.length ? base : LIBRARY).filter(e => !skip.has(e.id))
+    .map(e => (italian || !e.it ? e : (({ it, ...rest }) => rest)(e)));
+  return [...customs, ...lib];
 }
 export const libraryHas = id => LIB_BY_ID.has(id);
 export const libraryName = id => LIB_BY_ID.get(id)?.n || null;
@@ -165,6 +190,7 @@ export function reviewWindow(S, since) {
 }
 
 function aggregates(S, workouts) {
+  const nm = namer(S);
   // Per-exercise stall/deload picture, computed over the same sessions the engine would see.
   const byEx = new Map();
   const planCfg = new Map();
@@ -178,7 +204,7 @@ function aggregates(S, workouts) {
   for (const [id, sessions] of byEx) {
     const stalls = stallCount(sessions);
     if (stalls > 0 || sessions.length >= 3) {
-      exercises.push({ id, name: libraryName(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
+      exercises.push({ id, name: nm(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
     }
   }
 
@@ -207,7 +233,7 @@ function aggregates(S, workouts) {
 }
 
 /** One workout, reduced to what a coach reads. */
-function cleanWorkout(w) {
+function cleanWorkout(w, nm = libraryName) {
   return {
     d: w.d,
     name: w.name || null,
@@ -217,7 +243,9 @@ function cleanWorkout(w) {
     prs: (w.prs || []).length,
     entries: (w.entries || []).map(en => ({
       id: en.id,
-      name: libraryName(en.id),
+      name: nm(en.id),
+      // Switched to one of the slot's alternatives during this session (machine taken).
+      ...(Array.isArray(en.opts) && en.opts[0] && en.opts[0] !== en.id ? { insteadOf: en.opts[0] } : {}),
       target: en.target ? { sets: en.target.sets, reps: en.target.reps, sec: en.target.sec, weight: en.target.weight } : null,
       sets: (en.sets || []).map(s => {
         const o = { done: !!s.done };
@@ -244,6 +272,8 @@ function cleanWorkout(w) {
 export function build(S, uid, opts = {}) {
   const coach = S.coach || {};
   const profile = opts.intake || coach.profile || null;
+  const nm = namer(S);
+  const avoid = [...new Set((profile?.avoid || []).filter(id => typeof id === 'string'))].slice(0, 50);
   const p = {
     coach_contract: CONTRACT,
     task: opts.kind === 'review' ? 'review' : 'create',
@@ -264,7 +294,9 @@ export function build(S, uid, opts = {}) {
       limitations: profile.limitations || '',
       likes: profile.likes || '',
       dislikes: profile.dislikes || '',
-      notes: profile.notes || ''
+      notes: profile.notes || '',
+      // Exercises they picked from the library as ones to avoid. Already removed from `library`.
+      avoid: avoid.map(id => ({ id, name: nm(id) }))
     } : null,
     plan: cleanPlan(S)
   };
@@ -281,7 +313,7 @@ export function build(S, uid, opts = {}) {
     p.window = {
       from: workouts[0]?.d || null,
       to: workouts[workouts.length - 1]?.d || null,
-      workouts: workouts.map(cleanWorkout)
+      workouts: workouts.map(w => cleanWorkout(w, nm))
     };
     p.aggregates = aggregates(S, workouts);
     p.bodyweight = {
@@ -289,9 +321,9 @@ export function build(S, uid, opts = {}) {
       series: (S.bodyweight || []).filter(b => !p.window.from || b.d >= p.window.from).map(b => ({ d: b.d, w: b.w }))
     };
     if (opts.note) p.userNote = String(opts.note).slice(0, 1000);
-    p.library = librarySlice(S, profile?.equipment);
+    p.library = librarySlice(S, profile?.equipment, avoid);
   } else {
-    p.library = librarySlice(S, profile?.equipment);
+    p.library = librarySlice(S, profile?.equipment, avoid);
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
     const best = {};
@@ -302,7 +334,7 @@ export function build(S, uid, opts = {}) {
       p.history = {
         sessions: (S.workouts || []).length,
         since: (S.workouts || [])[0]?.d || null,
-        workingWeights: Object.entries(best).map(([id, w]) => ({ id, name: libraryName(id), best: w }))
+        workingWeights: Object.entries(best).map(([id, w]) => ({ id, name: nm(id), best: w }))
       };
     }
     if (opts.refine) {

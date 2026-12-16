@@ -128,6 +128,29 @@ every icon name in the code exists.
   and never applies it; undoing Coach changes keeps the trainer's current routines and days; a
   Coach-created schedule never takes a day that holds a trainer's routine.
 
+### Coach: knows the app it is coaching for
+
+- Exercises picked under "exercises to avoid" in the Coach intake were never sent to the model
+  and never checked. They are now listed in `coachProfile.avoid`, removed from the library the
+  model chooses from, and refused by the validator.
+- Equipment was only filtered in the prompt: a proposal using an exercise outside the person's
+  equipment still passed. The validator now accepts only ids from the library slice the model was
+  given, and refuses the same exercise twice in one routine.
+- Alternatives: the model sees each slot's `alt`, created plans can carry up to 3 per exercise,
+  `add-exercise` / `add-routine` can bring them, and a new change type `alternatives` replaces a
+  slot's list. A swap keeps the slot's alternatives (the old main takes the place of the one
+  swapped in). Workout entries done on an alternative are marked `insteadOf`, so a switch reads
+  as the same slot, not a new exercise.
+- The prompt explains how the app actually behaves: the progression policies with their real
+  deload rules and default increments, 2 kg steps for dumbbells, supersets, rest being one global
+  setting.
+- Italian names: under an Italian UI the model gets the name the app shows and uses it in its text.
+- `api/coach/library.json` now carries the Italian name (`it`) and marks the 104 exercises the
+  app's own programs use (`c: 1`); the model is told to prefer them over the catalogue's long tail.
+- The library goes into the prompt as one line per exercise, grouped by body part, mainstream
+  first, instead of indented JSON: a full-gym prompt drops from about 170 KB to 83 KB (133 KB with
+  Italian names).
+
 ### Safe sync between devices
 
 - Before: every save replaced the whole profile on the server. A phone that had been offline

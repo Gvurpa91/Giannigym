@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}：时长与配速',
   '{0}: hold time': '{0}：保持时间',
   '{0}: load step': '{0}：加重幅度',
+  '{0}: alternatives': '{0}：替代动作',
   '{0}: progression': '{0}：进阶方式',
   '{0}: rep-range floor': '{0}：次数区间下限',
   '{0}: reps': '{0}：次数',

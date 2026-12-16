@@ -200,10 +200,34 @@ function promptPart(name) {
   if (!promptCache.has(name)) promptCache.set(name, fs.readFileSync(path.join(PROMPTS, name), 'utf8'));
   return promptCache.get(name);
 }
+/**
+ * The library as one line per exercise, grouped by body part with the mainstream ones first.
+ * As indented JSON the catalogue was three quarters of the prompt; the same facts in this
+ * shape cost a fraction of it, and a list sorted the way a coach scans it is easier to choose
+ * from. The payload object itself keeps the array — validation reads it from there.
+ */
+export function libraryText(library) {
+  const groups = new Map();
+  for (const e of library || []) {
+    const bp = e.bp || 'other';
+    if (!groups.has(bp)) groups.set(bp, []);
+    groups.get(bp).push(e);
+  }
+  const line = e => [e.id + (e.c ? '*' : ''), e.n, e.tg || '-', e.eq || '-', ...(e.it ? [e.it] : [])].join(' | ');
+  return [...groups.entries()].map(([bp, list]) =>
+    '### ' + bp + '\n' + list.slice().sort((a, b) => (b.c || 0) - (a.c || 0)).map(line).join('\n')
+  ).join('\n\n');
+}
+
 export function buildPrompt(kind, payload, repair) {
   const task = kind === 'review' ? 'review.md' : payload.refine ? 'refine.md' : 'create.md';
+  const { library, ...rest } = payload;
   let out = promptPart('common.md') + '\n\n---\n\n' + promptPart(task) +
-    '\n\n---\n\n## Payload\n\n```json\n' + JSON.stringify(payload, null, 1) + '\n```\n';
+    '\n\n---\n\n## Payload\n\n```json\n' + JSON.stringify(rest, null, 1) + '\n```\n' +
+    '\n## Exercise library (the payload\'s `library`)\n\n' +
+    'One exercise per line: `id | name | target muscle | equipment` and, under an Italian UI, the Italian name. ' +
+    'An id followed by `*` is a mainstream exercise (used by the app\'s own programs). Copy ids exactly, without the `*`.\n\n' +
+    libraryText(library) + '\n';
   if (repair) {
     out += '\n\n---\n\n' + promptPart('repair.md')
       .replace('{{PREVIOUS}}', String(repair.previous || '').slice(0, 4000))
@@ -286,9 +310,15 @@ async function invoke(adapter, cfg, payload, jobDir, env, job, repair) {
     return { ok: false, repairable: !repair, errors: [`coach_contract must be ${payloadLib.CONTRACT}`], raw: r.text, errorClass: 'unusable' };
   }
 
+  // What the model was allowed to pick from: the library slice it was shown (their equipment,
+  // minus what they asked to avoid). Anything else is sent back for repair.
+  const pickCtx = {
+    allowed: new Set((payload.library || []).map(e => e.id)),
+    avoid: new Set((payload.coachProfile?.avoid || []).map(a => a.id))
+  };
   const v = job.kind === 'review'
-    ? validateReview(parsed.value, payload.plan)
-    : validatePlan(parsed.value, { workingWeights: payload.history?.workingWeights, daysPerWeek: payload.coachProfile?.daysPerWeek });
+    ? validateReview(parsed.value, payload.plan, pickCtx)
+    : validatePlan(parsed.value, { ...pickCtx, workingWeights: payload.history?.workingWeights, daysPerWeek: payload.coachProfile?.daysPerWeek });
 
   if (!v.ok) return { ok: false, repairable: !repair, errors: v.errors, raw: r.text, errorClass: 'unusable' };
   if (v.nochange) return { ok: true, nochange: true, reading: v.reading };

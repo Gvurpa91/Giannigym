@@ -163,7 +163,8 @@ test('every allowed change type has a validator that accepts a well-formed insta
     'add-routine': change({ type: 'add-routine', target: {}, after: { name: 'C', ex: [{ id: '0001', sets: 3, reps: 10 }] } }),
     'remove-routine': change({ type: 'remove-routine', target: { routineId: 'r2' } }),
     'rename-routine': change({ type: 'rename-routine', target: { routineId: 'r1' }, after: 'Upper' }),
-    week: change({ type: 'week', target: { weekday: 2 }, after: 'r1' })
+    week: change({ type: 'week', target: { weekday: 2 }, after: 'r1' }),
+    alternatives: change({ type: 'alternatives', after: ['0009', '0025'] })
   };
   for (const type of CHANGE_TYPES) {
     assert.ok(good[type], `no fixture for change type "${type}" — add one`);
@@ -203,4 +204,39 @@ test('routines the personal trainer assigned are read-only for the Coach, and so
   }
   // the person's own routines and free days are still the Coach's to change
   assert.equal(rev([change(), { id: 'c6', type: 'week', target: { weekday: 6 }, after: 'r2', why: 'x' }]).ok, true);
+});
+
+/* ---------------- what the model may pick ---------------- */
+
+test('exercises outside their equipment or on their avoid list are sent back for repair', () => {
+  const ctx = { allowed: new Set(['0001', '0007', '0289']), avoid: new Set(['0025']) };
+  const plan = ex => validatePlan({ routines: [{ name: 'A', ex }] }, ctx);
+  assert.equal(plan([{ id: '0289', sets: 3, reps: 10 }]).ok, true);
+  assert.match(plan([{ id: '0025', sets: 3, reps: 10 }]).errors.join(' '), /avoid list/);
+  assert.match(plan([{ id: '0043', sets: 3, reps: 10 }]).errors.join(' '), /equipment/);
+  assert.match(plan([{ id: '0289', sets: 3, reps: 10 }, { id: '0289', sets: 3, reps: 8 }]).errors.join(' '), /twice/);
+
+  const rev = changes => validateReview({ coach_contract: 1, summary: 's', changes }, PLAN, ctx);
+  assert.match(rev([change({ type: 'swap-exercise', after: { id: '0025' } })]).errors.join(' '), /avoid list/);
+  assert.match(rev([change({ type: 'add-exercise', target: { routineId: 'r1' }, after: { id: '0043' } })]).errors.join(' '), /equipment/);
+  assert.match(rev([change({ type: 'add-exercise', target: { routineId: 'r1' }, after: { id: '0007' } })]).errors.join(' '), /already in routine/);
+  assert.match(rev([change({ type: 'alternatives', after: ['0025'] })]).errors.join(' '), /not usable/);
+});
+
+test('a created plan keeps valid alternatives and quietly drops the rest', () => {
+  const ctx = { allowed: new Set(['0001', '0007', '0009', '0289']), avoid: new Set(['0025']) };
+  const r = validatePlan({ routines: [{ name: 'A', ex: [
+    { id: '0289', sets: 3, reps: 10, alt: ['0009', '0289', '0025', '0043', 'nope', '0009', '0007', '0001'] }
+  ] }] }, ctx);
+  assert.equal(r.ok, true);
+  // not itself, not avoided, not outside the equipment, not invented, no repeats, at most three
+  assert.deepEqual(r.bundle.routines[0].ex[0].alt, ['0009', '0007', '0001']);
+});
+
+test('an alternatives change replaces the slot\'s list and reports what was there', () => {
+  const plan = { routines: [{ id: 'r1', name: 'A', ex: [{ id: '0001', sets: 3, reps: 10, alt: [{ id: '0009', name: 'x' }] }] }], week: {} };
+  const r = validateReview({ coach_contract: 1, summary: 's', changes: [change({ type: 'alternatives', after: ['0007', { id: '0025' }, '0001'] })] }, plan);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.proposal.changes[0].before, ['0009']);
+  assert.deepEqual(r.proposal.changes[0].after, ['0007', '0025']);   // the main itself is not its own alternative
 });

@@ -23,13 +23,40 @@ export const CHANGE_TYPES = [
   'reorder', 'superset',
   'routine-prog', 'exercise-prog', 'inc',
   'add-routine', 'remove-routine', 'rename-routine',
-  'week'
+  'week', 'alternatives'
 ];
 const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time'];
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_CHANGES = 25;
 const MAX_ROUTINES = 7;
 const MAX_EX_PER_ROUTINE = 20;
+const MAX_ALT = 3;
+
+/**
+ * What the model may pick, beyond "exists in the library": an id from the slice it was given
+ * (their equipment) and not one they asked to avoid. `ctx.allowed` is that slice's ids; with
+ * no slice (older callers, tests) only the library check applies.
+ * Returns an error string, or null when the id is fine.
+ */
+function pickError(id, ctx = {}) {
+  if (ctx.avoid?.has(id)) return `"${id}" is on the person's avoid list (coachProfile.avoid) — pick something else`;
+  if (ctx.allowed && !ctx.allowed.has(id)) return `"${id}" is not in the library you were given (it does not match their equipment) — pick an id from the payload's library`;
+  return null;
+}
+/** A slot's alternatives: valid, pickable, not the main exercise, unique, at most three. */
+function cleanAlt(list, mainId, ctx = {}, extra = new Set()) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const raw of list) {
+    const id = raw && typeof raw === 'object' ? raw.id : raw;
+    if (!isStr(id) || id === mainId || out.includes(id)) continue;
+    if (!libraryHas(id) && !extra.has(id)) continue;
+    if (pickError(id, ctx)) continue;
+    out.push(id);
+    if (out.length === MAX_ALT) break;
+  }
+  return out;
+}
 
 /**
  * Pull the JSON object out of whatever the CLI printed. Models fence their JSON, apologise
@@ -89,6 +116,9 @@ export function validatePlan(data, ctx = {}) {
         errors.push(`${where}.id "${e.id}" is not in the exercise library and is not one of your own customEx entries — use an id from the library provided in the payload`);
         return;
       }
+      const pick = proposedIds.has(e.id) ? null : pickError(e.id, ctx);
+      if (pick) { errors.push(`${where}.id ${pick}`); return; }
+      if (ex.some(x => x.id === e.id)) { errors.push(`${where}.id "${e.id}" appears twice in routines[${ri}] — each exercise once per routine`); return; }
       const clean = { id: e.id, sets: isInt(e.sets, 1, 10) ? e.sets : 3 };
       const mode = MODES.includes(e.mode) ? e.mode : 'reps';
       if (mode === 'cardio') {
@@ -111,6 +141,8 @@ export function validatePlan(data, ctx = {}) {
       if (isInt(e.repsMin, 1, 100)) clean.repsMin = e.repsMin;
       if (isInt(e.rest, 15, 600)) clean.rest = e.rest;
       if (isStr(e.sg)) clean.sg = clampStr(e.sg, 20);
+      const alt = cleanAlt(e.alt, e.id, ctx, proposedIds);
+      if (alt.length) clean.alt = alt;
       if (isStr(e.why)) clean.why = clampStr(e.why, 400);
       ex.push(clean);
     });
@@ -168,7 +200,7 @@ export function validatePlan(data, ctx = {}) {
  * `plan` is the payload's cleaned plan — every target must resolve against it, so a change
  * aimed at a routine that no longer exists never reaches the review screen.
  */
-export function validateReview(data, plan) {
+export function validateReview(data, plan, ctx = {}) {
   if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
   if (data.nochange) {
     return { ok: true, nochange: true, reading: clampStr(data.reading || data.summary || '', 1200) };
@@ -203,7 +235,7 @@ export function validateReview(data, plan) {
     if (!['add-routine', 'week'].includes(c.type)) {
       if (!routine) { errors.push(`${where}.target.routineId "${target.routineId}" is not one of the routines in the plan`); return; }
     }
-    const needsEx = ['remove-exercise', 'swap-exercise', 'sets', 'reps', 'repsMin', 'sec', 'cardio', 'exercise-prog', 'inc', 'superset'];
+    const needsEx = ['remove-exercise', 'swap-exercise', 'sets', 'reps', 'repsMin', 'sec', 'cardio', 'exercise-prog', 'inc', 'superset', 'alternatives'];
     if (needsEx.includes(c.type)) {
       if (!target.exId) { errors.push(`${where}.target.exId is required for type "${c.type}"`); return; }
       if (!(routine.ex || []).some(e => e.id === target.exId)) {
@@ -230,8 +262,13 @@ export function validateReview(data, plan) {
       case 'add-exercise': {
         const a = c.after || {};
         if (!isStr(a.id) || !libraryHas(a.id)) { errors.push(`${where}.after.id must be an exercise id from the library`); return; }
+        const pick = pickError(a.id, ctx);
+        if (pick) { errors.push(`${where}.after.id ${pick}`); return; }
+        if ((routine.ex || []).some(e => e.id === a.id)) { errors.push(`${where} adds "${a.id}", which is already in routine "${routine.name}"`); return; }
+        const alt = cleanAlt(a.alt, a.id, ctx);
         out.after = {
           id: a.id, name: libraryName(a.id),
+          ...(alt.length ? { alt } : {}),
           sets: isInt(a.sets, 1, 10) ? a.sets : 3,
           ...(MODES.includes(a.mode) ? { mode: a.mode } : { mode: 'reps' }),
           ...(isInt(a.reps, 1, 100) ? { reps: a.reps } : {}),
@@ -246,6 +283,9 @@ export function validateReview(data, plan) {
         const a = c.after || {};
         if (!isStr(a.id) || !libraryHas(a.id)) { errors.push(`${where}.after.id must be an exercise id from the library`); return; }
         if (a.id === target.exId) { errors.push(`${where} swaps an exercise for itself`); return; }
+        const pick = pickError(a.id, ctx);
+        if (pick) { errors.push(`${where}.after.id ${pick}`); return; }
+        if ((routine.ex || []).some(e => e.id === a.id)) { errors.push(`${where} swaps in "${a.id}", which is already in routine "${routine.name}"`); return; }
         out.after = {
           id: a.id, name: libraryName(a.id),
           ...(isInt(a.sets, 1, 10) ? { sets: a.sets } : {}),
@@ -293,7 +333,8 @@ export function validateReview(data, plan) {
       case 'add-routine': {
         const a = c.after || {};
         if (!isStr(a.name)) { errors.push(`${where}.after.name is required`); return; }
-        const ex = (Array.isArray(a.ex) ? a.ex : []).filter(e => e && isStr(e.id) && libraryHas(e.id)).slice(0, MAX_EX_PER_ROUTINE);
+        const ex = (Array.isArray(a.ex) ? a.ex : []).filter(e => e && isStr(e.id) && libraryHas(e.id) && !pickError(e.id, ctx))
+          .filter((e, i, all) => all.findIndex(x => x.id === e.id) === i).slice(0, MAX_EX_PER_ROUTINE);
         if (!ex.length) { errors.push(`${where}.after.ex must list at least one exercise from the library`); return; }
         out.after = {
           name: clampStr(a.name, 40), emoji: clampStr(a.emoji || '🏋️', 8),
@@ -303,7 +344,8 @@ export function validateReview(data, plan) {
             sets: isInt(e.sets, 1, 10) ? e.sets : 3,
             mode: MODES.includes(e.mode) ? e.mode : 'reps',
             ...(isInt(e.reps, 1, 100) ? { reps: e.reps } : {}),
-            ...(isInt(e.sec, 5, 3600) ? { sec: e.sec } : {})
+            ...(isInt(e.sec, 5, 3600) ? { sec: e.sec } : {}),
+            ...(cleanAlt(e.alt, e.id, ctx).length ? { alt: cleanAlt(e.alt, e.id, ctx) } : {})
           }))
         };
         break;
@@ -312,6 +354,15 @@ export function validateReview(data, plan) {
         if (!isStr(c.after)) { errors.push(`${where}.after must be the new routine name`); return; }
         out.after = clampStr(c.after, 40);
         break;
+      case 'alternatives': {
+        // The whole list for the slot (0-3 ids), replacing what is there.
+        if (!Array.isArray(c.after)) { errors.push(`${where}.after must be an array of up to ${MAX_ALT} exercise ids (the slot's full list of alternatives)`); return; }
+        const bad = c.after.map(x => (x && typeof x === 'object' ? x.id : x)).filter(id => !isStr(id) || !libraryHas(id) || pickError(id, ctx));
+        if (bad.length) { errors.push(`${where}.after: ${bad.map(id => `"${id}"`).join(', ')} not usable — every alternative must be a library id from the payload, not on the avoid list`); return; }
+        out.after = cleanAlt(c.after, target.exId, ctx);
+        out.before = (routine.ex.find(e => e.id === target.exId)?.alt || []).map(a => (typeof a === 'object' ? a.id : a));
+        break;
+      }
       case 'week': {
         if (!isInt(target.weekday, 0, 6)) { errors.push(`${where}.target.weekday must be 0-6`); return; }
         // null/'rest' clears the day; anything else has to be a routine that exists.

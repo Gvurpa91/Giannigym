@@ -37,6 +37,7 @@ Design a complete plan from `coachProfile` (their intake answers) and, if presen
           "inc": 2.5,
           "repsMin": 8,
           "sg": "a",
+          "alt": ["<library id>", "<library id>"],
           "why": "<1-2 sentences naming why this exercise, here, at this prescription>"
         }
       ]
@@ -51,4 +52,6 @@ Design a complete plan from `coachProfile` (their intake answers) and, if presen
 - `mode` is `reps` (use `reps`), `time` (use `sec`), or `cardio` (use `min` and `speed`).
 - `prog` on a routine is its default; on an exercise it overrides. `inc` is the load step in `meta.unit`; `repsMin` only matters for `double`.
 - `sg`: give two exercises the same short string to superset them. They must be adjacent in the list.
+- `alt`: up to 3 alternatives for the slot — same main muscles, ideally different equipment (machine ↔ dumbbell ↔ cable ↔ barbell), all from `library`. Give 1–2 to every exercise that depends on a specific machine, bench or rack, so a busy gym never stops the session. Bodyweight and dumbbell basics can go without.
+- Starting point by goal (adapt to their answers, do not apply blindly): strength → main lifts 3–6 reps with `linear`; muscle → 6–12 reps with `double` (`repsMin` 2–4 below `reps`); fat loss and general fitness → 8–15 reps with `double`, short sessions, supersets welcome; endurance → 12–20 reps or timed work. Roughly 10–20 hard sets per major muscle per week for muscle gain, fewer for beginners.
 - `customEx` stays empty unless the library genuinely lacks something the plan needs; then add `{ "id": "cx1", "n": "<name>", "bp": "<body part>", "desc": "<how to do it>" }` and reference `cx1` from a routine.

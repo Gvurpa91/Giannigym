@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: 시간과 속도',
   '{0}: hold time': '{0}: 유지 시간',
   '{0}: load step': '{0}: 증량 폭',
+  '{0}: alternatives': '{0}: 대체 운동',
   '{0}: progression': '{0}: 점진적 과부하',
   '{0}: rep-range floor': '{0}: 횟수 범위 하한',
   '{0}: reps': '{0}: 횟수',

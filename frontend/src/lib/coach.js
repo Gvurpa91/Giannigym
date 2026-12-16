@@ -15,6 +15,7 @@ import { uid } from './format.js'
 import { mergePlan } from './plan-share.js'
 import { fromTrainer, PT_PREFIX } from './trainer-plan.js'
 import { POLICIES } from './progression.js'
+import { MAX_ALT } from './alternatives.js'
 import { t } from './i18n.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
@@ -279,6 +280,8 @@ const CHANGE_APPLY = {
     else e.reps = a.reps || 10
     if (a.weight > 0) e.weight = a.weight
     if (POLICIES.includes(a.prog)) e.prog = a.prog
+    const alt = cleanAlts(a.alt, a.id)
+    if (alt.length) e.alt = alt
     const at = Number.isInteger(a.position) ? Math.min(a.position, r.ex.length) : r.ex.length
     r.ex.splice(at, 0, e)
     cleanupSg(r.ex)
@@ -296,6 +299,13 @@ const CHANGE_APPLY = {
     // Keep the old prescription unless the Coach deliberately changed it: a swap is about the
     // movement, and silently resetting sets and reps would be a second change nobody approved.
     r.ex[i] = { ...old, id: a.id, ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
+    // The slot keeps its alternatives. When the new main was one of them, the old main takes
+    // its place in the list, so nothing the person could switch to is lost.
+    if (Array.isArray(old.alt)) {
+      const alt = cleanAlts(old.alt.map(x => (x === a.id ? old.id : x)), a.id)
+      if (alt.length) r.ex[i].alt = alt
+      else delete r.ex[i].alt
+    }
   },
   sets: (s, c) => { need(findExIn(s, c)).sets = c.after },
   reps: (s, c) => { need(findExIn(s, c)).reps = c.after },
@@ -339,7 +349,8 @@ const CHANGE_APPLY = {
       ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
       ex: a.ex.map(e => ({
         id: e.id, sets: e.sets || 3, mode: e.mode || 'reps',
-        ...(e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 })
+        ...(e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+        ...(cleanAlts(e.alt, e.id).length ? { alt: cleanAlts(e.alt, e.id) } : {})
       }))
     })
   },
@@ -351,6 +362,12 @@ const CHANGE_APPLY = {
     Object.keys(s.week || {}).forEach(d => { if (s.week[d] === id) delete s.week[d] })
   },
   'rename-routine': (s, c) => { need(findRoutine(s, c.target.routineId)).name = c.after },
+  alternatives: (s, c) => {
+    const e = need(findExIn(s, c))
+    const alt = cleanAlts(c.after, e.id)
+    if (alt.length) e.alt = alt
+    else delete e.alt
+  },
   week: (s, c) => {
     const d = c.target.weekday
     if (c.after == null || c.after === 'rest') delete s.week[d]
@@ -358,6 +375,13 @@ const CHANGE_APPLY = {
   }
 }
 export const CHANGE_TYPES = Object.keys(CHANGE_APPLY)
+
+/** Alternatives as the app stores them: known ids, not the main, unique, at most MAX_ALT. */
+function cleanAlts(list, mainId) {
+  if (!Array.isArray(list)) return []
+  return [...new Set(list.map(x => (x && typeof x === 'object' ? x.id : x)))]
+    .filter(id => typeof id === 'string' && id !== mainId && EXIDX[id]).slice(0, MAX_ALT)
+}
 
 function findExIn(s, c) { return findEx(findRoutine(s, c.target.routineId), c.target.exId) }
 function need(x) { if (!x) throw new Error('missing target'); return x }
@@ -430,6 +454,7 @@ export function changeTitle(c) {
     case 'remove-routine': return t('Remove a routine')
     case 'rename-routine': return t('Rename routine to “{0}”', c.after)
     case 'week': return t('Change what’s planned on one day')
+    case 'alternatives': return t('{0}: alternatives', ex)
     default: return c.type
   }
 }
@@ -438,8 +463,8 @@ export function changeTitle(c) {
 export function changeValues(c) {
   const fmt = v => {
     if (v == null) return '—'
+    if (Array.isArray(v)) return v.length ? v.map(x => exName(typeof x === 'object' ? x.id : x)).join(', ') : '—'
     if (typeof v === 'object') return v.id ? exName(v.id) : v.name || JSON.stringify(v)
-    if (Array.isArray(v)) return v.length + ''
     return String(v)
   }
   if (['add-exercise', 'add-routine', 'reorder'].includes(c.type)) return null

@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: czas i tempo',
   '{0}: hold time': '{0}: czas utrzymania',
   '{0}: load step': '{0}: przyrost obciążenia',
+  '{0}: alternatives': '{0}: alternatywy',
   '{0}: progression': '{0}: progresja',
   '{0}: rep-range floor': '{0}: dolna granica zakresu powtórzeń',
   '{0}: reps': '{0}: powtórzenia',
