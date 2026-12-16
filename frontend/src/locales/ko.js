@@ -1136,4 +1136,6 @@ export default {
   '{0} rest': '휴식 {0}',
   'exercise': '운동',
   'set': '세트',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': '이 부분은 트레이너가 지정한 계획이라 Coach가 바꿀 수 없습니다. 트레이너에게 문의하세요.',
 }

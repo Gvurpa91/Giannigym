@@ -1136,4 +1136,6 @@ export default {
   '{0} rest': '休息 {0}',
   'exercise': '个动作',
   'set': '组',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': '这部分计划由你的教练指定，Coach 无法修改。请咨询你的教练。',
 }

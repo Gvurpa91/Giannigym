@@ -3,7 +3,7 @@ import {
   canonicalPlan, planHash, hashPlan, markStale, applicable, currentValue,
   pushSnapshot, revertLast, canRevert, appendLog, applyChangeSet, applyCreatedPlan,
   recordDismissal, validateProposal, coachAvailable, hasConsent,
-  CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION
+  CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION, touchesTrainer
 } from './coach.js'
 import { registerCustom } from './exercises.js'
 
@@ -369,5 +369,50 @@ describe('validation', () => {
     expect(() => validateProposal({ changes: [{ type: 'drop-database' }] })).toThrow()
     expect(() => validateProposal({ bundle: { routines: [] } })).toThrow()
     expect(validateProposal({ changes: [change()] })).toBe(true)
+  })
+})
+
+describe('the personal trainer\'s routines', () => {
+  const pt = { id: 'pt_sara_1', name: 'From Sara', pt: { by: 'sara' }, ex: [{ id: '0003', sets: 4, reps: 6, mode: 'reps' }] }
+  const withPt = () => state({ routines: [...state().routines, JSON.parse(JSON.stringify(pt))], week: { 1: 'r1', 3: 'r2', 5: 'pt_sara_1' } })
+
+  it('changes that touch them, their day, or move them are locked; the rest are not', () => {
+    const S = withPt()
+    expect(touchesTrainer(S, change({ target: { routineId: 'pt_sara_1', exId: '0003' } }))).toBe(true)
+    expect(touchesTrainer(S, change({ id: 'w', type: 'week', target: { weekday: 5 }, after: 'r1' }))).toBe(true)
+    expect(touchesTrainer(S, change({ id: 'w', type: 'week', target: { weekday: 6 }, after: 'pt_sara_1' }))).toBe(true)
+    expect(touchesTrainer(S, change())).toBe(false)
+    expect(touchesTrainer(S, change({ id: 'w', type: 'week', target: { weekday: 6 }, after: 'r2' }))).toBe(false)
+    const m = markStale(proposal([change({ id: 'a', target: { routineId: 'pt_sara_1', exId: '0003' }, before: 4, after: 5 }), change({ id: 'b' })]), S)
+    expect(m.changes.map(c => c.status)).toEqual(['locked', 'proposed'])
+    expect(applicable(m).map(c => c.id)).toEqual(['b'])
+  })
+
+  it('applying skips them even when they were ticked', () => {
+    const S = withPt()
+    const p = proposal([change({ id: 'a', target: { routineId: 'pt_sara_1', exId: '0003' }, before: 4, after: 5 }), change({ id: 'b' })])
+    const s = apply(S, p, ['a', 'b'])
+    expect(s.routines.find(r => r.id === 'pt_sara_1').ex[0].sets).toBe(4)
+    expect(s.routines.find(r => r.id === 'r1').ex[0].sets).toBe(4)
+  })
+
+  it('undoing the Coach keeps the trainer\'s routines and days as they are now', () => {
+    const s = JSON.parse(JSON.stringify(state()))            // no trainer routines yet
+    applyChangeSet(s, proposal([change({ after: 5 })]), ['c1'])
+    // the trainer assigns a routine afterwards, on Friday
+    s.routines.push(JSON.parse(JSON.stringify(pt))); s.week[5] = 'pt_sara_1'
+    expect(revertLast(s)).toBe(true)
+    expect(s.routines.find(r => r.id === 'r1').ex[0].sets).toBe(3)     // the Coach's change is gone
+    expect(s.routines.some(r => r.id === 'pt_sara_1')).toBe(true)        // the trainer's routine stays
+    expect(s.week[5]).toBe('pt_sara_1')
+  })
+
+  it('a created plan with a schedule never takes the trainer\'s days', () => {
+    const s = withPt()
+    const bundle = { opengym_plan: 1, name: 'Coach plan', week: { 1: 'x1', 5: 'x2' }, customEx: [],
+      routines: [{ id: 'x1', name: 'A', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] }, { id: 'x2', name: 'B', ex: [{ id: '0002', sets: 3, reps: 8, mode: 'reps' }] }] }
+    applyCreatedPlan(s, { id: 'p1', kind: 'create', bundle }, { schedule: true })
+    expect(s.week[5]).toBe('pt_sara_1')
+    expect(s.routines.find(r => r.id === s.week[1])?.name).toBe('A')
   })
 })

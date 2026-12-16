@@ -13,6 +13,7 @@ import { EXIDX } from './exercises.js'
 import { modeOf, cleanupSg } from './history.js'
 import { uid } from './format.js'
 import { mergePlan } from './plan-share.js'
+import { fromTrainer, PT_PREFIX } from './trainer-plan.js'
 import { POLICIES } from './progression.js'
 import { t } from './i18n.js'
 
@@ -95,6 +96,22 @@ export const planHash = S => hashPlan(canonicalPlan(S))
 const findRoutine = (S, id) => (S.routines || []).find(r => r.id === id) || null
 const findEx = (routine, id) => (routine?.ex || []).find(e => e.id === id) || null
 
+/**
+ * True when a change would touch what the personal trainer assigned: one of the trainer's
+ * routines, a day that holds one, or moving one onto another day. The trainer owns those; the
+ * server refuses such changes and the model is told to leave them alone, and this is the
+ * check at apply time (an older proposal, or the trainer assigned routines since).
+ */
+export function touchesTrainer(S, c) {
+  const r = c?.target?.routineId ? findRoutine(S, c.target.routineId) : null
+  if (fromTrainer(r)) return true
+  if (c?.type === 'week') {
+    if (fromTrainer(findRoutine(S, S.week?.[c.target?.weekday]))) return true
+    if (c.after && fromTrainer(findRoutine(S, c.after))) return true
+  }
+  return false
+}
+
 /** The plan's current value for whatever a change is about — what `before` is checked against. */
 export function currentValue(S, change) {
   const r = findRoutine(S, change.target?.routineId)
@@ -126,6 +143,7 @@ export function markStale(proposal, S) {
   const planMoved = !!proposal.planHash && proposal.planHash !== planHash(S)
   const changes = (proposal.changes || []).map(c => {
     const r = c.target?.routineId ? findRoutine(S, c.target.routineId) : null
+    if (touchesTrainer(S, c)) return { ...c, status: 'locked' }
     let stale = false
     if (c.type !== 'add-routine' && c.type !== 'week' && !r) stale = true
     else if (c.target?.exId && !findEx(r, c.target.exId)) stale = true
@@ -139,7 +157,7 @@ export function markStale(proposal, S) {
   })
   return { ...proposal, planMoved, changes }
 }
-export const applicable = proposal => (proposal?.changes || []).filter(c => c.status !== 'stale')
+export const applicable = proposal => (proposal?.changes || []).filter(c => c.status !== 'stale' && c.status !== 'locked')
 
 /* ============================ validation ============================ */
 
@@ -182,8 +200,16 @@ export function revertLast(s) {
   const c = coachOf(s)
   const snap = (c.snapshots || []).pop()
   if (!snap) return false
-  s.routines = clone(snap.routines)
-  s.week = clone(snap.week)
+  // The trainer's routines are not the Coach's to roll back: keep them (and their days) as they
+  // are now, even if the trainer changed or assigned them after the snapshot was taken.
+  const ptNow = (s.routines || []).filter(fromTrainer)
+  const ptIds = new Set(ptNow.map(r => r.id))
+  const isPt = id => ptIds.has(id) || String(id || '').startsWith(PT_PREFIX)
+  s.routines = [...clone(snap.routines).filter(r => !fromTrainer(r)), ...clone(ptNow)]
+  const week = clone(snap.week || {})
+  Object.keys(week).forEach(d => { if (isPt(week[d])) delete week[d] })
+  Object.keys(s.week || {}).forEach(d => { if (ptIds.has(s.week[d])) week[d] = s.week[d] })
+  s.week = week
   appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, summary: t('Reverted the last Coach changes.') })
   return true
 }
@@ -228,7 +254,10 @@ export function applyCreatedPlan(s, proposal, { schedule } = {}) {
     ...bundle,
     routines: bundle.routines.map(r => ({ ...r, why: undefined, ex: r.ex.map(e => ({ ...e, why: undefined, name: undefined })) }))
   }
+  // A new schedule never takes the days that hold the trainer's routines.
+  const ptDays = Object.entries(s.week || {}).filter(([, id]) => fromTrainer(findRoutine(s, id)))
   const res = mergePlan(s, stripped, { schedule })
+  ptDays.forEach(([d, id]) => { s.week[d] = id })
   appendLog(s, {
     kind: 'create', at: Date.now(), proposalId: proposal.id,
     summary: proposal.summary || '', routines: res.routines, iteration: proposal.iteration || 1
@@ -344,7 +373,7 @@ function need(x) { if (!x) throw new Error('missing target'); return x }
 export function applyChangeSet(s, proposal, acceptedIds) {
   validateProposal(proposal)
   const accepted = new Set(acceptedIds || [])
-  const changes = (proposal.changes || []).filter(c => accepted.has(c.id) && c.status !== 'stale')
+  const changes = (proposal.changes || []).filter(c => accepted.has(c.id) && c.status !== 'stale' && c.status !== 'locked' && !touchesTrainer(s, c))
   if (!changes.length) return { applied: 0 }
 
   pushSnapshot(s, proposal.id, t('Before the Coach’s changes'))

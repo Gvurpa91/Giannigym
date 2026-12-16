@@ -1136,4 +1136,6 @@ export default {
   '{0} rest': '{0} de descanso',
   'exercise': 'exercício',
   'set': 'série',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Esta parte do plano foi atribuída pelo teu treinador: o Coach não a pode alterar. Pergunta ao teu treinador.',
 }

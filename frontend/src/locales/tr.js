@@ -1136,4 +1136,6 @@ export default {
   '{0} rest': '{0} dinlenme',
   'exercise': 'egzersiz',
   'set': 'set',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Planın bu kısmını antrenörün atadı; Coach bunu değiştiremez. Antrenörüne sor.',
 }

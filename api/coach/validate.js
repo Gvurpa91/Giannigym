@@ -190,6 +190,14 @@ export function validateReview(data, plan) {
     const target = c.target || {};
     const routine = target.routineId ? routines.get(target.routineId) : null;
 
+    // The personal trainer's routines are read-only for the Coach, and so are the days they sit on.
+    if (routine?.locked) { errors.push(`${where} targets "${routine.name}", which the personal trainer assigned (locked) — leave it alone`); return; }
+    if (c.type === 'week') {
+      const onDay = isInt(target.weekday, 0, 6) ? routines.get(plan?.week?.[target.weekday]) : null;
+      const putting = routines.get(c.after);
+      if (onDay?.locked || putting?.locked) { errors.push(`${where} changes a day that holds a routine the personal trainer assigned (locked) — leave that day alone`); return; }
+    }
+
     // Targets: everything but add-routine and week must name a routine that exists; anything
     // touching an exercise must name one that is actually in it.
     if (!['add-routine', 'week'].includes(c.type)) {

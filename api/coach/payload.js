@@ -123,7 +123,10 @@ export function canonicalPlan(S) {
 
 export function cleanPlan(S) {
   const routines = (S.routines || []).map(r => ({
-    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}), ex: (r.ex || []).map(cleanEx)
+    id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}),
+    // Assigned by the person's personal trainer: the trainer owns it, the Coach may not touch it.
+    ...(r.pt ? { locked: true } : {}),
+    ex: (r.ex || []).map(cleanEx)
   }));
   const week = {};
   [1, 2, 3, 4, 5, 6, 0].forEach(d => { if (S.week?.[d]) week[d] = S.week[d]; });

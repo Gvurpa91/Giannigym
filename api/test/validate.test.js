@@ -180,3 +180,27 @@ test('a plan keeps a sensible rest per exercise and drops a nonsense one', () =>
   assert.equal(r.bundle.routines[0].ex[0].rest, 180);
   assert.equal(r.bundle.routines[0].ex[1].rest, undefined);
 });
+
+/* ---------------- the personal trainer's routines ---------------- */
+
+test('routines the personal trainer assigned are read-only for the Coach, and so are their days', () => {
+  const plan = {
+    routines: [...PLAN.routines, { id: 'pt_sara_1', name: 'From Sara', locked: true, ex: [{ id: '0001', sets: 4, reps: 6 }] }],
+    week: { 1: 'r1', 3: 'r2', 5: 'pt_sara_1' }
+  };
+  const rev = changes => validateReview({ coach_contract: 1, summary: 's', changes }, plan);
+  const blocked = [
+    change({ target: { routineId: 'pt_sara_1', exId: '0001' } }),
+    { id: 'c2', type: 'rename-routine', target: { routineId: 'pt_sara_1' }, after: 'Mine', why: 'x' },
+    { id: 'c3', type: 'remove-routine', target: { routineId: 'pt_sara_1' }, why: 'x' },
+    { id: 'c4', type: 'week', target: { weekday: 5 }, after: 'r1', why: 'x' },       // the trainer's day
+    { id: 'c5', type: 'week', target: { weekday: 6 }, after: 'pt_sara_1', why: 'x' } // moving the trainer's routine
+  ];
+  for (const c of blocked) {
+    const r = rev([c]);
+    assert.equal(r.ok, false, c.id);
+    assert.match(r.errors.join(' '), /personal trainer/, c.id);
+  }
+  // the person's own routines and free days are still the Coach's to change
+  assert.equal(rev([change(), { id: 'c6', type: 'week', target: { weekday: 6 }, after: 'r2', why: 'x' }]).ok, true);
+});

@@ -20,12 +20,14 @@ const USER_ERROR = {
 };
 const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403 };
 
-export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
+export function coachRoutes({ json, readBody, readSession, requireAdmin, isAdmin = () => false }) {
   /** Every user route starts the same way: signed in, feature on, feature reachable. */
   const guard = (req, res) => {
     const user = readSession(req);
     if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
     if (!cfgStore.isEnabled() || !cfgStore.isConnected()) { json(res, 503, { error: USER_ERROR.off }); return null; }
+    // Admin-only instance: to everyone else the Coach simply is not there.
+    if (!cfgStore.allows(isAdmin(user))) { json(res, 503, { error: USER_ERROR.off }); return null; }
     return user;
   };
   const failEnqueue = (res, e) => {
@@ -110,6 +112,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         providers: Object.entries(cfgStore.PROVIDERS).map(([id, p]) => ({ id, label: p.label, runtime: p.runtime, setupToken: !!p.setupToken, deviceLogin: !!p.deviceLogin, apiKey: !!p.apiKeyEnv })),
         model: cfg.model,
         caps: cfg.caps,
+        audience: cfgStore.audienceOf(cfg),
         runtime: { ok: !!check.ok, version: check.version || null, error: check.error || null },
         auth: await oauth.liveAuthStatus(),
         // Counts and outcomes only — never intake answers, payloads or proposals (FR-12/A4).
@@ -130,6 +133,10 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // Credentials belong to the provider that issued them.
         if (body.provider !== cfgStore.load().provider) patch.auth = null;
         patch.provider = body.provider;
+      }
+      if (body.audience !== undefined) {
+        if (!['admin', 'all'].includes(body.audience)) return json(res, 400, { error: 'audience must be admin or all' });
+        patch.audience = body.audience;
       }
       if (body.model !== undefined) patch.model = body.model ? String(body.model).slice(0, 80) : null;
       if (body.caps) {

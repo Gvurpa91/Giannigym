@@ -47,6 +47,7 @@ Design a complete plan from `coachProfile` (their intake answers) and, if presen
 ```
 
 - `week` keys are weekday numbers as strings, values are `routines[].id` from this same answer.
+- If `plan.week` already has days holding a `"locked"` routine (assigned by their personal trainer), those days stay the trainer's: schedule your routines on the other days and do not rebuild what the trainer covers.
 - `mode` is `reps` (use `reps`), `time` (use `sec`), or `cardio` (use `min` and `speed`).
 - `prog` on a routine is its default; on an exercise it overrides. `inc` is the load step in `meta.unit`; `repsMin` only matters for `double`.
 - `sg`: give two exercises the same short string to superset them. They must be adjacent in the list.
