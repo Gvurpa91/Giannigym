@@ -102,11 +102,11 @@ export default function Plan() {
       <div style={{ height: 14 }} />
       <Button variant="primary" icon="clipboard" onClick={() => nav('/builder')}>{t('Build my program')}</Button>
       <div style={{ height: 8 }} />
-      <Button icon="list" onClick={() => nav('/programs')}>{t('Choose a ready-made program')}</Button>
+      <Button variant="tinted" icon="list" onClick={() => nav('/programs')}>{t('Choose a ready-made program')}</Button>
       <div style={{ height: 8 }} />
-      <Button icon="sparkles" onClick={loadStarterPlan}>{t('Load starter plan (Push / Pull / Legs)')}</Button>
+      <Button variant="tinted" icon="sparkles" onClick={loadStarterPlan}>{t('Load starter plan (Push / Pull / Legs)')}</Button>
       <div style={{ height: 8 }} />
-      <Button onClick={addRoutine}>{t('Build my own plan')}</Button>
+      <Button variant="tinted" onClick={addRoutine}>{t('Build my own plan')}</Button>
     </div>}
 
     <button className="row-card" onClick={() => nav('/programs')}>

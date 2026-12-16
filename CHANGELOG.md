@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Button layout
+
+- Pages with a back button (Admin, Settings, My clients, client progress, ready-made programs,
+  Coach, History, Exercises) put it on its own row above the large title. It used to sit beside
+  the subtitle, and on the admin page the long title pushed the refresh button off-screen.
+- Admin page: the INVITE_ONLY warning is a banner at the top; the stats are a compact 4-column
+  grid; users come before invite codes and the Coach settings; invite codes refresh on their own
+  with the user list and when the app returns to the foreground. Refresh uses an icon, not "↻".
+- Admin user sheet: "Disable account" moved from the top to the bottom, next to "Delete account";
+  "Enable account" stays at the top when the account is disabled.
+- Buttons that passed `danger` instead of `variant="danger"` were not red (pause client, remove
+  routines, leave trainer, discard proposal, detach, disconnect): fixed.
+- Secondary actions that looked like plain text (freestyle workout, add/remove set, ±15 s, export
+  backup, add alternative, show more…) use the grey tinted style. Text-only stays for "Later",
+  "Not now", "Undo" and "Cancel".
+- Routine editor: move up/down buttons grew from 28×24 to 34×34 px.
+
 ### Account deletion and passkey recovery
 
 - **Delete account** (Settings, and the "access expired" screen): removes the profile, passkeys,

@@ -109,7 +109,7 @@ export function ClientCard({ user, onChanged }) {
     <div className="card" style={{ padding: 16 }}>
       <div className="tt" style={{ fontSize: 16, color: a.expired ? 'var(--red)' : undefined }}>{ta('client of {0}', user.trainerName || '—')} · {accessLabel(a)}</div>
       <div className="small dim" style={{ margin: '6px 0 12px', lineHeight: 1.4 }}>{ta("A client's access follows its trainer's and uses no credits. The trainer can pause it.")}</div>
-      <Button size="sm" danger onClick={detach}>{ta('Detach from the trainer')}</Button>
+      <Button size="sm" variant="danger" onClick={detach}>{ta('Detach from the trainer')}</Button>
     </div>
   </>
 }
@@ -129,7 +129,7 @@ export function TrainerClientsCard({ user, clients, onChanged }) {
         <input className="num" type="number" min="0" max="10000" inputMode="numeric" value={cap} placeholder="∞"
           style={{ width: 80 }} onChange={e => setCap(e.target.value)} />
         <Button size="sm" variant="primary" disabled={!(n >= 0)} onClick={() => save(n)}>{ta('Save')}</Button>
-        <Button size="sm" onClick={() => { setCap(''); save(null) }}>{ta('No limit')}</Button>
+        <Button variant="tinted" size="sm" onClick={() => { setCap(''); save(null) }}>{ta('No limit')}</Button>
       </div>
       <div className="small dim" style={{ margin: '8px 0 10px', lineHeight: 1.4 }}>
         {ta('Active clients count toward the limit; paused ones do not. Existing clients are never removed by a lower limit.')}</div>

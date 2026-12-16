@@ -104,9 +104,9 @@ export default function Settings() {
   })
 
   return <div className="narrow">
-    <div className="hdr">
+    <div className="hdr back">
       <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Settings')}</h1></div>
+      <div><h1>{t('Settings')}</h1></div>
     </div>
 
     {/* ---------- account (demo and mobile builds have nothing to sign in to) ---------- */}
@@ -379,7 +379,7 @@ function PushCard({ S, update, toast }) {
         </Row>
       )}
     </Section>
-    {on && <div style={{ marginTop: -12, marginBottom: 22 }}><Button size="sm" icon="bell" onClick={test}>{t('Send test notification')}</Button></div>}
+    {on && <div style={{ marginTop: -12, marginBottom: 22 }}><Button variant="tinted" size="sm" icon="bell" onClick={test}>{t('Send test notification')}</Button></div>}
   </>
 }
 

@@ -92,8 +92,8 @@ export default function AdminCoach() {
               : ta('Connected via {0} · {1}', credentialLabel(d.auth.type), rel(d.auth.connectedAt))}
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <Button size="sm" icon="check" disabled={busy} onClick={test}>{ta('Test the Coach')}</Button>
-            <Button size="sm" danger disabled={busy} onClick={disconnect}>{ta('Disconnect')}</Button>
+            <Button variant="tinted" size="sm" icon="check" disabled={busy} onClick={test}>{ta('Test the Coach')}</Button>
+            <Button size="sm" variant="danger" disabled={busy} onClick={disconnect}>{ta('Disconnect')}</Button>
           </div>
         </> : <>
           {d.auth?.state === 'expired' && <div className="small" style={{ color: 'var(--red)', marginBottom: 8 }}>{ta('The stored credential expired — connect again.')}</div>}
@@ -108,7 +108,7 @@ export default function AdminCoach() {
               onClick={() => openSheet(close => <SetupTokenSheet close={close} onDone={load} label={meta.label} />)}>{ta('Add CLI token')}</Button>}
             {meta.deviceLogin && <Button size="sm" variant="primary" icon="key" disabled={busy}
               onClick={() => openSheet(close => <ChatGPTLoginSheet close={close} onDone={load} label={meta.label} />)}>{ta('Sign in with ChatGPT')}</Button>}
-            {meta.apiKey && !meta.setupToken && <Button size="sm" icon="lock" disabled={busy}
+            {meta.apiKey && !meta.setupToken && <Button variant="tinted" size="sm" icon="lock" disabled={busy}
               onClick={() => openSheet(close => <ApiKeySheet close={close} onDone={load} label={meta.label} />)}>{ta('Use an API key')}</Button>}
           </div>
         </>}

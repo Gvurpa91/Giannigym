@@ -28,8 +28,8 @@ export default function Library() {
   const f = eqOn ? base.filter(e => e.eq === eqOn) : base
 
   return <>
-    <div className="hdr"><button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Workouts')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 12 }}><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', EXDB.length)}</div></div></div>
+    <div className="hdr back"><button className="iconbtn" onClick={() => nav('/plan')} aria-label={t('Workouts')}><Icon name="chevronLeft" /></button>
+      <div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', EXDB.length)}</div></div></div>
     <div className="search" style={{ marginBottom: 10 }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
     <ExerciseFilters bp={bp} onBp={b => { setBp(b); setEq(''); setShown(40) }} bpBase={searched}
@@ -51,6 +51,6 @@ export default function Library() {
       })}
       {f.length === 0 && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
     </div>
-    {f.length > shown && <><div style={{ height: 10 }} /><Button onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
+    {f.length > shown && <><div style={{ height: 10 }} /><Button variant="tinted" onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
   </>
 }

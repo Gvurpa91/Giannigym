@@ -117,12 +117,12 @@ function CreatedPlan({ p, S, update, toast, nav, refresh }) {
       <TextArea rows={2} maxLength={1000} value={refine} onChange={e => setRefine(e.target.value)}
         placeholder={t('e.g. “swap the squats for split squats, and Mondays are short”')} />
       <div style={{ height: 10 }} />
-      <Button icon="reset" disabled={busy || !refine.trim()} onClick={askRefine}>{t('Ask for a revision')}</Button>
+      <Button variant="tinted" icon="reset" disabled={busy || !refine.trim()} onClick={askRefine}>{t('Ask for a revision')}</Button>
     </div>
 
     <Button variant="primary" icon="check" onClick={accept}>{t('Accept plan')}</Button>
     <div style={{ height: 8 }} />
-    <Button danger onClick={discard}>{t('Discard')}</Button>
+    <Button variant="danger" onClick={discard}>{t('Discard')}</Button>
     <div style={{ height: 24 }} />
   </div>
 }
@@ -209,7 +209,7 @@ function ChangeSet({ p, S, update, toast, nav }) {
       {accepted.size ? t(accepted.size === 1 ? 'Apply {0} change' : 'Apply {0} changes', accepted.size) : t('Apply nothing')}
     </Button>
     <div style={{ height: 8 }} />
-    <Button danger onClick={discard}>{t('Dismiss all')}</Button>
+    <Button variant="danger" onClick={discard}>{t('Dismiss all')}</Button>
     <div style={{ height: 24 }} />
   </div>
 }

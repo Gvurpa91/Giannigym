@@ -35,14 +35,34 @@ function RecoveryCodeSheet({ name, recovery, close }) {
 }
 const fmtDateTime = iso => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// Passkeys, a recovery code for a lost passkey, and deleting the account for good.
-function AccountCard({ d, onChanged, onDeleted }) {
+// Passkeys and a recovery code for a lost passkey.
+function AccountCard({ d, onChanged }) {
   const u = d.user
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   const showCode = recovery => openSheet(c => <RecoveryCodeSheet name={u.name} recovery={recovery} close={c} />)
   const newCode = () => api('/api/admin/user/recovery', { method: 'POST', body: JSON.stringify({ id: u.id }) })
     .then(r => { onChanged(); showCode(r.recovery) }).catch(e => toast(e.message))
+  return <>
+    <h4 className="sec">{ta('Account')}</h4>
+    <div className="card" style={{ padding: '10px 14px', marginBottom: 10 }}>
+      <div className="row between" style={{ gap: 8, minHeight: 36 }}>
+        <span className="small" style={{ fontWeight: 600 }}>{plural(d.passkeys, '{0} passkey', '{0} passkeys')}</span>
+        {!u.disabled && <Button size="sm" variant="tinted" icon="key" onClick={newCode}>{ta('New recovery code')}</Button>}
+      </div>
+      {d.recovery && <div className="small dim" style={{ marginTop: 8 }}>
+        <button className="btn ghost sm" style={{ padding: 0 }} onClick={() => showCode(d.recovery)}>{ta('Recovery code')}: {d.recovery.code}</button>
+        {' · '}{ta('Code active until {0}', fmtDateTime(d.recovery.expires))}
+      </div>}
+    </div>
+  </>
+}
+
+/** Disable and delete, together at the very bottom of the user sheet. */
+function DangerZone({ d, onDeleted, onDisable }) {
+  const u = d.user
+  const toast = useUI(s => s.toast)
+  if (u.admin) return null
   const del = () => confirmSheet({
     title: ta('Delete {0}?', u.name),
     message: ta('Removes the profile, passkeys, workouts, routines and body data from the server. This cannot be undone. The credit history stays.'),
@@ -50,21 +70,12 @@ function AccountCard({ d, onChanged, onDeleted }) {
     onConfirm: () => api('/api/admin/user/delete', { method: 'POST', body: JSON.stringify({ id: u.id }) })
       .then(() => { toast(ta('Account deleted')); onDeleted() }).catch(e => toast(e.message))
   })
-  return <>
-    <h4 className="sec">{ta('Account')}</h4>
-    <div className="card" style={{ padding: '10px 14px', marginBottom: 10 }}>
-      <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>{plural(d.passkeys, '{0} passkey', '{0} passkeys')}</div>
-      {d.recovery && <div className="small dim" style={{ marginBottom: 8 }}>
-        <button className="btn ghost sm" style={{ padding: 0 }} onClick={() => showCode(d.recovery)}>{ta('Recovery code')}: {d.recovery.code}</button>
-        {' · '}{ta('Code active until {0}', fmtDateTime(d.recovery.expires))}
-      </div>}
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        {!u.disabled && <Button size="sm" icon="key" onClick={newCode}>{ta('New recovery code')}</Button>}
-        {!u.admin && <Button size="sm" variant="danger" icon="trash" disabled={!d.canDelete} onClick={del}>{ta('Delete account')}</Button>}
-      </div>
-      {!u.admin && !d.canDelete && <div className="small dim" style={{ marginTop: 6 }}>{ta('Detach or delete its clients first.')}</div>}
-    </div>
-  </>
+  return <div style={{ marginTop: 22 }}>
+    {/* destructive actions live together at the very bottom of the sheet */}
+    {onDisable && <><Button variant="danger" icon="lock" onClick={onDisable}>{ta('Disable account')}</Button><div style={{ height: 8 }} /></>}
+    <Button variant="danger" icon="trash" disabled={!d.canDelete} onClick={del}>{ta('Delete account')}</Button>
+    {!d.canDelete && <div className="small dim" style={{ marginTop: 6, textAlign: 'center' }}>{ta('Detach or delete its clients first.')}</div>}
+  </div>
 }
 
 function UserDetail({ id, onChanged, close }) {
@@ -96,14 +107,11 @@ function UserDetail({ id, onChanged, close }) {
       <div className="tile"><div className="l">{ta('Routines')}</div><div className="v" style={{ fontSize: '1.1rem' }}>{d.routines.length}</div></div>
       <div className="tile"><div className="l">{ta('Last sync')}</div><div className="v" style={{ fontSize: '.95rem' }}>{rel(d.lastSync)}</div></div>
     </div>
-    {!u.admin && <button className={'btn ' + (u.disabled ? 'primary' : 'danger')} style={{ margin: '12px 0 4px' }}
-      onClick={() => u.disabled ? setDisabled(false)
-        : confirmSheet({ title: ta('Disable {0}?', u.name), message: ta('They are signed out everywhere and can no longer sync or log in until re-enabled.'), confirmText: ta('Disable'), danger: true, onConfirm: () => setDisabled(true) })}>
-      {ta(u.disabled ? 'Enable account' : 'Disable account')}</button>}
+    {u.disabled && <Button variant="primary" style={{ margin: '12px 0 4px' }} onClick={() => setDisabled(false)}>{ta('Enable account')}</Button>}
     {!u.admin && !u.trainerId && <AccessCard key={JSON.stringify(u.access) + u.role} user={u} grants={d.grants} credits={d.credits} onChanged={() => { load(); onChanged() }} />}
     {u.trainerId && <ClientCard user={u} onChanged={() => { load(); onChanged() }} />}
     {!u.admin && u.role === 'trainer' && <TrainerClientsCard key={'cap' + u.clientCap} user={u} clients={d.clients || []} onChanged={() => { load(); onChanged() }} />}
-    <AccountCard d={d} onChanged={load} onDeleted={() => { onChanged(); close() }} />
+    <AccountCard d={d} onChanged={load} />
     <h4 className="sec">{ta('Workout history')}</h4>
     {d.workouts.length ? <div className="list" style={{ gap: 0 }}>
       {d.workouts.slice(0, 60).map(w => <div key={w.id} className="row between" style={{ padding: '9px 2px', borderBottom: '1px solid var(--sep)' }}>
@@ -112,10 +120,11 @@ function UserDetail({ id, onChanged, close }) {
         <span className="small muted">{fmtVol(w.vol ?? workoutVolume(w), d.unit)}</span>
       </div>)}
     </div> : <div className="empty small">{ta('No workouts logged.')}</div>}
+    <DangerZone d={d} onDisable={u.disabled ? null : () => confirmSheet({ title: ta('Disable {0}?', u.name), message: ta('They are signed out everywhere and can no longer sync or log in until re-enabled.'), confirmText: ta('Disable'), danger: true, onConfirm: () => setDisabled(true) })} onDeleted={() => { onChanged(); close() }} />
   </>
 }
 
-function InvitesCard({ invites, reload, inviteOnly }) {
+function InvitesCard({ invites, reload }) {
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   const gen = () => openSheet(close => <NewInviteSheet close={close} onCreated={reload} />)
@@ -124,17 +133,15 @@ function InvitesCard({ invites, reload, inviteOnly }) {
   const open = (invites || []).filter(i => !i.usedBy)
   const used = (invites || []).filter(i => i.usedBy)
   return <div className="card">
-    <div className="row between"><h2 style={{ margin: 0 }}>{ta('Invite codes')}</h2>
+    <div className="row between" style={{ marginBottom: 10 }}>
+      <div className="small muted">{ta('{0} unused · {1} redeemed', open.length, used.length)}</div>
       <Button variant="primary" size="sm" onClick={gen} icon="plus">{ta('Generate')}</Button></div>
-    <div className="small muted" style={{ margin: '6px 0 10px' }}>{ta('{0} unused · {1} redeemed', open.length, used.length)}</div>
-    {!inviteOnly && <div className="small" style={{ margin: '0 0 10px', color: 'var(--red)', lineHeight: 1.4 }}>
-      {ta('Invite-only is off (INVITE_ONLY): anyone can sign up without a code and gets unlimited access. Turn it on to sell access with credits.')}</div>}
     {open.map(i => <div key={i.code} className="row between" style={{ padding: '7px 2px', borderBottom: '1px solid var(--sep)' }}>
       <span style={{ fontFamily: 'ui-monospace,SFMono-Regular,Menlo,monospace', fontWeight: 500, letterSpacing: '.06em' }}
         onClick={() => { navigator.clipboard?.writeText(i.code).catch(() => {}); toast(ta('Copied {0}', i.code)) }}>{i.code}
         <span className="dim" style={{ fontFamily: 'inherit', letterSpacing: 0, fontWeight: 400, fontSize: '.75rem', marginLeft: 8 }}>
           {i.trainerId ? ta('client of {0}', i.trainerName || '—') : ta(i.role === 'trainer' ? 'trainer' : 'user') + (i.months != null ? ' · ' + stepLabel(i.months) : '')}</span></span>
-      <button className="iconbtn" style={{ width: 32, height: 30, borderRadius: 8, fontSize: 15, color: 'var(--red)' }} onClick={() => revoke(i.code)} aria-label={ta('revoke')}><Icon name="trash" /></button>
+      <button className="iconbtn" style={{ fontSize: 16, color: 'var(--red)' }} onClick={() => revoke(i.code)} aria-label={ta('revoke')}><Icon name="trash" /></button>
     </div>)}
     {used.map(i => <div key={i.code} className="row between dim" style={{ padding: '7px 2px', fontSize: '.8rem' }}>
       <span style={{ fontFamily: 'monospace' }}>{i.code}</span><span>→ {i.usedByName || ta('used')}</span>
@@ -157,7 +164,15 @@ export default function Admin() {
   const loadUsers = () => api('/api/admin/users').then(d => { setUsers(d.users); setInviteOnly(d.invite_only); setCredits(d.credits ?? 0) }).catch(e => toast(e.message || ta('Failed to load')))
   const loadInvites = () => api('/api/admin/invites').then(d => setInvites(d.invites)).catch(() => {})
   // poll every 15s so the "training now" section stays live without a manual refresh
-  useEffect(() => { if (!user?.admin) return; loadUsers(); loadInvites(); const iv = setInterval(loadUsers, 15000); return () => clearInterval(iv) }, [])
+  const loadAll = () => { loadUsers(); loadInvites() }
+  useEffect(() => {
+    if (!user?.admin) return
+    loadAll()
+    const iv = setInterval(loadAll, 15000)
+    const onShow = () => { if (document.visibilityState === 'visible') loadAll() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', onShow) }
+  }, [])
   if (!user?.admin) return null
 
   const openUser = id => openSheet(close => <UserDetail id={id} onChanged={loadUsers} close={close} />)
@@ -167,14 +182,17 @@ export default function Admin() {
   const expiredCount = (users || []).filter(u => !u.admin && u.access?.expired).length
 
   return <div className="narrow">
-    <div className="hdr">
+    <div className="hdr back">
       <button className="iconbtn" onClick={() => nav('/settings')} aria-label={ta('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 8 }}><h1 style={{ margin: 0 }}>{ta('Admin')}</h1>
+      <button className="iconbtn" onClick={loadAll} aria-label={ta('refresh')} title={ta('refresh')}><Icon name="reset" /></button>
+      <div><h1>{ta('Admin')}</h1>
         <div className="sub">{users ? ta('{0} users · {1} active this week', users.length, activeCount) : ta('Loading…')}</div></div>
-      <button className="iconbtn" onClick={() => { loadUsers(); loadInvites() }} aria-label={ta('refresh')}>↻</button>
     </div>
 
-    <div className="tiles" style={{ marginBottom: 12 }}>
+    {!inviteOnly && <div className="card" style={{ borderColor: 'var(--red)', boxShadow: 'inset 0 0 0 1px var(--red)', color: 'var(--red)', fontSize: 14, lineHeight: 1.45 }}>
+      {ta('Invite-only is off (INVITE_ONLY): anyone can sign up without a code and gets unlimited access. Turn it on to sell access with credits.')}</div>}
+
+    <div className="tiles compact" style={{ marginBottom: 12 }}>
       <div className="tile"><div className="l">{ta('Users')}</div><div className="v">{users ? users.length : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Training now')}</div><div className="v" style={{ color: liveUsers.length ? 'var(--acc)' : undefined }}>{users ? liveUsers.length : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Active 7d')}</div><div className="v">{users ? activeCount : '—'}</div></div>
@@ -194,10 +212,6 @@ export default function Admin() {
       </div>)}
     </div>}
 
-    <AdminCoach />
-
-    <InvitesCard invites={invites} reload={loadInvites} inviteOnly={inviteOnly} />
-
     <h4 className="sec">{ta('Users')}</h4>
     <div className="list">
       {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
@@ -211,5 +225,11 @@ export default function Admin() {
       </div>)}
       {users && !users.length && <div className="empty">{ta('No users yet.')}</div>}
     </div>
+
+    <h4 className="sec">{ta('Invite codes')}</h4>
+    <InvitesCard invites={invites} reload={loadInvites} />
+
+    <div style={{ height: 14 }} />
+    <AdminCoach />
   </div>
 }

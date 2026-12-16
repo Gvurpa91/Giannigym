@@ -41,7 +41,7 @@ function StartChooser() {
         <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
         <span className="tag acc">{t('Start')}</span></div>)}</div></>}
     <div style={{ height: 14 }} />
-    <Button icon="shuffle" onClick={() => startFlow(null)}>{t('Freestyle workout (pick as you go)')}</Button>
+    <Button variant="tinted" icon="shuffle" onClick={() => startFlow(null)}>{t('Freestyle workout (pick as you go)')}</Button>
     {!S.routines.length && <><div style={{ height: 10 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
   </div>
 }
@@ -149,7 +149,7 @@ function ExercisesSheet({ close, onJump, onAdd, onDiscard }) {
       }))}
     </div>
     <div style={{ height: 12 }} />
-    <Button icon="plus" onClick={() => { close(); onAdd() }}>{t('Add exercise')}</Button>
+    <Button variant="tinted" icon="plus" onClick={() => { close(); onAdd() }}>{t('Add exercise')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="primary" onClick={() => { close(); finishWorkout() }}>
       {done === A.entries.length && done > 0 ? t('Finish workout') : t('Finish workout early · {0} exercises', done + '/' + A.entries.length)}
@@ -487,8 +487,8 @@ function ActiveWorkout() {
         <Check checked={s.done} onChange={() => toggle(eIdx, i)} />
       </div>)}
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
-        <Button size="sm" icon="minus" disabled={entry.sets.length <= 1} onClick={() => removeSet(eIdx)}>{t('Remove set')}</Button>
-        <Button size="sm" icon="plus" onClick={() => addSet(eIdx)}>{t('Add set')}</Button>
+        <Button variant="tinted" size="sm" icon="minus" disabled={entry.sets.length <= 1} onClick={() => removeSet(eIdx)}>{t('Remove set')}</Button>
+        <Button variant="tinted" size="sm" icon="plus" onClick={() => addSet(eIdx)}>{t('Add set')}</Button>
       </div>
     </div>
     <div style={{ height: 24 }} />

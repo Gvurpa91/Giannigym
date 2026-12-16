@@ -361,7 +361,7 @@ function ExerciseDetail({ ex, close }) {
     {best > 0 && <div className="small row" style={{ marginBottom: 6, gap: 5 }}><Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />{t('Best:')} <b className="accent">{fmtNum(best)} {st.unit}</b>{last ? ` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')}` : ''}</div>}
     <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
     {ex.custom && <div className="row" style={{ gap: 8, marginTop: 8 }}>
-      <Button icon="pencil" style={{ flex: 1 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
+      <Button variant="tinted" icon="pencil" style={{ flex: 1 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" style={{ flex: 1 }} onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
     </div>}
     {!isCardio(ex) && <OneRM ex={ex} />}
@@ -538,7 +538,7 @@ function ExercisePicker({ onPick, close, title, initialBp = '' }) {
       </div>)}
       {f.length === 0 && bp === '★' && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
     </div>
-    {f.length > shown && <><div style={{ height: 8 }} /><Button onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
+    {f.length > shown && <><div style={{ height: 8 }} /><Button variant="tinted" onClick={() => setShown(s => s + 50)}>{t('Show more')}</Button></>}
   </>
 }
 export const exercisePicker = (onPick, opts = {}) => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} {...opts} />)
@@ -595,7 +595,7 @@ function AltFields({ ex, alts, setAlts }) {
     <div className="small dim" style={{ marginBottom: 8 }}>
       {t('Machine taken? During the workout you can switch to one of these. Up to {0}.', MAX_ALT)}
     </div>
-    {alts.length < MAX_ALT && <Button icon="plus" onClick={add}>{t('Add alternative')}</Button>}
+    {alts.length < MAX_ALT && <Button variant="tinted" icon="plus" onClick={add}>{t('Add alternative')}</Button>}
     <div style={{ height: 18 }} />
   </>
 }
@@ -662,7 +662,7 @@ function ExConfig({ ex, existing, onSave: onSaveCfg, onDelete, close, routine, w
     <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} />
     {withAlts && <AltFields ex={ex} alts={alts} setAlts={setAlts} />}
     <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Add to routine')}</Button>
-    {ex.custom && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
+    {ex.custom && <><div style={{ height: 8 }} /><Button variant="tinted" icon="pencil" onClick={() => { close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {onDelete && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { close(); onDelete() }}>{t('Remove from routine')}</Button></>}
   </>
 }

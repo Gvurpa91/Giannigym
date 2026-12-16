@@ -123,7 +123,7 @@ export default function ProgramBuilder() {
     <div className="dim small" style={{ marginBottom: 12, lineHeight: 1.4 }}>{t('Routines are added next to the ones you already have; you can fine-tune sets, reps and progression in the Plan tab afterwards.')}</div>
     <Button variant="primary" icon="check" onClick={apply}>{t('Use this plan')}</Button>
     <div style={{ height: 8 }} />
-    <Button icon="reset" onClick={() => setBundle(buildProgram(profile))}>{t('Rebuild from my answers')}</Button>
+    <Button variant="tinted" icon="reset" onClick={() => setBundle(buildProgram(profile))}>{t('Rebuild from my answers')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={() => setBundle(null)}>{t('Change my answers')}</Button>
     <div style={{ height: 30 }} />

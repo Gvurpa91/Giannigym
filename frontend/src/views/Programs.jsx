@@ -40,9 +40,9 @@ function ProgramList() {
   const goals = Object.keys(GOAL_LABEL).filter(g => PROGRAMS.some(p => p.goal === g))
 
   return <div className="narrow">
-    <div className="hdr">
+    <div className="hdr back">
       <button className="iconbtn" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Ready-made programs')}</h1>
+      <div><h1>{t('Ready-made programs')}</h1>
         <div className="sub">{t('Weekly plans based on published training research. Pick one for your goal, look it over, add it to your plan.')}</div></div>
     </div>
 
@@ -94,9 +94,9 @@ function ProgramDetail({ p }) {
   }
 
   return <div className="narrow">
-    <div className="hdr">
+    <div className="hdr back">
       <button className="iconbtn" onClick={() => nav('/programs')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t(p.name)}</h1>
+      <div><h1>{t(p.name)}</h1>
         <div className="sub">{t(GOAL_LABEL[p.goal])} · {t(daysOf(p) === 1 ? '{0} day a week' : '{0} days a week', daysOf(p))} · {t(LEVEL_LABEL[p.level])}</div></div>
     </div>
 
