@@ -10,7 +10,8 @@ import { Thumb } from '../components/Media.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
-import { Button, SelectRow } from '../components/ui.jsx'
+import { Button, SelectRow, Row, Switch } from '../components/ui.jsx'
+import { planById, planName, moveRoutine } from '../lib/plans.js'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../lib/progression.js'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
@@ -62,6 +63,13 @@ export default function RoutineEdit() {
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
         value={r.prog || 'linear'} onChange={v => update(s => { s.routines.find(x => x.id === id).prog = v })}
         options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
+      {!locked && (S.plans || []).length > 0 && <SelectRow icon="folder" title={t('Plan')} sheetTitle={t('Move to plan')}
+        value={planById(S, r.plan) ? r.plan : ''} onChange={v => update(s => moveRoutine(s, id, v || null))}
+        options={[...S.plans.map(p => ({ value: p.id, label: planName(p) })), { value: '', label: t('No plan') }]} />}
+      {!locked && planById(S, r.plan) && <Row icon="star" title={t('Bonus routine')}
+        subtitle={t('Outside the rotation: offered on days off, when you feel like an extra session.')}>
+        <Switch label={t('Bonus routine')} checked={!!r.bonus} onChange={v => update(s => { const x = s.routines.find(y => y.id === id); if (v) x.bonus = true; else delete x.bonus })} />
+      </Row>}
     </div>
     <div className="small dim" style={{ margin: '-10px 2px 16px' }}>
       {t('Applies to every exercise in this routine that does not set its own rule.')}
@@ -83,8 +91,8 @@ export default function RoutineEdit() {
           {!locked && <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 'none', alignItems: 'center' }}>
             {i > 0 && <button className={'iconbtn' + (linkedPrev ? ' on-ss' : '')} title={t('Superset with exercise above')} style={{ width: 32, height: 28, borderRadius: 8, fontSize: 15 }} onClick={ev => { ev.stopPropagation(); toggleLink(i) }}><Icon name="link" /></button>}
             <div style={{ display: 'flex', gap: 4 }}>
-              <button className="iconbtn" aria-label="Move up" style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, -1) }}><Icon name="chevronUp" /></button>
-              <button className="iconbtn" aria-label="Move down" style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, 1) }}><Icon name="chevronDown" /></button>
+              <button className="iconbtn" aria-label={t('Move up')} style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, -1) }}><Icon name="chevronUp" /></button>
+              <button className="iconbtn" aria-label={t('Move down')} style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); move(i, 1) }}><Icon name="chevronDown" /></button>
             </div>
           </div>}
         </div>

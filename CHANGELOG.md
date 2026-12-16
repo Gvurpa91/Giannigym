@@ -2,6 +2,84 @@
 
 ## Unreleased
 
+### Renamed to G-Gym
+
+The app, its passkey prompts, notifications, installed-app name (web, Android, iOS), backup and
+plan file names (`g-gym-backup-…json`), the Coach's instructions, scripts, docs and the README
+banner now say **G-Gym**. The README banner is drawn with thin outlines: black on the light version, white on the dark one. GitHub picks
+the one matching the page theme. openGym is still named where the licence requires it: `LICENSE`,
+`NOTICE.md`, the README fork notice and the "Based on openGym · AGPL" line in Settings.
+
+Kept on purpose, because changing them would break something: the `opengym_*` keys inside plan
+and backup files (old files would stop importing), the Docker Compose project name `opengym`
+(a rename starts a second stack on the same ports), the label the Coach's stored credentials are
+encrypted with, the app ids `ch.duartesantos.opengym`, the `giannigym-update` command and
+`/opt/giannigym`, and the `giannigym-*.tgz` server backup names (old backups would never be
+pruned). Servers that set `RP_NAME` in `.env` show that name in passkey prompts until it is
+changed.
+
+### Buttons, icons and text in every language
+
+Checked the main screens (Today, Workouts, plan settings, routine, ready-made programs, program
+builder, Settings, Admin, Progress, History, Exercises, workout, switch exercise) in all 12
+languages at 360 px wide: no clipped text, nothing off-screen, no page scrolling sideways, and
+every icon name in the code exists.
+
+- "Exercise" on the Progress page had no translation in any language. A new test
+  (`lib/i18n-keys.test.js`) now fails when a `t('…')` string is missing from the locale packs —
+  `scripts/check-locales.mjs` only compared the packs with each other.
+- Screen-reader labels that were hard-coded in English are translated: clear, decrease/increase,
+  move up/down, delete, previous/next month, the colour swatches; every on/off switch is named
+  after its row.
+- Settings footer: shows this app's name, links "Source code" to this fork (AGPL v3 asks for the
+  source of the version people use), credits openGym, and is translated.
+- History and the workout sheet showed "NaN kg" for a workout without a stored volume (imported
+  or old data); the volume is now worked out when missing.
+- Plan settings: the seven training-day toggles stay on one row on narrow phones. The plan card
+  keeps the day names together instead of breaking between them.
+- Hindi, Chinese and Korean are set without the Latin letter-spacing tweak, which can pull
+  Devanagari letters apart and crowds CJK and Hangul.
+
+### Switching exercises mid-workout
+
+- "Switch exercise" is offered on every exercise with a set still to do, not only on those
+  with alternatives. The sheet lists, in order: the planned exercise and the alternatives set
+  in the routine; then **Same muscles** — up to 8 exercises ranked by how alike the movement
+  is (by name: a lying leg curl suggests the seated leg curl, not a deadlift), how much of the
+  same muscles they train, the movement pattern in the program builder's lists, and whether
+  you have done them before (bands and near-duplicate variants are pushed down or dropped);
+  then a search over the whole library.
+- An exercise picked outside the alternatives joins the session's options, so switching back
+  stays one tap away. Its load comes from its own history, as for alternatives.
+- After the first set on such an exercise, if the routine slot has a free place (under 3
+  alternatives), the app asks "Save … as an alternative?" — on the rest screen and in the
+  workout. Yes adds it to the routine slot; either answer is remembered for that exercise in
+  that session. Workout entries now record the routine slot they came from (`slotIdx`).
+
+### Plans: rotation, training days and bonus routines
+
+- Routines now live in **plans** (`S.plans`, `S.activePlan`, `routine.plan`). One plan is active
+  at a time; the others stay saved and are switched on with one tap from Workouts. Routines a
+  trainer assigned stay in their own group and are never moved or renumbered.
+- A plan fills the week in one of two ways:
+  - **Rotation** (default for new plans): pick the days you train, the routines alternate in
+    order (A, B, A, B…) and continue from the last one you actually did. A missed day does not
+    lose its routine — it moves to the next session.
+  - **Fixed days**: as before, a weekday maps to a routine (`S.week`).
+- A routine can be marked **bonus**: it is left out of the rotation, and on a rest day the Home
+  screen offers it ("Bonus: …").
+- Day overrides (`dayPlan`) still win over both modes.
+- The schedule engine is one module shared by the app and the server
+  (`frontend/src/lib/schedule.js`, `api/schedule.js`; a test checks both give the same answer),
+  so the server's workout-day reminder follows rotation too. Native reminders and the weekly
+  target on Home and Progress count the plan's training days.
+- Ready-made programs, the program builder, the starter plan and imported plans arrive as a new
+  plan instead of being mixed into the current routines; making it active is optional and the
+  previous plan can be switched back on.
+- Migration: an existing profile gets one plan, "My plan", in fixed-days mode with its current
+  weekly schedule, so nothing changes until the user chooses rotation. `plans` merges by id in
+  safe sync.
+
 ### Safe sync between devices
 
 - Before: every save replaced the whole profile on the server. A phone that had been offline

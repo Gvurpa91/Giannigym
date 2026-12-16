@@ -7,6 +7,7 @@ import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { MOBILE, nativeLoad, nativeSave, syncReminder } from '../lib/mobile.js'
 import { applyTrainerPlan, fromTrainer } from '../lib/trainer-plan.js'
 import { mergeStates, same, syncable } from '../lib/sync-merge.js'
+import { ensurePlans } from '../lib/plans.js'
 
 const KEY = 'gym_state_v1'
 let warned413 = false
@@ -33,7 +34,7 @@ const clone = o => JSON.parse(JSON.stringify(o))
 function loadState() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return Object.assign(clone(DEF), JSON.parse(raw))
+    if (raw) return ensurePlans(Object.assign(clone(DEF), JSON.parse(raw)))
   } catch (e) { /* ignore */ }
   return clone(DEF)
 }
@@ -85,6 +86,7 @@ export const useStore = create((set, get) => {
   const scheduleWrite = () => { clearTimeout(writeTm); writeTm = setTimeout(writeLocal, 300) }
 
   const persist = (S, push = true) => {
+    ensurePlans(S)   // every path in (local, pull, merge, backup, demo) lands here
     S._ts = Date.now()
     registerCustom(S.customEx)
     set({ S })

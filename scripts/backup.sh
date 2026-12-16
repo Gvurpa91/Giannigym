@@ -1,5 +1,5 @@
 #!/bin/sh
-# Daily copy of GianniGym's data folder (profiles, passkeys, every user's workouts).
+# Daily copy of G-Gym's data folder (profiles, passkeys, every user's workouts).
 #
 #   giannigym-backup                                 # run by hand (asks for sudo itself)
 #   scripts/server-setup.sh schedules it every night

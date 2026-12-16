@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { trainingWeekdays } from '../lib/schedule.js'
 import { useStore } from '../store/useStore.js'
 import { EXIDX } from '../lib/exercises.js'
 import { lastBW, streakWeeks, setLabel, modeOf, effortOf } from '../lib/history.js'
@@ -261,7 +262,7 @@ export default function Stats() {
   const bw = lastBW(S)
   const wk = weekKey(todayISO())
   const wDone = S.workouts.filter(w => weekKey(w.d) === wk).length
-  const planned = Object.keys(S.week).filter(k => S.week[k]).length
+  const planned = trainingWeekdays(S).length
   const pickEx = id => { setExId(id); setExMetric('top'); requestAnimationFrame(() => document.getElementById('exprog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
 
   return <div className="narrow stats">

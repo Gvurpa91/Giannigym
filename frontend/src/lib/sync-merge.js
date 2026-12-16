@@ -17,7 +17,7 @@
 // nothing is deleted: both sides' records are kept and the local copy wins on conflicts.
 
 /** Top-level lists that hold records, and the field that identifies a record. */
-export const KEYED = { workouts: 'id', routines: 'id', customEx: 'id', bodyweight: 'd', measures: 'd' }
+export const KEYED = { workouts: 'id', routines: 'id', plans: 'id', customEx: 'id', bodyweight: 'd', measures: 'd' }
 
 /** Never merged: bookkeeping, and the in-progress workout that stays on its device. */
 const SKIP = new Set(['_ts', '_rev', 'active'])

@@ -123,7 +123,7 @@ export default function Login() {
       {pitch}
       <div className="wl-acts">
         <button className="wl-btn ink" onClick={() => setGuest(true)}>{t('Start the demo')}</button>
-        <div className="wl-note">{t('This demo runs entirely in your browser on example data — nothing is sent anywhere. Passkey sign-in and sync across your devices come with the openGym server, which you get by self-hosting it.')}</div>
+        <div className="wl-note">{t('This demo runs entirely in your browser on example data — nothing is sent anywhere. Passkey sign-in and sync across your devices come with the G-Gym server, which you get by self-hosting it.')}</div>
         <a className="wl-note" href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a>
       </div>
     </div>
@@ -138,7 +138,7 @@ export default function Login() {
           <button className="wl-btn ink" onClick={() => useUI.getState().openSheet(close => <RegisterSheet close={close} />)}>{t('Create new profile')}</button>
           <button className="wl-btn" onClick={signIn}><Icon name="person" />{t('Sign in with passkey')}</button>
           <button className="wl-link" onClick={() => useUI.getState().openSheet(close => <RecoverSheet close={close} />)}>{t('Lost your passkey?')}</button>
-        </> : <div className="wl-note">{t("This browser doesn't support passkeys — you can still use openGym locally on this device.")}</div>}
+        </> : <div className="wl-note">{t("This browser doesn't support passkeys — you can still use G-Gym locally on this device.")}</div>}
         <button className="wl-link" onClick={() => setGuest(true)}>{t('Continue without account')}</button>
         <div className="wl-note">{t('Passkeys use {0} — no passwords.', BIO)} {t('Your data stays on your server. No ads.')}</div>
       </div>

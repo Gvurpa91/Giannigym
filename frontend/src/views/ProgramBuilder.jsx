@@ -45,13 +45,13 @@ export default function ProgramBuilder() {
     const parsed = parsePlan(toPlanFile(bundle))
     const replaces = S.routines.length > 0 && schedule
     const go = () => {
-      update(s => mergePlan(s, parsed, { schedule }))
-      toast(t('Added {0} routines to your plan', parsed.routineCount))
+      update(s => mergePlan(s, parsed, { schedule, plan: { name: parsed.name || bundle.name || '', emoji: bundle.routines[0]?.emoji || '' } }))
+      toast(t(schedule ? 'New plan added and active' : 'New plan added'))
       nav('/plan')
     }
     if (replaces) confirmSheet({
-      title: t('Use this weekly schedule?'),
-      message: t('Your existing routines are kept, but the Mon–Sun assignments are replaced by the new plan.'),
+      title: t('Make this your active plan?'),
+      message: t('Your current plan and its routines are kept — you can switch back to it from Workouts.'),
       confirmText: t('Use this plan'), onConfirm: go
     })
     else go()
@@ -117,8 +117,8 @@ export default function ProgramBuilder() {
     </div>)}
 
     <div className="row between" style={{ padding: '12px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', margin: '16px 0', gap: 12 }}>
-      <div><div className="tt" style={{ fontSize: 15 }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
+      <div><div className="tt" style={{ fontSize: 15 }}>{t('Make it my active plan')}</div><div className="small dim">{t('Your current plan is kept and you can switch back.')}</div></div>
+      <Switch label={t('Make it my active plan')} checked={schedule} onChange={setSchedule} />
     </div>
     <div className="dim small" style={{ marginBottom: 12, lineHeight: 1.4 }}>{t('Routines are added next to the ones you already have; you can fine-tune sets, reps and progression in the Plan tab afterwards.')}</div>
     <Button variant="primary" icon="check" onClick={apply}>{t('Use this plan')}</Button>

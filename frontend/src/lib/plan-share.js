@@ -1,7 +1,7 @@
 // Share a weekly plan.
 //
 // Two jobs:
-//  1. A small, self-contained file a friend can import into THEIR openGym — just the
+//  1. A small, self-contained file a friend can import into THEIR G-Gym — just the
 //     routines + the week schedule + the custom exercises those routines use. It never
 //     carries workouts, weigh-ins or settings, and importing MERGES (adds routines with
 //     fresh ids) so nothing the friend already has is touched.
@@ -14,6 +14,7 @@ import { altsOf } from './alternatives.js'
 import { uid, todayISO, DAYN, fmtNum, exCount } from './format.js'
 import { t } from './i18n.js'
 import { APP_NAME } from './brand.js'
+import { createPlan, setActivePlan } from './plans.js'
 
 const PLAN_FMT = 1
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]   // Mon-first, matching the Plan screen
@@ -72,7 +73,7 @@ export function buildPlanBundle(S, name) {
 export function parsePlan(raw) {
   const data = typeof raw === 'string' ? JSON.parse(raw) : raw
   if (!data || !data.opengym_plan || !Array.isArray(data.routines)) {
-    throw new Error(t('this isn’t an openGym plan file'))
+    throw new Error(t('this isn’t a G-Gym plan file'))
   }
   const customEx = (Array.isArray(data.customEx) ? data.customEx : []).filter(c => c && c.id)
   const known = new Set(customEx.map(c => c.id))
@@ -110,7 +111,12 @@ export function parsePlan(raw) {
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
  */
-export function mergePlan(s, bundle, { schedule } = {}) {
+/**
+ * Add a plan file's routines. With `plan` ({ name, emoji }) they become a plan of their own, in
+ * rotation on the file's training days; `schedule` then makes it the active plan. Without it
+ * (older callers) the routines arrive on their own and `schedule` writes the file's week.
+ */
+export function mergePlan(s, bundle, { schedule, plan } = {}) {
   s.customEx = s.customEx || []
   const exIdMap = {}
   bundle.customEx.forEach(c => {
@@ -132,6 +138,17 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id, ...(e.alt ? { alt: e.alt.map(id => exIdMap[id] || id) } : {}) }))
     })
   })
+  if (plan) {
+    const days = Object.keys(bundle.week || {}).map(Number).filter(d => ridMap[bundle.week[d]])
+    const p = createPlan(s, { name: plan.name || bundle.name || '', emoji: plan.emoji || '', mode: 'rotation', days })
+    // Rotation order: the order the file's week first uses them, then any it never schedules.
+    const firstUse = WEEK_ORDER.map(d => ridMap[bundle.week?.[d]]).filter(Boolean)
+    const order = [...new Set([...firstUse, ...Object.values(ridMap)])]
+    order.forEach(id => { const r = s.routines.find(x => x.id === id); if (r) r.plan = p.id })
+    s.routines = [...s.routines.filter(r => !order.includes(r.id)), ...order.map(id => s.routines.find(r => r.id === id))]
+    if (schedule) setActivePlan(s, p.id)
+    return { routines: bundle.routines.length, plan: p.id }
+  }
   if (schedule) {
     WEEK_ORDER.forEach(d => { delete s.week[d] })
     Object.entries(bundle.week || {}).forEach(([d, oldId]) => {
@@ -261,7 +278,7 @@ export function planPrintHTML(S, owner) {
   ${weekHTML(S)}
   <h3 class="block">${esc(t('Routines'))}</h3>
   ${body}
-  <footer>${esc(t('Made with openGym'))}</footer>
+  <footer>${esc(t('Made with G-Gym'))}</footer>
 </div></body></html>`
 }
 

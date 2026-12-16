@@ -19,7 +19,7 @@ echo "installed: run  giannigym-update  and  giannigym-backup  (without sudo —
 echo "== nightly backup"
 cat > /etc/systemd/system/giannigym-backup.service <<UNIT
 [Unit]
-Description=GianniGym data backup
+Description=G-Gym data backup
 
 [Service]
 Type=oneshot
@@ -27,7 +27,7 @@ ExecStart=/bin/sh $ROOT/scripts/backup.sh
 UNIT
 cat > /etc/systemd/system/giannigym-backup.timer <<UNIT
 [Unit]
-Description=Nightly GianniGym data backup
+Description=Nightly G-Gym data backup
 
 [Timer]
 OnCalendar=*-*-* 03:17:00

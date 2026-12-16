@@ -1,4 +1,4 @@
-/* opengym-api — passkey (WebAuthn) auth + per-user state storage for openGym
+/* opengym-api — passkey (WebAuthn) auth + per-user state storage for G-Gym
    No framework, JSON-file storage, signed session cookies.               */
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -10,6 +10,7 @@ import {
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
 import { tp } from './push-i18n.js';
+import { routineIdOn } from './schedule.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
   effectiveAccess, activeClients, cannotTakeClient, leaveTrainer, expiryNotice } from './access.js';
 import { validatePlanBundle } from './trainer-plan.js';
@@ -23,7 +24,7 @@ const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
-const RP_NAME = process.env.RP_NAME || 'GianniGym';
+const RP_NAME = process.env.RP_NAME || 'G-Gym';
 // Admin dashboard (issue): admins are matched by uid; INVITE_ONLY gates new signups behind a
 // code the admin generates. Both default off so a fresh self-hosted instance stays open.
 const ADMIN_UIDS = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -156,14 +157,9 @@ function cancelRestTimer(userId) {
 }
 
 // "Workout planned today" reminder — one per user per day, at their chosen time.
-// Duplicated (not imported) from frontend/src/lib/history.js effectiveRoutineId — tiny pure helper, not worth sharing across the two runtimes.
-function effectiveRoutineId(S, iso) {
-  const ov = S.dayPlan?.[iso];
-  if (ov === 'rest') return null;
-  if (ov && S.routines?.some(r => r.id === ov)) return ov;
-  const wd = new Date(iso + 'T12:00:00').getDay();
-  return S.week?.[wd] || null;
-}
+// The same schedule the app shows (fixed days, the trainer's days, the active plan's rotation):
+// schedule.js is a copy of frontend/src/lib/schedule.js, pinned to it by a test. `iso` is today.
+const effectiveRoutineId = (S, iso) => routineIdOn(S, iso, iso);
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
 function userNow(tz) {
@@ -646,7 +642,7 @@ const routes = {
   'POST /api/push/test': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    await sendPush(user.id, { title: 'GianniGym', body: tp(langOf(user.id), 'Test notification — this is what alerts look like.'), tag: 'test' });
+    await sendPush(user.id, { title: 'G-Gym', body: tp(langOf(user.id), 'Test notification — this is what alerts look like.'), tag: 'test' });
     json(res, 200, { ok: true });
   },
 

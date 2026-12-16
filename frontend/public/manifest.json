@@ -1,6 +1,6 @@
 {
-  "name": "GianniGym",
-  "short_name": "GianniGym",
+  "name": "G-Gym",
+  "short_name": "G-Gym",
   "description": "Il tuo programma di allenamento, i tuoi progressi",
   "start_url": "./",
   "scope": "./",

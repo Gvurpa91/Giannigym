@@ -1,5 +1,5 @@
 #!/bin/sh
-# Update GianniGym in one command:  giannigym-update   (no sudo needed: it elevates itself;
+# Update G-Gym in one command:  giannigym-update   (no sudo needed: it elevates itself;
 # `sudo giannigym-update` fails on Oracle Linux, whose sudo ignores /usr/local/bin)
 #
 # 1. backs up data/ (scripts/backup.sh), 2. pulls the latest code as the repo's owner,
@@ -61,4 +61,4 @@ fi
 
 echo "== cleanup"
 run docker image prune -f >/dev/null
-echo "done: GianniGym is at $AFTER"
+echo "done: G-Gym is at $AFTER"

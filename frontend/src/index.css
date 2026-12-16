@@ -1,5 +1,5 @@
 /* ============================================================================
-   openGym — design system
+   G-Gym — design system
    ----------------------------------------------------------------------------
    Rebuilt around four rules, each aimed at a specific "generated" tell in the
    previous sheet:
@@ -17,7 +17,7 @@
    ========================================================================== */
 
 /* ---------------------------------------------------------------- tokens -- */
-/* GianniGym visual system (v2): warm paper, black ink, one live colour.
+/* G-Gym visual system (v2): warm paper, black ink, one live colour.
    Light is the default; dark is the same system inverted. The accent ("signal")
    marks only what is happening right now — a running rest, the current set, a
    record — so it never competes with content. Primary actions are ink pills. */
@@ -952,7 +952,7 @@ button.bw-read:active{background:var(--surface)}
 }
 
 /* ============================================================================
-   GianniGym UI v2 — component layer
+   G-Gym UI v2 — component layer
    Sits last so it restyles every shared component in one place. Rules here win
    over the older ones above by source order; the older rules stay only for the
    geometry they still provide.
@@ -1436,3 +1436,13 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .prog-card{display:block;width:100%;text-align:left;font:inherit;color:inherit}
 .prog-card .chev{flex:none;margin-top:4px}
 .prog-refs{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;line-height:1.4}
+.alt-offer{margin:0 0 12px;padding:14px 16px;border:1px solid var(--sep)}
+.alt-offer .tt{font-weight:600}
+.alt-offer .ss{font-size:13px;color:var(--label-2);margin-top:2px}
+.rest-ov .alt-offer{margin:0;flex:none;text-align:left}
+/* Tracking is tuned for Latin text. Devanagari, Chinese and Korean are set as designed: a
+   non-zero letter-spacing can pull apart Devanagari conjuncts and crowds CJK and Hangul. */
+:root:lang(hi) *,:root:lang(zh) *,:root:lang(ko) *{letter-spacing:0!important}
+/* The seven training-day toggles: always one row, each an equal share of the width. */
+.chips.days7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;overflow:visible}
+.chips.days7 .chip{padding:8px 0;justify-content:center;text-align:center;min-width:0}
