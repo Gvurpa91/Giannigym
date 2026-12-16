@@ -155,3 +155,15 @@ test('weekly does not fire twice on the same day', () => {
   });
   assert.equal(cadence.isDue(coach, S, { date: '2026-07-26', hhmm: '18:00', weekday: 0 }), false);
 });
+
+test('only the admin gets the Coach unless the owner opens it to everyone', () => {
+  cfg.save({ enabled: true, provider: 'fixture', audience: undefined });
+  assert.equal(cfg.audienceOf(), 'admin', 'an older config (no audience) is admin-only');
+  assert.equal(cfg.publicConfig(false), null, 'a normal account sees no Coach');
+  assert.equal(cfg.publicConfig(true)?.enabled, true, 'the admin does');
+  assert.equal(cfg.allows(false), false);
+  cfg.save({ audience: 'all' });
+  assert.equal(cfg.publicConfig(false)?.enabled, true);
+  assert.equal(cfg.allows(false), true);
+  cfg.save({ audience: 'admin', enabled: false });
+});

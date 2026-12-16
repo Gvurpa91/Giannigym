@@ -1042,4 +1042,6 @@ export default {
   'This account cannot be deleted from the app.': 'यह अकाउंट ऐप से नहीं हटाया जा सकता।',
   // Sync: merged with another device
   'Added the changes made on another device.': 'दूसरे डिवाइस पर किए गए बदलाव जोड़ दिए गए।',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'योजना का यह हिस्सा आपके ट्रेनर ने दिया है — Coach इसे नहीं बदल सकता। अपने ट्रेनर से पूछें।',
 }

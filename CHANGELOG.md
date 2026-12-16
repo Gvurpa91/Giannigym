@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Coach: admin-only by default, and hands off the trainer's routines
+
+- New setting in Admin → Coach AI, "Who can use it": **Only me (admin)** (default) or
+  **Everyone**. Admin-only: `/api/config` carries `coach` for admins alone, every Coach user route
+  answers 503 to anyone else, and scheduled reviews skip them. A config saved before this has no
+  audience and reads as admin-only. The app asks `/api/config` again when the signed-in account
+  changes, since the answer now depends on who asks.
+- Routines a personal trainer assigned are read-only for the Coach: the model sees them as
+  `"locked": true` and is told to leave them (and their days) alone; the server refuses a review
+  that targets them; the app marks such a change "Your trainer assigned this part of the plan"
+  and never applies it; undoing Coach changes keeps the trainer's current routines and days; a
+  Coach-created schedule never takes a day that holds a trainer's routine.
+
 ### Safe sync between devices
 
 - Before: every save replaced the whole profile on the server. A phone that had been offline

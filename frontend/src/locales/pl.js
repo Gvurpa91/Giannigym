@@ -1042,4 +1042,6 @@ export default {
   'This account cannot be deleted from the app.': 'Tego konta nie można usunąć w aplikacji.',
   // Sync: merged with another device
   'Added the changes made on another device.': 'Dodano zmiany wprowadzone na innym urządzeniu.',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Tę część planu przypisał twój trener — Coach nie może jej zmienić. Zapytaj trenera.',
 }

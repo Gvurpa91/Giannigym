@@ -176,7 +176,8 @@ function ChangeSet({ p, S, update, toast, nav }) {
     </div>}
 
     {marked.changes.map(c => {
-      const stale = c.status === 'stale'
+      const locked = c.status === 'locked'
+      const stale = c.status === 'stale' || locked
       const vals = changeValues(c)
       return <div key={c.id} className="card" style={stale ? { opacity: .55 } : null}>
         <div className="row between" style={{ gap: 10, alignItems: 'flex-start' }}>
@@ -191,7 +192,8 @@ function ChangeSet({ p, S, update, toast, nav }) {
             </div>}
             <div className="dim small" style={{ lineHeight: 1.45 }}>{c.why}</div>
             {stale && <div className="small" style={{ color: 'var(--yellow)', marginTop: 6 }}>
-              {t('Doesn’t match your plan any more — can’t be applied.')}
+              {locked ? t('Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.')
+                : t('Doesn’t match your plan any more — can’t be applied.')}
             </div>}
           </div>
           {!stale && <Check checked={accepted.has(c.id)} onChange={() => toggle(c.id)} />}

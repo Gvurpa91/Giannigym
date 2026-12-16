@@ -403,7 +403,8 @@ const routes = {
   // single flag every piece of Coach UI hangs off, so an unconfigured instance is byte-for-byte
   // the app it was before the feature existed.
   'GET /api/config': async (req, res) => {
-    const coach = coachConfig.publicConfig();
+    // Signed-in admins see the Coach on an admin-only instance; everyone else does not.
+    const coach = coachConfig.publicConfig(isAdmin(readSession(req)));
     json(res, 200, { invite_only: INVITE_ONLY, ...(coach ? { coach } : {}) });
   },
 
@@ -1009,7 +1010,7 @@ const routes = {
   // Routes live in coach/routes.js and are handed the helpers above rather than importing
   // them: they are closures over db and SECRET, and passing them in keeps that module free of
   // a cycle. Every one of them is inert while the feature is unconfigured.
-  ...coachRoutes({ json, readBody, readSession, requireAdmin })
+  ...coachRoutes({ json, readBody, readSession, requireAdmin, isAdmin })
 };
 
 /* ---------- personal trainer: progress, notifications ---------- */
@@ -1095,7 +1096,7 @@ coachJobs.setProposalHook((uid, pending) => {
     tag: 'coach-proposal', url: '#/coach'
   });
 });
-startCadence({ users: () => db.users.filter(u => !u.disabled && !isLocked(u)), userNow });
+startCadence({ users: () => db.users.filter(u => !u.disabled && !isLocked(u)), userNow, isAdmin });
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

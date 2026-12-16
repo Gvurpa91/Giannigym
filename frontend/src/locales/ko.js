@@ -1042,4 +1042,6 @@ export default {
   'This account cannot be deleted from the app.': '이 계정은 앱에서 삭제할 수 없습니다.',
   // Sync: merged with another device
   'Added the changes made on another device.': '다른 기기에서 한 변경 사항을 반영했습니다.',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': '이 부분은 트레이너가 지정한 계획이라 Coach가 바꿀 수 없습니다. 트레이너에게 문의하세요.',
 }

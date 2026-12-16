@@ -116,3 +116,9 @@ test('declined changes are carried forward so the Coach does not nag', () => {
   assert.equal(p.previouslyDeclined.length, 1);
   assert.equal(p.previouslyDeclined[0].type, 'sets');
 });
+
+test('the plan sent to the model marks the personal trainer\'s routines as locked', () => {
+  const p = payload.cleanPlan({ routines: [{ id: 'r1', name: 'Mine', ex: [] }, { id: 'pt_x_1', name: 'From the trainer', pt: { by: 'x' }, ex: [] }], week: {} });
+  assert.equal(p.routines[0].locked, undefined);
+  assert.equal(p.routines[1].locked, true);
+});

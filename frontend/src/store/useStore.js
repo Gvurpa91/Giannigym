@@ -174,9 +174,13 @@ export const useStore = create((set, get) => {
     setGuest(v) { if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest'); set({}) },
 
     setUser(u) {
+      const was = get().user?.id
       if (u) { localStorage.setItem('gym_user', JSON.stringify(u)); localStorage.removeItem('gym_guest') }
       else localStorage.removeItem('gym_user')
       set({ user: u })
+      // /api/config depends on who is signed in (an admin-only Coach shows up for the admin
+      // alone), so a different account means asking again.
+      if ((u?.id || null) !== (was || null) && !MOBILE && !DEMO) api('/api/config').then(config => set({ config })).catch(() => {})
     },
 
     // Save to the server on top of the revision this copy is based on. If the server has moved
