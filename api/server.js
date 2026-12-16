@@ -10,6 +10,7 @@ import {
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
 import { tp } from './push-i18n.js';
+import { routineIdOn } from './schedule.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
   effectiveAccess, activeClients, cannotTakeClient, leaveTrainer, expiryNotice } from './access.js';
 import { validatePlanBundle } from './trainer-plan.js';
@@ -156,14 +157,9 @@ function cancelRestTimer(userId) {
 }
 
 // "Workout planned today" reminder — one per user per day, at their chosen time.
-// Duplicated (not imported) from frontend/src/lib/history.js effectiveRoutineId — tiny pure helper, not worth sharing across the two runtimes.
-function effectiveRoutineId(S, iso) {
-  const ov = S.dayPlan?.[iso];
-  if (ov === 'rest') return null;
-  if (ov && S.routines?.some(r => r.id === ov)) return ov;
-  const wd = new Date(iso + 'T12:00:00').getDay();
-  return S.week?.[wd] || null;
-}
+// The same schedule the app shows (fixed days, the trainer's days, the active plan's rotation):
+// schedule.js is a copy of frontend/src/lib/schedule.js, pinned to it by a test. `iso` is today.
+const effectiveRoutineId = (S, iso) => routineIdOn(S, iso, iso);
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
 function userNow(tz) {

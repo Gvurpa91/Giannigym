@@ -9,6 +9,8 @@
 //
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
+import { rotationOf, trainingWeekdays } from './schedule.js'
+import { planName } from './plans.js'
 import { t, setLang } from './i18n.js'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
@@ -47,12 +49,20 @@ export async function syncReminder(S, interactive = false) {
     // At launch this runs before the UI has applied it, and would otherwise schedule English.
     await setLang(S.lang || 'en')
     const [hour, minute] = (r.time || '08:00').split(':').map(Number)
-    const notifications = Object.entries(S.week || {})
-      .filter(([, rid]) => rid && (S.routines || []).some(x => x.id === rid))
-      .map(([day, rid]) => ({
+    // A fixed day names its routine; a rotation day names the plan, since the routine on that
+    // weekday changes from week to week and the OS schedule is fixed text.
+    const rot = rotationOf(S)
+    const notifications = trainingWeekdays(S)
+      .map(day => {
+        const rid = S.week?.[day]
+        const r = rid && (S.routines || []).find(x => x.id === rid)
+        return [day, r ? r.name : rot ? planName(rot.plan) : null]
+      })
+      .filter(([, name]) => name)
+      .map(([day, name]) => ({
         id: 100 + Number(day),
         title: t('Workout day'),
-        body: t('{0} is on the plan today — let’s go!', S.routines.find(x => x.id === rid).name),
+        body: t('{0} is on the plan today — let’s go!', name),
         // Capacitor weekdays are 1 (Sunday) … 7 (Saturday); S.week uses getDay() 0…6.
         schedule: { on: { weekday: Number(day) + 1, hour, minute }, allowWhileIdle: true },
       }))

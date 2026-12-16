@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { effectiveRoutine, effectiveRoutineId, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
+import { trainingWeekdays } from '../lib/schedule.js'
+import { bonusRoutines } from '../lib/plans.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekKey, DAYS } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { measureSheet, bwSheet, dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan } from '../sheets.jsx'
@@ -91,10 +93,15 @@ function Hero({ S, routine, todayOvr, nav }) {
     </div>
   }
   if (!routine) {
+    const bonus = bonusRoutines(S)
     return <div className="hero quiet">
       <div className="hero-k">{t('Today')}</div>
       <h1 className="hero-h">{t('Rest day')}</h1>
-      <div className="hero-p">{t('Recovery is part of the plan. Want to train anyway? Pick a session for today.')}</div>
+      <div className="hero-p">{bonus.length
+        ? t('Recovery is part of the plan. Feel like more? Your bonus session is ready.')
+        : t('Recovery is part of the plan. Want to train anyway? Pick a session for today.')}</div>
+      {bonus.map(r => <button key={r.id} className="hero-go" style={{ marginBottom: 8 }} onClick={() => startFlow(r.id)}>
+        <Icon name="star" />{t('Bonus: {0}', r.name)}</button>)}
       <button className="hero-go ink" onClick={() => dayOverrideSheet(todayISO())}>{t('Train anyway')}</button>
     </div>
   }
@@ -145,7 +152,7 @@ export default function Home() {
   const wkLabel = weekOffset === 0 ? t('This week') : `${monday.getDate()} ${monday.toLocaleDateString(dateLocale(), { month: 'short' })} – ${sunday.getDate()} ${sunday.toLocaleDateString(dateLocale(), { month: 'short' })}`
   const wk = weekKey(isoOf(monday))
   const wDone = S.workouts.filter(w => weekKey(w.d) === wk).length
-  const plannedPerWeek = Object.keys(S.week).filter(k => S.week[k]).length
+  const plannedPerWeek = trainingWeekdays(S).length
   const streak = streakWeeks(S)
   const initial = (user?.name || '').trim().charAt(0).toUpperCase()
 

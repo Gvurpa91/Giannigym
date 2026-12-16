@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Plans: rotation, training days and bonus routines
+
+- Routines now live in **plans** (`S.plans`, `S.activePlan`, `routine.plan`). One plan is active
+  at a time; the others stay saved and are switched on with one tap from Workouts. Routines a
+  trainer assigned stay in their own group and are never moved or renumbered.
+- A plan fills the week in one of two ways:
+  - **Rotation** (default for new plans): pick the days you train, the routines alternate in
+    order (A, B, A, B…) and continue from the last one you actually did. A missed day does not
+    lose its routine — it moves to the next session.
+  - **Fixed days**: as before, a weekday maps to a routine (`S.week`).
+- A routine can be marked **bonus**: it is left out of the rotation, and on a rest day the Home
+  screen offers it ("Bonus: …").
+- Day overrides (`dayPlan`) still win over both modes.
+- The schedule engine is one module shared by the app and the server
+  (`frontend/src/lib/schedule.js`, `api/schedule.js`; a test checks both give the same answer),
+  so the server's workout-day reminder follows rotation too. Native reminders and the weekly
+  target on Home and Progress count the plan's training days.
+- Ready-made programs, the program builder, the starter plan and imported plans arrive as a new
+  plan instead of being mixed into the current routines; making it active is optional and the
+  previous plan can be switched back on.
+- Migration: an existing profile gets one plan, "My plan", in fixed-days mode with its current
+  weekly schedule, so nothing changes until the user chooses rotation. `plans` merges by id in
+  safe sync.
+
 ### Safe sync between devices
 
 - Before: every save replaced the whole profile on the server. A phone that had been offline
