@@ -40,6 +40,11 @@ function payload() {
   try { return JSON.parse(m[1]); } catch { return {}; }
 }
 const P = payload();
+// The library travels after the payload, one exercise per line: `id[*] | name | …`.
+if (!P.library) {
+  const lib = prompt.split('## Exercise library')[1] || '';
+  P.library = [...lib.matchAll(/^([A-Za-z0-9_-]+)\*? \| ([^|\n]+)/gm)].map(m => ({ id: m[1], n: m[2].trim() }));
+}
 const kind = P.task || (/change-set/i.test(prompt) ? 'review' : 'create');
 
 if (MODE === 'nochange' || (kind === 'review' && !(P.window?.workouts || []).length)) {

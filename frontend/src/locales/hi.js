@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: अवधि और गति',
   '{0}: hold time': '{0}: होल्ड समय',
   '{0}: load step': '{0}: वज़न वृद्धि',
+  '{0}: alternatives': '{0}: विकल्प',
   '{0}: progression': '{0}: प्रोग्रेशन',
   '{0}: rep-range floor': '{0}: रेप-रेंज की न्यूनतम सीमा',
   '{0}: reps': '{0}: रेप्स',

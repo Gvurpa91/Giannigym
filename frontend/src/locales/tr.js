@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: süre ve tempo',
   '{0}: hold time': '{0}: tutma süresi',
   '{0}: load step': '{0}: ağırlık artışı',
+  '{0}: alternatives': '{0}: alternatifler',
   '{0}: progression': '{0}: ilerleme',
   '{0}: rep-range floor': '{0}: tekrar aralığı alt sınırı',
   '{0}: reps': '{0}: tekrar',

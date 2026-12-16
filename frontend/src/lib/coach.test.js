@@ -3,7 +3,7 @@ import {
   canonicalPlan, planHash, hashPlan, markStale, applicable, currentValue,
   pushSnapshot, revertLast, canRevert, appendLog, applyChangeSet, applyCreatedPlan,
   recordDismissal, validateProposal, coachAvailable, hasConsent,
-  CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION, touchesTrainer
+  CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION, touchesTrainer, changeValues
 } from './coach.js'
 import { registerCustom } from './exercises.js'
 
@@ -414,5 +414,30 @@ describe('the personal trainer\'s routines', () => {
     applyCreatedPlan(s, { id: 'p1', kind: 'create', bundle }, { schedule: true })
     expect(s.week[5]).toBe('pt_sara_1')
     expect(s.routines.find(r => r.id === s.week[1])?.name).toBe('A')
+  })
+})
+
+describe('alternatives', () => {
+  it('sets the slot\'s whole list, dropping the main itself, unknown ids and repeats', () => {
+    const out = apply(state(), proposal([change({ type: 'alternatives', before: [], after: ['0025', '0001', 'nope', '0025', '0289', '0043', '0032'] })]), ['c1'])
+    expect(out.routines[0].ex[0].alt).toEqual(['0025', '0289', '0043'])
+    const cleared = apply(out, proposal([change({ type: 'alternatives', after: [] })], { id: 'p2' }), ['c1'])
+    expect(cleared.routines[0].ex[0].alt).toBeUndefined()
+  })
+  it('a swap keeps the alternatives, and the old main takes the place of the one swapped in', () => {
+    const S = state()
+    S.routines[0].ex[0].alt = ['0289', '0025']
+    const out = apply(S, proposal([change({ type: 'swap-exercise', after: { id: '0289' } })]), ['c1'])
+    expect(out.routines[0].ex[0].id).toBe('0289')
+    expect(out.routines[0].ex[0].alt).toEqual(['0001', '0025'])
+  })
+  it('an added exercise can bring its alternatives', () => {
+    const out = apply(state(), proposal([change({ type: 'add-exercise', target: { routineId: 'r2' }, after: { id: '0025', sets: 3, reps: 8, alt: ['0289'] } })]), ['c1'])
+    expect(out.routines[1].ex.at(-1)).toMatchObject({ id: '0025', alt: ['0289'] })
+  })
+  it('shows the before and after lists by name', () => {
+    const v = changeValues(change({ type: 'alternatives', before: [], after: ['0289'] }))
+    expect(v.before).toBe('—')
+    expect(v.after).toMatch(/dumbbell bench press/i)
   })
 })

@@ -718,6 +718,7 @@ export default {
   '{0}: duration & pace': '{0}: Dauer & Tempo',
   '{0}: hold time': '{0}: Haltezeit',
   '{0}: load step': '{0}: Gewichtsschritt',
+  '{0}: alternatives': '{0}: Alternativen',
   '{0}: progression': '{0}: Progression',
   '{0}: rep-range floor': '{0}: Untergrenze des Wiederholungsbereichs',
   '{0}: reps': '{0}: Wiederholungen',
