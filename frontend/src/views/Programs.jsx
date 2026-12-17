@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { DAYN, exCount } from '../lib/format.js'
 import { exOr } from '../lib/exercises.js'
-import { exLine } from '../lib/history.js'
+import { exLine, fmtSec } from '../lib/history.js'
 import { parsePlan, mergePlan } from '../lib/plan-share.js'
 import { estimateMinutes } from '../lib/program-builder.js'
 import { PROGRAMS, programByKey, daysOf, programToPlanFile } from '../lib/programs.js'
@@ -15,6 +15,7 @@ import Icon from '../components/Icon.jsx'
 import { Thumb } from '../components/Media.jsx'
 import { Button, Switch } from '../components/ui.jsx'
 import LocalName from '../components/LocalName.jsx'
+import { suggestedRest } from '../lib/rest.js'
 
 /* Ready-made programs: a list filtered by goal, and one program in full before it is added.
    Adding one is the ordinary plan-import path, the same as the program builder. */
@@ -129,7 +130,9 @@ function ProgramDetail({ p }) {
         {r.ex.map((e, i) => {
           const ex = exOr(e.id)
           const linkedPrev = i > 0 && e.sg && r.ex[i - 1].sg === e.sg
-          const range = e.prog === 'double' ? `${e.sets} × ${e.repsMin}–${e.reps}` : exLine(e, S.unit)
+          // The rest it will get once added (lib/rest.js), so the list matches the routine.
+          const rest = e.rest || suggestedRest(e)
+          const range = e.prog === 'double' ? `${e.sets} × ${e.repsMin}–${e.reps}` + (rest ? ' · ' + t('{0} rest', fmtSec(rest)) : '') : exLine({ ...e, ...(rest ? { rest } : {}) }, S.unit)
           return <div key={e.id + i}>
             {e.sg && !linkedPrev && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
             <div className={'item' + (e.sg ? ' in-ss' : '')} style={{ alignItems: 'flex-start' }} onClick={() => exerciseDetailSheet(ex)}>

@@ -1127,4 +1127,13 @@ export default {
   'Skip it': 'Atla',
   'Missed workout': 'Kaçırılan antrenman',
   '{0} was planned for {1}. Do it today?': '{0} {1} için planlanmıştı. Bugün yapar mısın?',
+  // Rest per exercise
+  'Rest between sets': 'Setler arası dinlenme',
+  'Default ({0})': 'Varsayılan ({0})',
+  'The rest timer in Settings': 'Ayarlar’daki dinlenme zamanlayıcısı',
+  'Suggested': 'Önerilen',
+  'Suggested for {0} reps': '{0} tekrar için önerilen',
+  '{0} rest': '{0} dinlenme',
+  'exercise': 'egzersiz',
+  'set': 'set',
 }

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Rest per exercise
+
+- Each exercise in a routine can have its own rest between sets (Routine → exercise → **Rest
+  between sets**, 0:30–5:00). Left on **Default** it follows the rest timer in Settings, as before.
+  The list marks a suggested value from the reps: 6 or fewer 3:00, up to 10 2:00, more 1:15,
+  holds 1:00 — after the ACSM 2009 position stand on progression models.
+- The rest timer after a set starts from that exercise's rest; in a superset, from the last
+  exercise of the round. The routine list shows the rest when an exercise sets its own.
+- Ready-made programs and the program builder give every strength exercise a rest by its reps,
+  so heavy compounds rest longer than accessories. The rest survives plan files, trainer
+  routines and Coach rewrites (`api/coach/validate.js`).
+- Home's hero says "1 exercise" / "1 set" instead of "1 exercises" / "1 sets".
+- The skipped-session card no longer asks about a routine you already moved onto today by hand.
+
 ### Programs and routines menus, skipped sessions
 
 - Workouts has two menus: **Plans** (the active plan, its week and rotation, your other plans,

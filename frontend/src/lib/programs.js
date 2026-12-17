@@ -13,6 +13,7 @@
 // cited sources say: the sources are named so a reader can check them.
 
 import { t } from './i18n.js'
+import { suggestedRest } from './rest.js'
 
 /* ------------------------------ exercise helpers ------------------------------ */
 // Linear: fixed reps, weight goes up whenever every set is completed.
@@ -372,7 +373,10 @@ export function programToPlanFile(p) {
       id: 'p-' + r.key,
       name: t(r.name),
       emoji: r.emoji,
-      ex: r.ex.map(e => ({ ...e, ...(e.alt ? { alt: [...e.alt] } : {}) }))
+      ex: r.ex.map(e => {
+        const rest = e.rest || suggestedRest(e)
+        return { ...e, ...(rest ? { rest } : {}), ...(e.alt ? { alt: [...e.alt] } : {}) }
+      })
     }))
   }
 }

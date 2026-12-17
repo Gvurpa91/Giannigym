@@ -1127,4 +1127,13 @@ export default {
   'Skip it': '건너뛰기',
   'Missed workout': '놓친 운동',
   '{0} was planned for {1}. Do it today?': '{0}은(는) {1}에 예정되어 있었어요. 오늘 할까요?',
+  // Rest per exercise
+  'Rest between sets': '세트 간 휴식',
+  'Default ({0})': '기본값 ({0})',
+  'The rest timer in Settings': '설정의 휴식 타이머',
+  'Suggested': '추천',
+  'Suggested for {0} reps': '{0}회 기준 추천',
+  '{0} rest': '휴식 {0}',
+  'exercise': '운동',
+  'set': '세트',
 }

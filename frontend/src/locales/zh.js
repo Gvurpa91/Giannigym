@@ -1127,4 +1127,13 @@ export default {
   'Skip it': '跳过',
   'Missed workout': '错过的训练',
   '{0} was planned for {1}. Do it today?': '{0}原定在{1}。今天做吗？',
+  // Rest per exercise
+  'Rest between sets': '组间休息',
+  'Default ({0})': '默认（{0}）',
+  'The rest timer in Settings': '设置中的休息计时器',
+  'Suggested': '推荐',
+  'Suggested for {0} reps': '推荐用于 {0} 次',
+  '{0} rest': '休息 {0}',
+  'exercise': '个动作',
+  'set': '组',
 }

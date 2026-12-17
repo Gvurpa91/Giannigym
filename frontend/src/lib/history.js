@@ -2,6 +2,8 @@
 import { todayISO, isoOf, weekKey, fmtNum } from './format.js'
 import { isCardio } from './exercises.js'
 import { routineIdOn } from './schedule.js'
+import { t } from './i18n.js'
+import { validRest } from './rest.js'
 
 // How an exercise is logged (issue #16). This used to be derived from the body part alone,
 // which meant a plank or a farmer's carry could only be timed by filing it under cardio.
@@ -89,8 +91,10 @@ export function exLine(cfg, unit) {
   const n = cfg.sets || 1
   const load = cfg.weight ? ' · ' + fmtNum(cfg.weight) + ' ' + unit : ''
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h`
-  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}`
-  return `${n} × ${cfg.reps}${load}`
+  // An exercise's own rest (lib/rest.js) shows up; the profile's default does not.
+  const rest = validRest(cfg.rest) ? ' · ' + t('{0} rest', fmtSec(cfg.rest)) : ''
+  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}${rest}`
+  return `${n} × ${cfg.reps}${load}${rest}`
 }
 
 // Drop superset ids that no longer have an adjacent partner (after unlink/reorder/remove).

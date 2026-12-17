@@ -1127,4 +1127,13 @@ export default {
   'Skip it': 'छोड़ें',
   'Missed workout': 'छूटा वर्कआउट',
   '{0} was planned for {1}. Do it today?': '{0} {1} के लिए तय था। आज करेंगे?',
+  // Rest per exercise
+  'Rest between sets': 'सेट के बीच आराम',
+  'Default ({0})': 'डिफ़ॉल्ट ({0})',
+  'The rest timer in Settings': 'सेटिंग्स में आराम टाइमर',
+  'Suggested': 'सुझाया गया',
+  'Suggested for {0} reps': '{0} रेप्स के लिए सुझाया गया',
+  '{0} rest': '{0} आराम',
+  'exercise': 'व्यायाम',
+  'set': 'सेट',
 }

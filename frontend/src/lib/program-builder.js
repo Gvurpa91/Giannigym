@@ -16,6 +16,7 @@
 import { EXIDX } from './exercises.js'
 import { modeOf } from './history.js'
 import { t } from './i18n.js'
+import { suggestedRest } from './rest.js'
 
 export const GOALS = ['strength', 'muscle', 'fatloss', 'general', 'endurance']
 export const EXPERIENCE = ['new', 'returning', 'regular']
@@ -199,7 +200,8 @@ function buildDay(key, idx, ctx) {
     }
     used.add(cand.id)
     budget -= cost
-    ex.push({ id: cand.id, slot, role, ...cfg })
+    const rest = suggestedRest(cfg)
+    ex.push({ id: cand.id, slot, role, ...cfg, ...(rest ? { rest } : {}) })
   }
   if (dense) {
     for (let i = 0; i < ex.length; i++) {
@@ -302,7 +304,8 @@ export function swapExercise(bundle, routineId, index, altId, profile) {
   else if (e.mode === 'reps') cfg = { mode: 'reps', sets: e.sets, reps: e.reps, prog: e.prog, ...(e.repsMin ? { repsMin: e.repsMin } : {}) }
   else cfg = { mode: 'reps', sets: e.sets, reps: 12, prog: 'double', repsMin: 10 }
   const role = e.role || 'acc'
-  const next = { ...cfg, id: altId, slot: e.slot, role, ...(e.sg ? { sg: e.sg } : {}) }
+  const rest = suggestedRest(cfg)
+  const next = { ...cfg, id: altId, slot: e.slot, role, ...(rest ? { rest } : {}), ...(e.sg ? { sg: e.sg } : {}) }
   next.why = whyFor(role, e.slot, next, !!e.sg)
   const ids = r.ex.map((x, i) => (i === index ? altId : x.id))
   next.alt = alternativesFor(e.slot, altId, ids, ctx)
