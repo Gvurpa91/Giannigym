@@ -1113,4 +1113,7 @@ export default {
   'Gold': 'सुनहरा',
   'Pink': 'गुलाबी',
   'Black': 'काला',
+  // Recommended alternatives in the routine editor
+  'Recommended': 'सुझाए गए',
+  'They train the same muscles as {0}.': 'ये {0} जैसी ही मांसपेशियों पर काम करते हैं।',
 }

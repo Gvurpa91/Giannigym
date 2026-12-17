@@ -1113,4 +1113,7 @@ export default {
   'Gold': 'Or',
   'Pink': 'Rose',
   'Black': 'Noir',
+  // Recommended alternatives in the routine editor
+  'Recommended': 'Recommandés',
+  'They train the same muscles as {0}.': 'Ils travaillent les mêmes muscles que {0}.',
 }

@@ -1113,4 +1113,7 @@ export default {
   'Gold': '골드',
   'Pink': '분홍',
   'Black': '검정',
+  // Recommended alternatives in the routine editor
+  'Recommended': '추천',
+  'They train the same muscles as {0}.': '{0}와(과) 같은 근육을 단련해요.',
 }

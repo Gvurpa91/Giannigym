@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Recommended alternatives in the routine editor
+
+- When you set up an exercise in a routine, the Alternatives section now lists recommended
+  stand-ins — exercises with the same movement and muscles as the main one (`lib/similar.js`,
+  the same ranking the workout's switch sheet uses). One tap adds one; "Show more" widens the
+  list from 4 to 8. Alternatives show their Italian name too when the app is in Italian.
+- Workouts: "Ready-made programs" no longer touches the list of plans above it.
+
 ### Renamed to G-Gym
 
 The app, its passkey prompts, notifications, installed-app name (web, Android, iOS), backup and

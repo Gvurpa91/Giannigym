@@ -1113,4 +1113,7 @@ export default {
   'Gold': '金色',
   'Pink': '粉色',
   'Black': '黑色',
+  // Recommended alternatives in the routine editor
+  'Recommended': '推荐',
+  'They train the same muscles as {0}.': '它们锻炼的肌肉与{0}相同。',
 }

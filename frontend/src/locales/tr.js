@@ -1113,4 +1113,7 @@ export default {
   'Gold': 'Altın',
   'Pink': 'Pembe',
   'Black': 'Siyah',
+  // Recommended alternatives in the routine editor
+  'Recommended': 'Önerilenler',
+  'They train the same muscles as {0}.': '{0} ile aynı kasları çalıştırırlar.',
 }
