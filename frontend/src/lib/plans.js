@@ -12,6 +12,7 @@
 // own days in S.week whatever plan is active.
 import { t } from './i18n.js'
 import { uid } from './format.js'
+import { rotationOf, routineIdOn } from './schedule.js'
 
 export const MAIN_PLAN = 'main'
 export const MODES = ['rotation', 'fixed']
@@ -172,4 +173,21 @@ export function removePlan(s, id) {
 export const bonusRoutines = S => {
   const p = activePlanOf(S)
   return p ? routinesOf(S, p.id).filter(r => r.bonus) : []
+}
+
+/**
+ * Answer "you skipped X — do it today?" (lib/schedule.js missedSession). Either way the date is
+ * dealt with (S.missAck) and not asked again.
+ *   - doIt: today holds the missed routine (a one-off on today, unless today already holds it).
+ *   - skip: in a rotation the routine counts as done on its date, so the turn moves on; on
+ *     fixed days there is nothing to move — the next session stays the next one.
+ */
+export function answerMissed(s, missed, today, doIt) {
+  s.missAck = missed.d
+  if (doIt) {
+    if (routineIdOn(s, today, today) !== missed.id) { s.dayPlan = s.dayPlan || {}; s.dayPlan[today] = missed.id }
+    return
+  }
+  const rot = rotationOf(s)
+  if (rot && rot.seq.includes(missed.id)) rot.plan.skips = [...(rot.plan.skips || []), { r: missed.id, d: missed.d }].slice(-12)
 }

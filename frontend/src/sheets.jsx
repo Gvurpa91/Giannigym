@@ -5,7 +5,7 @@ import { EXDB, EXIDX, BODYPARTS, isCardio, allExercises, equipmentOf, exOr, exMa
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, MONTHS_LONG, ACCENTS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf } from './lib/history.js'
 import { beep, vibrate } from './lib/sound.js'
-import { t, instrFor, getLang, INSTR_LANGS } from './lib/i18n.js'
+import { t, instrFor, getLang, INSTR_LANGS, localName } from './lib/i18n.js'
 import { FILE_PREFIX } from './lib/brand.js'
 import { nav } from './lib/nav.js'
 import { starterRoutines } from './lib/starter.js'
@@ -24,6 +24,7 @@ import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from './lib/progression.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
 import { withOptions, altsOf, MAX_ALT } from './lib/alternatives.js'
+import { similarExercises } from './lib/similar.js'
 import { noteFor, setNote, NOTE_MAX } from './lib/notes.js'
 import { wHi, bwHi, parseWeight } from './lib/weight.js'
 import { SITES, SITE_LABEL, setMeasures, deleteMeasures, latest as latestMeasures, lengthUnit, toDisplay } from './lib/measures.js'
@@ -574,9 +575,14 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit }) {
 }
 
 // Up to MAX_ALT stand-ins for when the planned machine is taken — switched to from the
-// workout screen. The picker opens on the same body part as the exercise, the likeliest place
-// for a substitute, and can be widened from there.
+// workout screen. Recommended stand-ins (same movement and muscles as the main exercise,
+// lib/similar.js) are one tap away; the picker opens on the same body part and can be widened.
 function AltFields({ ex, alts, setAlts }) {
+  const S = useStore(s => s.S)
+  const [recN, setRecN] = useState(4)
+  const room = alts.length < MAX_ALT
+  const rec = room ? similarExercises(S, ex.id, { exclude: alts, limit: recN }) : []
+  const addId = id => { if (id !== ex.id && !alts.includes(id)) setAlts([...alts, id].slice(0, MAX_ALT)) }
   const add = () => {
     const h = exercisePicker(pick => {
       h.close()
@@ -590,11 +596,22 @@ function AltFields({ ex, alts, setAlts }) {
         const a = exOr(id)
         return <div key={id} className="item">
           <Thumb ex={a} />
-          <div className="grow"><div className="tt capitalize">{a.n}</div><div className="ss capitalize">{t(a.tg || a.bp)} · {t(a.eq)}</div></div>
+          <div className="grow"><div className="tt capitalize">{a.n}</div><LocalName id={id} /><div className="ss capitalize">{t(a.tg || a.bp)} · {t(a.eq)}</div></div>
           <button className="iconbtn" aria-label={t('Remove')} onClick={() => setAlts(alts.filter(x => x !== id))}><Icon name="xmark" /></button>
         </div>
       })}
     </div>}
+    {rec.length > 0 && <>
+      <div className="small dim" style={{ margin: '4px 2px 8px' }}><b>{t('Recommended')}</b> · {t('They train the same muscles as {0}.', localName(ex.id) || ex.n)}</div>
+      <div className="list" style={{ marginBottom: 8 }}>
+        {rec.map(a => <div key={a.id} className="item" onClick={() => addId(a.id)}>
+          <Thumb ex={a} />
+          <div className="grow"><div className="tt capitalize">{a.n}</div><LocalName id={a.id} /><div className="ss capitalize">{t(a.tg || a.bp)} · {t(a.eq)}</div></div>
+          <button className="iconbtn" aria-label={t('Add {0}', a.n)} onClick={e => { e.stopPropagation(); addId(a.id) }}><Icon name="plus" /></button>
+        </div>)}
+      </div>
+      {recN < 8 && rec.length >= recN && <Button size="sm" variant="tinted" onClick={() => setRecN(8)}>{t('Show more')}</Button>}
+    </>}
     <div className="small dim" style={{ marginBottom: 8 }}>
       {t('Machine taken? During the workout you can switch to one of these. Up to {0}.', MAX_ALT)}
     </div>

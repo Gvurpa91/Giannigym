@@ -10,7 +10,7 @@ import {
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
 import { tp } from './push-i18n.js';
-import { routineIdOn } from './schedule.js';
+import { routineIdOn, missedSession } from './schedule.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
   effectiveAccess, activeClients, cannotTakeClient, leaveTrainer, expiryNotice } from './access.js';
 import { validatePlanBundle } from './trainer-plan.js';
@@ -186,13 +186,27 @@ setInterval(() => {
     if (user.lastReminder === now.date) continue;
     if ((S.workouts || []).some(w => w.d === now.date)) continue;
     const rid = effectiveRoutineId(S, now.date);
-    if (!rid) continue; // rest day — nothing planned
+    // A planned session that passed without a workout (the same check as Home's card): ask about
+    // it, even on a rest day — the reminder is then about the missed one.
+    const missed = missedSession(S, now.date);
+    const missedR = missed && (S.routines || []).find(r => r.id === missed.id);
+    if (!rid && !missedR) continue; // rest day — nothing planned, nothing missed
     const routine = (S.routines || []).find(r => r.id === rid);
-    console.log('reminder firing', user.id, rid);
+    console.log('reminder firing', user.id, rid, missedR ? 'missed ' + missed.d : '');
     user.lastReminder = now.date;
     saveDb();
-    // Same wording as the mobile app's native reminder (lib/mobile.js), in the user's language.
     const lang = S.lang || 'en';
+    if (missedR) {
+      let day = missed.d;
+      try { day = new Date(missed.d + 'T12:00:00Z').toLocaleDateString(lang, { weekday: 'long', timeZone: 'UTC' }); } catch { /* unknown locale */ }
+      sendPush(user.id, {
+        title: tp(lang, 'Missed workout'),
+        body: tp(lang, '{0} was planned for {1}. Do it today?', missedR.name, day),
+        tag: 'day-reminder'
+      });
+      continue;
+    }
+    // Same wording as the mobile app's native reminder (lib/mobile.js), in the user's language.
     sendPush(user.id, {
       title: tp(lang, 'Workout day'),
       body: tp(lang, '{0} is on the plan today — let’s go!', routine ? routine.name : '🏋️'),

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { routineIdOn, rotationOf, trainingWeekdays } from './schedule.js'
+import { routineIdOn, rotationOf, trainingWeekdays, missedSession } from './schedule.js'
+import { answerMissed } from './plans.js'
 // The server's copy (the "workout today" reminder) must give the same answers.
 import * as server from '../../../api/schedule.js'
 
@@ -74,5 +75,46 @@ describe('rotation', () => {
   it('looks weeks ahead consistently', () => {
     const S = state()
     expect(both(S, NEXT_WED, MON)).toBe('A')     // A B A | B A
+  })
+})
+
+describe('missed session', () => {
+  const missed = (S, today) => {
+    const a = missedSession(S, today), b = server.missedSession(S, today)
+    expect(b).toEqual(a)
+    return a
+  }
+  it('rotation: the session due on a training day that passed without a workout', () => {
+    // A on Monday, nothing on Wednesday: on Thursday B is the missed one, and still today's turn.
+    const S = state({ workouts: [{ d: MON, routineId: 'A' }] })
+    expect(missed(S, THU)).toEqual({ d: WED, id: 'B' })
+    expect(missed(S, WED)).toBe(null)                 // the day itself is not over yet
+    expect(both(S, FRI, FRI)).toBe('B')               // the turn waits for it
+  })
+  it('asks nothing before the first workout, after training today, or once answered', () => {
+    expect(missed(state(), THU)).toBe(null)
+    expect(missed(state({ workouts: [{ d: MON, routineId: 'A' }, { d: THU, routineId: 'B' }] }), THU)).toBe(null)
+    expect(missed(state({ workouts: [{ d: MON, routineId: 'A' }], missAck: WED }), THU)).toBe(null)
+  })
+  it('skip moves the rotation on; doing it today puts it on today', () => {
+    const S = state({ workouts: [{ d: MON, routineId: 'A' }] })
+    const m = missed(S, THU)
+    const skip = structuredClone(S)
+    answerMissed(skip, m, THU, false)
+    expect(missed(skip, THU)).toBe(null)
+    expect(both(skip, FRI, THU)).toBe('A')            // B counted as done on Wednesday
+    const doIt = structuredClone(S)
+    answerMissed(doIt, m, THU, true)
+    expect(doIt.dayPlan[THU]).toBe('B')               // Thursday is a rest day: B moves onto it
+    expect(missed(doIt, THU)).toBe(null)
+  })
+  it('fixed days: the weekday\'s routine; skipping it changes nothing else', () => {
+    const S = state({ plans: [{ id: 'p', mode: 'fixed', days: [] }], week: { 1: 'A', 3: 'B' }, workouts: [{ d: MON, routineId: 'A' }] })
+    expect(missed(S, THU)).toEqual({ d: WED, id: 'B' })
+    const skip = structuredClone(S)
+    answerMissed(skip, missed(S, THU), THU, false)
+    expect(skip.missAck).toBe(WED)
+    expect(skip.plans[0].skips).toBe(undefined)
+    expect(both(skip, NEXT_MON, THU)).toBe('A')
   })
 })

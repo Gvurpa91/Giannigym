@@ -1113,4 +1113,18 @@ export default {
   'Gold': 'Altın',
   'Pink': 'Pembe',
   'Black': 'Siyah',
+  // Recommended alternatives in the routine editor
+  'Recommended': 'Önerilenler',
+  'They train the same muscles as {0}.': '{0} ile aynı kasları çalıştırırlar.',
+  // Programs / Routines menus, skipped session
+  'Plans': 'Planlar',
+  'Skipped. Next up: {0}.': 'Atlandı. Sıradaki: {0}.',
+  'Skipped.': 'Atlandı.',
+  'You skipped {0} on {1}.': '{0} antrenmanını atladın ({1}).',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': 'Hâlâ sıradaki seansın bu. Bugün yap ya da atla ve bir sonrakine geç.',
+  'Want to make it up today? Otherwise your plan carries on as usual.': 'Bugün telafi etmek ister misin? Yoksa planın her zamanki gibi devam eder.',
+  'Do {0} today': '{0} bugün yap',
+  'Skip it': 'Atla',
+  'Missed workout': 'Kaçırılan antrenman',
+  '{0} was planned for {1}. Do it today?': '{0} {1} için planlanmıştı. Bugün yapar mısın?',
 }

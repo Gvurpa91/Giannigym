@@ -190,7 +190,7 @@ export default {
   'No data yet': 'Данных пока нет',
   'Your weekly routine': 'Твой недельный план',
   'Week schedule': 'Расписание недели',
-  'Routines': 'Программы',
+  'Routines': 'Тренировки',
   'No routines yet.': 'Программ пока нет.',
   'Create one or load the starter plan.': 'Создай программу или загрузи стартовый план.',
   'Load starter plan (Push / Pull / Legs)': 'Загрузить стартовый план (Push / Pull / Ноги)',
@@ -1113,4 +1113,18 @@ export default {
   'Gold': 'Золотой',
   'Pink': 'Розовый',
   'Black': 'Чёрный',
+  // Recommended alternatives in the routine editor
+  'Recommended': 'Рекомендуемые',
+  'They train the same muscles as {0}.': 'Нагружают те же мышцы, что и {0}.',
+  // Programs / Routines menus, skipped session
+  'Plans': 'Планы',
+  'Skipped. Next up: {0}.': 'Пропущено. Дальше: {0}.',
+  'Skipped.': 'Пропущено.',
+  'You skipped {0} on {1}.': 'Пропущена тренировка {0} ({1}).',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': 'Это всё ещё твоя следующая тренировка. Сделай её сегодня или пропусти и переходи к следующей.',
+  'Want to make it up today? Otherwise your plan carries on as usual.': 'Хочешь наверстать сегодня? Иначе план продолжится как обычно.',
+  'Do {0} today': 'Сделать {0} сегодня',
+  'Skip it': 'Пропустить',
+  'Missed workout': 'Пропущенная тренировка',
+  '{0} was planned for {1}. Do it today?': '{0} была запланирована на {1}. Сделаешь сегодня?',
 }

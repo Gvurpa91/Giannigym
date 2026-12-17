@@ -1113,4 +1113,18 @@ export default {
   'Gold': '金色',
   'Pink': '粉色',
   'Black': '黑色',
+  // Recommended alternatives in the routine editor
+  'Recommended': '推荐',
+  'They train the same muscles as {0}.': '它们锻炼的肌肉与{0}相同。',
+  // Programs / Routines menus, skipped session
+  'Plans': '计划',
+  'Skipped. Next up: {0}.': '已跳过。下一个：{0}。',
+  'Skipped.': '已跳过。',
+  'You skipped {0} on {1}.': '你错过了{1}的{0}。',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': '这仍是你的下一次训练。今天完成它，或跳过并进入下一个。',
+  'Want to make it up today? Otherwise your plan carries on as usual.': '今天要补上吗？否则你的计划照常进行。',
+  'Do {0} today': '今天做{0}',
+  'Skip it': '跳过',
+  'Missed workout': '错过的训练',
+  '{0} was planned for {1}. Do it today?': '{0}原定在{1}。今天做吗？',
 }

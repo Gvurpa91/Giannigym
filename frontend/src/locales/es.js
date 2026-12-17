@@ -1113,4 +1113,18 @@ export default {
   'Gold': 'Dorado',
   'Pink': 'Rosa',
   'Black': 'Negro',
+  // Recommended alternatives in the routine editor
+  'Recommended': 'Recomendados',
+  'They train the same muscles as {0}.': 'Trabajan los mismos músculos que {0}.',
+  // Programs / Routines menus, skipped session
+  'Plans': 'Planes',
+  'Skipped. Next up: {0}.': 'Saltada. Siguiente: {0}.',
+  'Skipped.': 'Saltada.',
+  'You skipped {0} on {1}.': 'Te saltaste {0} el {1}.',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': 'Sigue siendo tu próxima sesión. Hazla hoy, o sáltala y pasa a la siguiente.',
+  'Want to make it up today? Otherwise your plan carries on as usual.': '¿Quieres recuperarla hoy? Si no, tu plan sigue como siempre.',
+  'Do {0} today': 'Hacer {0} hoy',
+  'Skip it': 'Saltar',
+  'Missed workout': 'Entrenamiento saltado',
+  '{0} was planned for {1}. Do it today?': '{0} estaba planeado para el {1}. ¿Lo haces hoy?',
 }
