@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Coach: plans, rotation, bonus routines and rest
+
+- A plan the Coach creates becomes a plan of its own (Workouts → Programs): a rotation by default
+  (or fixed days when asked), with an optional bonus routine kept out of the turn and a rest per
+  exercise. "Make it my active plan" switches to it; the previous plan stays under Your plans.
+  Undoing the Coach's last changes restores plans and the active one too.
+- Reviews read the active plan only (plus the trainer's routines, still read-only) and know how
+  it fills the week. Three new change types: `rest` (per exercise, or back to the default),
+  `plan-days` (a rotation's training days) and `bonus` (in or out of the turn). A `week` change
+  is refused on a rotation, and `plan-days` on fixed days. A routine the Coach adds joins the
+  active plan.
+- The plan fingerprint covers the active plan's mode and days, bonus flags and rest, in both
+  runtimes (`canonicalPlan`/`hashPlan`, pinned together by coach.test.js). Adherence counts a
+  rotation's days.
+- Prompts: how plans, rotation, bonus routines and rest work; `why` texts are one short sentence
+  and summaries at most three, so answers are shorter and arrive sooner.
+- While the Coach works, its card shows how long it has been running, and says so when the
+  request is queued behind another one. Job durations are listed in Admin → Coach AI.
+- Change titles keep the language's own capitalisation ("recupero tra le serie"); only exercise
+  names are title-cased.
+
 ### Rest per exercise
 
 - Each exercise in a routine can have its own rest between sets (Routine → exercise → **Rest

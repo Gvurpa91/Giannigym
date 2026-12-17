@@ -6,6 +6,7 @@ import {
   CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION, touchesTrainer, changeValues
 } from './coach.js'
 import { registerCustom } from './exercises.js'
+import { routineIdOn } from './schedule.js'
 
 // The two runtimes share no build step, so the client's copy of the fingerprint logic is
 // checked against the server's actual source rather than against a transcribed expectation.
@@ -75,7 +76,13 @@ describe('plan fingerprint', () => {
   })
 
   it('agrees with the server, field for field', () => {
-    for (const S of [state(), state({ week: {} }), state({ routines: [] })]) {
+    const planned = state({
+      plans: [{ id: 'p', name: 'PPL', mode: 'rotation', days: [5, 1, 3] }, { id: 'q', name: 'Old', mode: 'fixed', days: [], week: {} }],
+      activePlan: 'p',
+      routines: [{ ...state().routines[0], plan: 'p', ex: [{ ...state().routines[0].ex[0], rest: 180 }] },
+        { ...state().routines[1], plan: 'p', bonus: true }, { id: 'old', name: 'Old A', plan: 'q', ex: [{ id: '0003', sets: 3, reps: 8, mode: 'reps' }] }]
+    })
+    for (const S of [state(), state({ week: {} }), state({ routines: [] }), planned, { ...planned, activePlan: 'q' }]) {
       expect(canonicalPlan(S)).toEqual(serverPayload.canonicalPlan(S))
       expect(planHash(S)).toBe(serverHashPlan(serverPayload.canonicalPlan(S)))
       expect(hashPlan(canonicalPlan(S))).toBe(serverHashPlan(serverPayload.canonicalPlan(S)))
@@ -326,12 +333,37 @@ describe('created plans', () => {
     expect(s.week[1]).toBe('r1')                            // schedule left alone
   })
 
-  it('replaces the week only when asked, and remaps to the new ids', () => {
+  // 2026-12-14 is a Monday.
+  const MON = '2026-12-14', WED = '2026-12-16', FRI = '2026-12-18', NEXT_MON = '2026-12-21'
+  it('becomes a plan of its own, the active one only when asked, the old one kept', () => {
+    const off = JSON.parse(JSON.stringify(state()))
+    applyCreatedPlan(off, { id: 'p1', kind: 'create', bundle }, { schedule: false })
+    expect(off.plans).toHaveLength(2)
+    expect(routineIdOn(off, MON, MON)).toBe('r1')            // the old week carries on
     const s = JSON.parse(JSON.stringify(state()))
     applyCreatedPlan(s, { id: 'p1', kind: 'create', bundle }, { schedule: true })
-    expect(s.week[1]).toBe(s.routines[2].id)
-    expect(s.week[3]).toBe(s.routines[3].id)
-    expect(s.week[5]).toBeUndefined()                       // a day the new plan leaves empty is rest
+    const plan = s.plans.find(p => p.id === s.activePlan)
+    expect(plan.name).toBe('Coach plan')
+    expect(plan.mode).toBe('rotation')
+    expect(plan.days).toEqual([1, 3])
+    const [a, b] = s.routines.filter(r => r.plan === plan.id)
+    expect([a.name, b.name]).toEqual(['A', 'B'])
+    expect([MON, WED, FRI, NEXT_MON].map(d => routineIdOn(s, d, MON))).toEqual([a.id, b.id, null, a.id])
+    expect(s.plans.find(p => p.id !== plan.id).week).toEqual({ 1: 'r1', 3: 'r2', 5: 'r1' })   // kept, ready to switch back
+  })
+
+  it('keeps bonus routines out of the turn, and fixed days when asked for them', () => {
+    const bonus = { ...bundle, routines: [...bundle.routines, { id: 'x3', name: 'C', bonus: true, ex: [{ id: '0009', sets: 3, reps: 12, mode: 'reps' }] }] }
+    const s = JSON.parse(JSON.stringify(state()))
+    applyCreatedPlan(s, { id: 'p1', kind: 'create', bundle: bonus }, { schedule: true })
+    const c = s.routines.find(r => r.name === 'C')
+    expect(c.bonus).toBe(true)
+    expect([MON, WED, NEXT_MON].map(d => routineIdOn(s, d, MON))).not.toContain(c.id)
+    const f = JSON.parse(JSON.stringify(state()))
+    applyCreatedPlan(f, { id: 'p1', kind: 'create', bundle: { ...bundle, mode: 'fixed' } }, { schedule: true })
+    expect(f.plans.find(p => p.id === f.activePlan).mode).toBe('fixed')
+    expect(f.routines.find(r => r.id === f.week[3]).name).toBe('B')
+    expect(f.week[5]).toBeUndefined()                         // a day the new plan leaves empty is rest
   })
 
   it('keeps the Coach\'s prose out of the routine data', () => {
@@ -348,6 +380,8 @@ describe('created plans', () => {
     revertLast(s)
     expect(s.routines).toHaveLength(2)
     expect(s.week[1]).toBe('r1')
+    expect(s.plans.map(p => p.id)).toEqual(['main'])         // the plan it created is gone too
+    expect(s.activePlan).toBe('main')
   })
 
   it('brings custom exercises along and registers them', () => {
@@ -413,7 +447,8 @@ describe('the personal trainer\'s routines', () => {
       routines: [{ id: 'x1', name: 'A', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] }, { id: 'x2', name: 'B', ex: [{ id: '0002', sets: 3, reps: 8, mode: 'reps' }] }] }
     applyCreatedPlan(s, { id: 'p1', kind: 'create', bundle }, { schedule: true })
     expect(s.week[5]).toBe('pt_sara_1')
-    expect(s.routines.find(r => r.id === s.week[1])?.name).toBe('A')
+    expect(routineIdOn(s, '2026-12-18', '2026-12-14')).toBe('pt_sara_1')   // Friday stays the trainer's
+    expect(s.routines.find(r => r.id === routineIdOn(s, '2026-12-14', '2026-12-14'))?.name).toBe('A')
   })
 })
 
@@ -439,5 +474,46 @@ describe('alternatives', () => {
     const v = changeValues(change({ type: 'alternatives', before: [], after: ['0289'] }))
     expect(v.before).toBe('—')
     expect(v.after).toMatch(/dumbbell bench press/i)
+  })
+})
+
+describe('plans', () => {
+  const planned = () => state({
+    plans: [{ id: 'p', name: 'PPL', mode: 'rotation', days: [1, 3] }, { id: 'q', name: 'Old', mode: 'fixed', days: [], week: {} }],
+    activePlan: 'p', week: {},
+    routines: [{ ...state().routines[0], plan: 'p' }, { ...state().routines[1], plan: 'p' }, { id: 'old', name: 'Old A', plan: 'q', ex: [{ id: '0003', sets: 3, reps: 8, mode: 'reps' }] }]
+  })
+  it('the Coach sees the active plan only; switching plans or its days moves the fingerprint', () => {
+    const S = planned()
+    expect(canonicalPlan(S).routines.map(r => r.id)).toEqual(['r1', 'r2'])
+    const days = planned(); days.plans[0].days = [1, 3, 5]
+    expect(planHash(days)).not.toBe(planHash(S))
+    const rest = planned(); rest.routines[0].ex[0].rest = 120
+    expect(planHash(rest)).not.toBe(planHash(S))
+    const other = planned(); other.routines[2].ex[0].sets = 5      // an inactive plan's routine
+    expect(planHash(other)).toBe(planHash(S))
+  })
+  it('applies rest, bonus and rotation days', () => {
+    const out = apply(planned(), proposal([
+      change({ id: 'a', type: 'rest', before: null, after: 150 }),
+      change({ id: 'b', type: 'bonus', target: { routineId: 'r2' }, before: false, after: true }),
+      change({ id: 'c', type: 'plan-days', target: {}, before: [1, 3], after: [1, 3, 5] })
+    ]), ['a', 'b', 'c'])
+    expect(out.routines[0].ex[0].rest).toBe(150)
+    expect(out.routines[1].bonus).toBe(true)
+    expect(out.plans[0].days).toEqual([1, 3, 5])
+    const back = apply(out, proposal([change({ id: 'a', type: 'rest', before: 150, after: null })], { id: 'p2' }), ['a'])
+    expect(back.routines[0].ex[0].rest).toBeUndefined()
+    expect(changeValues({ type: 'rest', before: null, after: 150 })).toEqual({ before: 'Default', after: '2:30' })
+  })
+  it('a routine the Coach adds joins the active plan', () => {
+    const out = apply(planned(), proposal([change({ type: 'add-routine', target: {}, after: { name: 'C', ex: [{ id: '0001', sets: 3, reps: 10, rest: 90 }] } })]), ['c1'])
+    const c = out.routines.find(r => r.name === 'C')
+    expect(c.plan).toBe('p')
+    expect(c.ex[0].rest).toBe(90)
+  })
+  it('a days change goes stale once the plan stops rotating', () => {
+    const S = planned(); S.plans[0].mode = 'fixed'
+    expect(markStale(proposal([change({ type: 'plan-days', target: {}, after: [1, 5] })]), S).changes[0].status).toBe('stale')
   })
 })

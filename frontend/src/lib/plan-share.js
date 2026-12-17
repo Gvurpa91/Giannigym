@@ -136,12 +136,16 @@ export function mergePlan(s, bundle, { schedule, plan } = {}) {
       name: r.name || t('Shared routine'),
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
+      ...(plan && r.bonus === true ? { bonus: true } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id, ...(e.alt ? { alt: e.alt.map(id => exIdMap[id] || id) } : {}) }))
     })
   })
   if (plan) {
     const days = Object.keys(bundle.week || {}).map(Number).filter(d => ridMap[bundle.week[d]])
-    const p = createPlan(s, { name: plan.name || bundle.name || '', emoji: plan.emoji || '', mode: 'rotation', days })
+    const fixed = plan.mode === 'fixed'
+    const p = createPlan(s, { name: plan.name || bundle.name || '', emoji: plan.emoji || '', mode: fixed ? 'fixed' : 'rotation', days: fixed ? [] : days })
+    // Fixed days wait in the plan until it is active (setActivePlan hands them to the week).
+    if (fixed) p.week = Object.fromEntries(days.map(d => [d, ridMap[bundle.week[d]]]))
     // Rotation order: the order the file's week first uses them, then any it never schedules.
     const firstUse = WEEK_ORDER.map(d => ridMap[bundle.week?.[d]]).filter(Boolean)
     const order = [...new Set([...firstUse, ...Object.values(ridMap)])]

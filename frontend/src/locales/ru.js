@@ -1139,4 +1139,11 @@ export default {
   'set': 'подход',
   // Coach: the personal trainer's routines are read-only
   'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Эту часть плана назначил твой тренер — Coach не может её изменить. Спроси тренера.',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: отдых между подходами',
+  'Make “{0}” a bonus routine': 'Сделать «{0}» бонусной тренировкой',
+  'Put “{0}” back in the rotation': 'Вернуть «{0}» в ротацию',
+  'Change your training days': 'Изменить дни тренировок',
+  'Default': 'По умолчанию',
+  'Waiting its turn: another request is running.': 'В очереди: выполняется другой запрос.',
 }

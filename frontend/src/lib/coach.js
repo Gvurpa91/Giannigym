@@ -10,9 +10,11 @@
 // something a language model said, and "it looked right on my phone" is not a standard.
 
 import { EXIDX } from './exercises.js'
-import { modeOf, cleanupSg } from './history.js'
-import { uid } from './format.js'
+import { modeOf, cleanupSg, fmtSec } from './history.js'
+import { uid, DAYS } from './format.js'
+import { validRest } from './rest.js'
 import { mergePlan } from './plan-share.js'
+import { ensurePlans, activePlanOf, setPlanDays } from './plans.js'
 import { fromTrainer, PT_PREFIX } from './trainer-plan.js'
 import { POLICIES } from './progression.js'
 import { MAX_ALT } from './alternatives.js'
@@ -53,10 +55,22 @@ export const hasConsent = S => !!S?.coach?.consent?.agreedAt && S.coach.consent.
  * that every absent value is written out as a zero so "no weight" and "0 kg" cannot hash
  * apart. If you change one, change both; coach.test.js checks them against shared fixtures.
  */
+/**
+ * The part of the profile the Coach works on: the active plan's routines, routines that belong
+ * to no plan, and the personal trainer's (read-only). Plans that are not active stay out of it.
+ * Mirror of coachRoutines in api/coach/payload.js — coach.test.js pins the two together.
+ */
+export function coachRoutines(S) {
+  const plans = Array.isArray(S.plans) ? S.plans : null
+  return (S.routines || []).filter(r => r && (r.pt || !plans || r.plan === S.activePlan || !plans.some(p => p && p.id === r.plan)))
+}
 export function canonicalPlan(S) {
+  const p = (Array.isArray(S.plans) ? S.plans : []).find(x => x && x.id === S.activePlan)
+  const mode = p ? (p.mode === 'fixed' ? 'fixed' : 'rotation') : ''
   return {
-    routines: (S.routines || []).map(r => ({
-      id: r.id, name: r.name || '', prog: r.prog || '',
+    plan: p ? mode + ':' + (mode === 'fixed' ? [] : [1, 2, 3, 4, 5, 6, 0].filter(d => (p.days || []).includes(d))).join(',') : '',
+    routines: coachRoutines(S).map(r => ({
+      id: r.id, name: r.name || '', prog: r.prog || '', bonus: r.bonus ? 1 : 0,
       ex: (r.ex || []).map(e => {
         const mode = modeOf(e)
         return {
@@ -66,7 +80,7 @@ export function canonicalPlan(S) {
           min: mode === 'cardio' ? (e.min || 0) : 0,
           speed: mode === 'cardio' ? (e.speed || 0) : 0,
           weight: mode === 'cardio' ? 0 : (e.weight || 0),
-          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, sg: e.sg || ''
+          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, sg: e.sg || '', rest: e.rest || 0
         }
       })
     })),
@@ -77,8 +91,9 @@ export function canonicalPlan(S) {
 /** FNV-1a-ish 64-bit fingerprint. Mirror of hashPlan in api/coach/jobs.js. */
 export function hashPlan(plan) {
   const canon = JSON.stringify({
-    routines: (plan?.routines || []).map(r => [r.id, r.name, r.prog, (r.ex || []).map(e =>
-      [e.id, e.mode, e.sets, e.reps, e.sec, e.min, e.speed, e.weight, e.prog, e.inc, e.repsMin, e.sg].join(':')
+    plan: plan?.plan || '',
+    routines: (plan?.routines || []).map(r => [r.id, r.name, r.prog, r.bonus || 0, (r.ex || []).map(e =>
+      [e.id, e.mode, e.sets, e.reps, e.sec, e.min, e.speed, e.weight, e.prog, e.inc, e.repsMin, e.sg, e.rest || 0].join(':')
     )]),
     week: Object.keys(plan?.week || {}).sort().map(k => k + '=' + plan.week[k])
   })
@@ -127,6 +142,8 @@ export function currentValue(S, change) {
     case 'routine-prog': return r?.prog ?? null
     case 'rename-routine': return r?.name ?? null
     case 'week': return S.week?.[change.target?.weekday] ?? null
+    case 'rest': return e?.rest ?? null
+    case 'bonus': return !!r?.bonus
     default: return undefined            // structural changes have no single scalar to compare
   }
 }
@@ -146,7 +163,8 @@ export function markStale(proposal, S) {
     const r = c.target?.routineId ? findRoutine(S, c.target.routineId) : null
     if (touchesTrainer(S, c)) return { ...c, status: 'locked' }
     let stale = false
-    if (c.type !== 'add-routine' && c.type !== 'week' && !r) stale = true
+    if (!['add-routine', 'week', 'plan-days'].includes(c.type) && !r) stale = true
+    else if (c.type === 'plan-days' && activePlanOf(S)?.mode !== 'rotation') stale = true
     else if (c.target?.exId && !findEx(r, c.target.exId)) stale = true
     else {
       const cur = currentValue(S, c)
@@ -185,7 +203,9 @@ export function pushSnapshot(s, proposalId, label) {
   const c = coachOf(s)
   c.snapshots = [...(c.snapshots || []), {
     at: Date.now(), proposalId: proposalId || null, label: label || '',
-    routines: clone(s.routines || []), week: clone(s.week || {})
+    routines: clone(s.routines || []), week: clone(s.week || {}),
+    // Plans moved with routines: a created plan adds one, and may make it the active one.
+    ...(Array.isArray(s.plans) ? { plans: clone(s.plans), activePlan: s.activePlan ?? null } : {})
   }].slice(-SNAPSHOT_MAX)
   trim(s)
 }
@@ -211,6 +231,7 @@ export function revertLast(s) {
   Object.keys(week).forEach(d => { if (isPt(week[d])) delete week[d] })
   Object.keys(s.week || {}).forEach(d => { if (ptIds.has(s.week[d])) week[d] = s.week[d] })
   s.week = week
+  if (Array.isArray(snap.plans)) { s.plans = clone(snap.plans); s.activePlan = snap.activePlan ?? null }
   appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, summary: t('Reverted the last Coach changes.') })
   return true
 }
@@ -242,12 +263,14 @@ function trim(s) {
 /* ============================ applying a created plan ============================ */
 
 /**
- * Accepting a created plan is exactly importing a plan file (FR-18): routines arrive as new
- * ones with fresh ids, existing routines and history are never touched, and the week schedule
- * only moves if you asked it to.
+ * Accepting a created plan is importing a plan file (FR-18) as a plan of its own: routines
+ * arrive as new ones with fresh ids in a new plan (rotation by default, bonus routines kept
+ * apart), existing routines, plans and history are never touched, and it only becomes the
+ * active plan if you asked for that — the previous one stays under "Your plans".
  */
 export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   validateProposal(proposal)
+  ensurePlans(s)            // so the snapshot holds the plans as they were, and revert restores them
   pushSnapshot(s, proposal.id, t('Before the Coach’s plan'))
   const bundle = proposal.bundle
   // The Coach's `why` texts are for the review screen; they have no place in the routine data.
@@ -257,7 +280,7 @@ export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   }
   // A new schedule never takes the days that hold the trainer's routines.
   const ptDays = Object.entries(s.week || {}).filter(([, id]) => fromTrainer(findRoutine(s, id)))
-  const res = mergePlan(s, stripped, { schedule })
+  const res = mergePlan(s, stripped, { schedule, plan: { name: bundle.name || '', mode: bundle.mode } })
   ptDays.forEach(([d, id]) => { s.week[d] = id })
   appendLog(s, {
     kind: 'create', at: Date.now(), proposalId: proposal.id,
@@ -342,14 +365,32 @@ const CHANGE_APPLY = {
     r.ex[at].sg = tag
     r.ex[at + 1].sg = tag
   },
+  rest: (s, c) => {
+    const e = need(findExIn(s, c))
+    if (c.after == null) delete e.rest
+    else e.rest = c.after
+  },
+  bonus: (s, c) => {
+    const r = need(findRoutine(s, c.target.routineId))
+    if (c.after) r.bonus = true
+    else delete r.bonus
+  },
+  'plan-days': (s, c) => {
+    const p = need(activePlanOf(s))
+    if (p.mode !== 'rotation') throw new Error('not a rotation')
+    setPlanDays(s, p.id, c.after)
+  },
   'add-routine': (s, c) => {
     const a = c.after
     s.routines.push({
       id: uid(), name: a.name, emoji: a.emoji || '🏋️',
+      // Into the plan being followed, so it shows up in its turn or on its days.
+      ...(activePlanOf(s) ? { plan: s.activePlan } : {}),
       ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
       ex: a.ex.map(e => ({
         id: e.id, sets: e.sets || 3, mode: e.mode || 'reps',
         ...(e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+        ...(validRest(e.rest) ? { rest: e.rest } : {}),
         ...(cleanAlts(e.alt, e.id).length ? { alt: cleanAlts(e.alt, e.id) } : {})
       }))
     })
@@ -431,7 +472,10 @@ export function recordDismissal(s, proposal) {
 
 /* ============================ display helpers ============================ */
 
-export const exName = id => EXIDX[id]?.n || t('Unknown exercise')
+// Library names are lower case; titles show them as names ("Barbell Full Squat"), the rest of
+// the sentence stays as the language writes it.
+const titled = s => String(s).replace(/(^|[\s(/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+export const exName = id => (EXIDX[id]?.n ? titled(EXIDX[id].n) : t('Unknown exercise'))
 
 /** Human label for a change, used on the review screen and in the log. */
 export function changeTitle(c) {
@@ -454,6 +498,9 @@ export function changeTitle(c) {
     case 'remove-routine': return t('Remove a routine')
     case 'rename-routine': return t('Rename routine to “{0}”', c.after)
     case 'week': return t('Change what’s planned on one day')
+    case 'rest': return t('{0}: rest between sets', ex)
+    case 'bonus': return c.after ? t('Make “{0}” a bonus routine', c.routineName || '') : t('Put “{0}” back in the rotation', c.routineName || '')
+    case 'plan-days': return t('Change your training days')
     case 'alternatives': return t('{0}: alternatives', ex)
     default: return c.type
   }
@@ -469,5 +516,8 @@ export function changeValues(c) {
   }
   if (['add-exercise', 'add-routine', 'reorder'].includes(c.type)) return null
   if (['remove-exercise', 'remove-routine'].includes(c.type)) return null
+  if (c.type === 'rest') return { before: c.before == null ? t('Default') : fmtSec(c.before), after: c.after == null ? t('Default') : fmtSec(c.after) }
+  if (c.type === 'plan-days') return { before: (c.before || []).map(d => t(DAYS[d])).join(' ') || '—', after: (c.after || []).map(d => t(DAYS[d])).join(' ') }
+  if (c.type === 'bonus') return null
   return { before: fmt(c.before), after: fmt(c.after) }
 }

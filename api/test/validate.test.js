@@ -164,18 +164,22 @@ test('every allowed change type has a validator that accepts a well-formed insta
     'remove-routine': change({ type: 'remove-routine', target: { routineId: 'r2' } }),
     'rename-routine': change({ type: 'rename-routine', target: { routineId: 'r1' }, after: 'Upper' }),
     week: change({ type: 'week', target: { weekday: 2 }, after: 'r1' }),
-    alternatives: change({ type: 'alternatives', after: ['0009', '0025'] })
+    alternatives: change({ type: 'alternatives', after: ['0009', '0025'] }),
+    rest: change({ type: 'rest', after: 150 }),
+    bonus: change({ type: 'bonus', target: { routineId: 'r2' }, after: true }),
+    'plan-days': change({ type: 'plan-days', target: {}, after: [1, 3, 5] })
   };
+  const rotating = { ...PLAN, activePlan: { name: '', mode: 'rotation', days: [1, 3] }, week: {} };
   for (const type of CHANGE_TYPES) {
     assert.ok(good[type], `no fixture for change type "${type}" — add one`);
-    const r = review([good[type]]);
+    const r = type === 'plan-days' ? validateReview({ coach_contract: 1, summary: 's', changes: [good[type]] }, rotating) : review([good[type]]);
     assert.equal(r.ok, true, `${type} should validate: ${JSON.stringify(r.errors)}`);
   }
 });
 
 test('a plan keeps a sensible rest per exercise and drops a nonsense one', () => {
   const r = validatePlan({
-    routines: [{ name: 'A', ex: [{ id: '0001', sets: 3, reps: 5, rest: 180 }, { id: '0001', sets: 3, reps: 12, rest: 5000 }] }]
+    routines: [{ name: 'A', ex: [{ id: '0043', sets: 3, reps: 5, rest: 180 }, { id: '0025', sets: 3, reps: 12, rest: 5000 }] }]
   });
   assert.equal(r.ok, true);
   assert.equal(r.bundle.routines[0].ex[0].rest, 180);
@@ -239,4 +243,38 @@ test('an alternatives change replaces the slot\'s list and reports what was ther
   assert.equal(r.ok, true);
   assert.deepEqual(r.proposal.changes[0].before, ['0009']);
   assert.deepEqual(r.proposal.changes[0].after, ['0007', '0025']);   // the main itself is not its own alternative
+});
+
+/* ---------------- plans: rotation, bonus, rest ---------------- */
+
+test('a rotation changes its days with plan-days, never with week; fixed days the other way round', () => {
+  const rotating = { ...PLAN, activePlan: { name: '', mode: 'rotation', days: [1, 3] }, week: {} };
+  const rev = (plan, c) => validateReview({ coach_contract: 1, summary: 's', changes: [c] }, plan);
+  assert.equal(rev(rotating, change({ type: 'week', target: { weekday: 5 }, after: 'r1' })).ok, false);
+  const days = rev(rotating, change({ type: 'plan-days', target: {}, after: [5, 1, 3, 3] }));
+  assert.deepEqual(days.proposal.changes[0].after, [1, 3, 5]);
+  assert.deepEqual(days.proposal.changes[0].before, [1, 3]);
+  assert.equal(rev(PLAN, change({ type: 'plan-days', target: {}, after: [1, 3] })).ok, false);
+  assert.equal(rev(rotating, change({ type: 'plan-days', target: {}, after: [9] })).ok, false);
+});
+
+test('rest is whole seconds or back to the default; the last routine of a rotation cannot turn bonus', () => {
+  assert.equal(review([change({ type: 'rest', after: 5 })]).ok, false);
+  assert.equal(review([change({ type: 'rest', after: null })]).ok, true);
+  const one = { routines: [{ id: 'r1', name: 'A', ex: [{ id: '0001', sets: 3, reps: 10 }] }], week: {} };
+  assert.equal(validateReview({ coach_contract: 1, summary: 's', changes: [change({ type: 'bonus', after: true })] }, one).ok, false);
+  const ok = review([change({ type: 'bonus', target: { routineId: 'r2' }, after: true })]);
+  assert.equal(ok.proposal.changes[0].routineName, 'Full body B');
+});
+
+test('a created plan keeps its mode and bonus routines, and keeps bonus routines out of the week', () => {
+  const ex = [{ id: '0001', sets: 3, reps: 10 }];
+  const ok = validatePlan({ mode: 'rotation', week: { 1: 'a', 4: 'b' }, routines: [{ id: 'a', name: 'A', ex }, { id: 'b', name: 'B', ex }, { id: 'c', name: 'C', bonus: true, ex }] });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.bundle.mode, 'rotation');
+  assert.equal(ok.bundle.routines[2].bonus, true);
+  assert.equal(validatePlan({ week: { 1: 'c' }, routines: [{ id: 'a', name: 'A', ex }, { id: 'c', name: 'C', bonus: true, ex }] }).ok, false);
+  assert.equal(validatePlan({ routines: [{ id: 'c', name: 'C', bonus: true, ex }] }).ok, false);
+  assert.equal(validatePlan({ mode: 'weekly', routines: [{ id: 'a', name: 'A', ex }] }).ok, false);
+  assert.equal(validatePlan({ routines: [{ id: 'a', name: 'A', ex }] }).bundle.mode, 'rotation');
 });

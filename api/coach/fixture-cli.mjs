@@ -60,12 +60,13 @@ if (kind === 'create') {
     name: 'Coach plan',
     summary: 'A three-day full-body plan built around the equipment you listed.',
     basedOn: 'No training history yet — starting conservatively.',
+    mode: 'rotation',
     week: { 1: 'r1', 3: 'r2', 5: 'r1' },
     routines: [
       {
         id: 'r1', name: 'Full body A', emoji: '💪', prog: 'linear', why: 'Compound-first, three sessions a week.',
         ex: [
-          { id: ex(0).id, sets: 3, reps: 8, mode: 'reps', prog: 'linear', why: 'Main lower-body driver.' },
+          { id: ex(0).id, sets: 3, reps: 8, mode: 'reps', prog: 'linear', rest: 150, why: 'Main lower-body driver.' },
           { id: ex(1).id, sets: 3, reps: 10, mode: 'reps', why: 'Upper-body push volume.' },
           { id: ex(2).id, sets: 3, reps: 12, mode: 'reps', why: 'Pull, to balance the pressing.' }
         ]
@@ -75,8 +76,12 @@ if (kind === 'create') {
         ex: [
           { id: ex(3).id, sets: 3, reps: 8, mode: 'reps', why: 'Hinge pattern.' },
           { id: ex(4).id, sets: 3, reps: 10, mode: 'reps', why: 'Vertical press.' },
-          { id: ex(5).id, sets: 3, reps: 12, mode: 'reps', why: 'Accessory work.' }
+          { id: ex(5).id, sets: 3, reps: 12, mode: 'reps', rest: 75, why: 'Accessory work.' }
         ]
+      },
+      {
+        id: 'r3', name: 'Extra', emoji: '⭐', bonus: true, why: 'Optional: a day off with energy to spare.',
+        ex: [{ id: ex(2).id, sets: 3, reps: 15, mode: 'reps', rest: 60, why: 'Light extra volume.' }]
       }
     ],
     customEx: []
@@ -98,6 +103,15 @@ if (routine && first) {
     before: first.reps ?? 10, after: (first.reps ?? 10),
     why: 'Rep target stays where it is while the extra set beds in.'
   });
+  if (first.mode !== 'cardio') changes.push({
+    id: 'c3', type: 'rest', target: { routineId: routine.id, exId: first.id },
+    before: first.rest ?? null, after: 180, why: 'Heavy sets at low reps need about three minutes to hold their reps.'
+  });
+}
+// A rotation that keeps missing one day: train on the days that actually happen.
+const ap = P.plan?.activePlan;
+if (ap?.mode === 'rotation' && (ap.days || []).length > 2) {
+  changes.push({ id: 'c4', type: 'plan-days', target: {}, before: ap.days, after: ap.days.slice(0, 2), why: 'The last day of the week was skipped every week.' });
 }
 out({
   coach_contract: 1,

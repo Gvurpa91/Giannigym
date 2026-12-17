@@ -1139,4 +1139,11 @@ export default {
   'set': '세트',
   // Coach: the personal trainer's routines are read-only
   'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': '이 부분은 트레이너가 지정한 계획이라 Coach가 바꿀 수 없습니다. 트레이너에게 문의하세요.',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: 세트 간 휴식',
+  'Make “{0}” a bonus routine': '“{0}”을(를) 보너스 루틴으로',
+  'Put “{0}” back in the rotation': '“{0}”을(를) 순환에 다시 넣기',
+  'Change your training days': '운동하는 요일 변경',
+  'Default': '기본값',
+  'Waiting its turn: another request is running.': '대기 중: 다른 요청이 진행 중이에요.',
 }

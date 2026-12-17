@@ -1139,4 +1139,11 @@ export default {
   'set': 'सेट',
   // Coach: the personal trainer's routines are read-only
   'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'योजना का यह हिस्सा आपके ट्रेनर ने दिया है — Coach इसे नहीं बदल सकता। अपने ट्रेनर से पूछें।',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: सेट के बीच आराम',
+  'Make “{0}” a bonus routine': '“{0}” को बोनस रूटीन बनाएं',
+  'Put “{0}” back in the rotation': '“{0}” को फिर से रोटेशन में डालें',
+  'Change your training days': 'ट्रेनिंग के दिन बदलें',
+  'Default': 'डिफ़ॉल्ट',
+  'Waiting its turn: another request is running.': 'कतार में: एक और अनुरोध चल रहा है।',
 }

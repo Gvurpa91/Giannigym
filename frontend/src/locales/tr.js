@@ -1139,4 +1139,11 @@ export default {
   'set': 'set',
   // Coach: the personal trainer's routines are read-only
   'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Planın bu kısmını antrenörün atadı; Coach bunu değiştiremez. Antrenörüne sor.',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: setler arası dinlenme',
+  'Make “{0}” a bonus routine': '“{0}” rutinini bonus yap',
+  'Put “{0}” back in the rotation': '“{0}” rutinini rotasyona geri al',
+  'Change your training days': 'Antrenman günlerini değiştir',
+  'Default': 'Varsayılan',
+  'Waiting its turn: another request is running.': 'Sırada bekliyor: başka bir istek çalışıyor.',
 }

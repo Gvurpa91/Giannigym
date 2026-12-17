@@ -1139,4 +1139,11 @@ export default {
   'set': 'série',
   // Coach: the personal trainer's routines are read-only
   'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Esta parte do plano foi atribuída pelo teu treinador: o Coach não a pode alterar. Pergunta ao teu treinador.',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: descanso entre séries',
+  'Make “{0}” a bonus routine': 'Tornar «{0}» uma rotina bónus',
+  'Put “{0}” back in the rotation': 'Voltar a pôr «{0}» na rotação',
+  'Change your training days': 'Mudar os teus dias de treino',
+  'Default': 'Padrão',
+  'Waiting its turn: another request is running.': 'Em espera: outro pedido está em curso.',
 }

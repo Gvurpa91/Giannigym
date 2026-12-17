@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtDate } from '../lib/format.js'
+import { fmtDate, DAYS } from '../lib/format.js'
 import { exLine } from '../lib/history.js'
 import { loadOfRoutine } from '../lib/muscles.js'
 import { DEMO } from '../lib/demo.js'
@@ -85,9 +85,15 @@ function CreatedPlan({ p, S, update, toast, nav, refresh }) {
     {!!b.summary && <div className="card"><div className="muted small" style={{ lineHeight: 1.55 }}>{b.summary}</div>
       {!!b.basedOn && <div className="dim small" style={{ marginTop: 8 }}>{b.basedOn}</div>}</div>}
 
+    {/* How the plan fills the week: rotation over its days, or each routine on its own days. */}
+    <div className="card"><div className="small" style={{ lineHeight: 1.6 }}>
+      <b>{b.mode === 'fixed' ? t('Fixed days') : t('Rotation')}</b>
+      {' · '}{[1, 2, 3, 4, 5, 6, 0].filter(d => b.week?.[d]).map(d => t(DAYS[d]) + (b.mode === 'fixed' ? ' ' + (b.routines.find(r => r.id === b.week[d])?.name || '') : '')).join(', ')}
+    </div></div>
+
     {b.routines.map(r => <div key={r.id} className="card">
       <div className="row between" style={{ marginBottom: 4 }}>
-        <h2 style={{ margin: 0 }}>{r.emoji} {r.name}</h2>
+        <h2 style={{ margin: 0 }}>{r.emoji} {r.name}{r.bonus && <span className="tag acc" style={{ marginLeft: 8, verticalAlign: 'middle' }}>★ {t('Bonus')}</span>}</h2>
         <span className="dim small">{t('{0} exercises', r.ex.length)}</span>
       </div>
       {!!r.why && <div className="dim small" style={{ marginBottom: 10, lineHeight: 1.5 }}>{r.why}</div>}
@@ -104,10 +110,10 @@ function CreatedPlan({ p, S, update, toast, nav, refresh }) {
     <div className="card">
       <div className="row between">
         <div style={{ minWidth: 0 }}>
-          <div className="lrow-t">{t('Use this weekly schedule')}</div>
-          <div className="lrow-s">{t('Replaces your current week. Days this plan leaves empty become rest days.')}</div>
+          <div className="lrow-t">{t('Make it my active plan')}</div>
+          <div className="lrow-s">{t('Your current plan is kept and you can switch back.')}</div>
         </div>
-        <Switch label={t('Use this weekly schedule')} checked={schedule} onChange={setSchedule} />
+        <Switch label={t('Make it my active plan')} checked={schedule} onChange={setSchedule} />
       </div>
     </div>
 
@@ -183,7 +189,7 @@ function ChangeSet({ p, S, update, toast, nav }) {
         <div className="row between" style={{ gap: 10, alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 8, marginBottom: 3 }}>
-              <span className="small capitalize" style={{ fontWeight: 600 }}>{changeTitle(c)}</span>
+              <span className="small" style={{ fontWeight: 600 }}>{changeTitle(c)}</span>
             </div>
             {vals && <div className="row" style={{ gap: 7, marginBottom: 5 }}>
               <span className="tag">{vals.before}</span>

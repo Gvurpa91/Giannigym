@@ -4,6 +4,7 @@ import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate } from '../lib/format.js'
+import { fmtSec } from '../lib/history.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import {
@@ -200,13 +201,25 @@ function ConsentCard({ onDone }) {
 
 /* ---------------------------------- status ---------------------------------- */
 
+// Seconds since the job started, ticking while it runs: waiting is easier when you can see it move.
+function useElapsed(startedAt) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!startedAt) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [startedAt])
+  return startedAt ? Math.max(0, Math.round((now - startedAt) / 1000)) : 0
+}
+
 function StatusCard({ job, pending, nav }) {
+  const elapsed = useElapsed(job?.startedAt)
   if (job) return <div className="card">
     <div className="row" style={{ gap: 10 }}>
       <span className="lrow-i" style={{ background: 'var(--orange)' }}><Icon name="sparkles" /></span>
       <div>
-        <div style={{ fontWeight: 600 }}>{t('The Coach is thinking…')}</div>
-        <div className="muted small">{t('This takes a minute or two. You can leave this screen — it keeps going.')}</div>
+        <div style={{ fontWeight: 600 }}>{t('The Coach is thinking…')}{job.startedAt ? <span className="muted" style={{ fontWeight: 400 }}> · {fmtSec(elapsed)}</span> : null}</div>
+        <div className="muted small">{job.state === 'queued' ? t('Waiting its turn: another request is running.') : t('This takes a minute or two. You can leave this screen — it keeps going.')}</div>
       </div>
     </div>
   </div>

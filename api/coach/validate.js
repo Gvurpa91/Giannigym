@@ -23,7 +23,8 @@ export const CHANGE_TYPES = [
   'reorder', 'superset',
   'routine-prog', 'exercise-prog', 'inc',
   'add-routine', 'remove-routine', 'rename-routine',
-  'week', 'alternatives'
+  'week', 'alternatives',
+  'rest', 'plan-days', 'bonus'
 ];
 const POLICIES = ['off', 'linear', 'greyskull', 'double', 'time'];
 const MODES = ['reps', 'time', 'cardio'];
@@ -152,6 +153,8 @@ export function validatePlan(data, ctx = {}) {
       name: clampStr(r.name || 'Routine', 40),
       emoji: clampStr(r.emoji || '🏋️', 8),
       ...(POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
+      // Outside the rotation: offered on a day off, never scheduled.
+      ...(r.bonus === true ? { bonus: true } : {}),
       ...(isStr(r.why) ? { why: clampStr(r.why, 400) } : {}),
       ex
     });
@@ -164,8 +167,12 @@ export function validatePlan(data, ctx = {}) {
     const day = +d;
     if (!isInt(day, 0, 6)) { errors.push(`week key "${d}" is not a weekday number 0-6`); return; }
     if (!known.has(rid)) { errors.push(`week[${d}] points at "${rid}", which is not one of the routines in this plan`); return; }
+    if (routines.find(r => r.id === rid)?.bonus) { errors.push(`week[${d}] points at "${rid}", a bonus routine — bonus routines stay out of the week`); return; }
     week[day] = rid;
   });
+  if (routines.length && routines.every(r => r.bonus)) errors.push('every routine is a bonus routine — at least one must be part of the week');
+  const mode = data.mode == null || data.mode === 'rotation' ? 'rotation' : data.mode === 'fixed' ? 'fixed' : null;
+  if (!mode) errors.push(`mode "${data.mode}" is not "rotation" or "fixed"`);
 
   // FR-20: never start someone above what they have actually lifted.
   const caps = new Map((ctx.workingWeights || []).map(w => [w.id, w.best]));
@@ -188,7 +195,7 @@ export function validatePlan(data, ctx = {}) {
       name: clampStr(data.name || 'Coach plan', 40),
       summary: clampStr(data.summary || '', 1200),
       basedOn: clampStr(data.basedOn || '', 400),
-      week, routines, customEx
+      mode, week, routines, customEx
     }
   };
 }
@@ -224,6 +231,11 @@ export function validateReview(data, plan, ctx = {}) {
 
     // The personal trainer's routines are read-only for the Coach, and so are the days they sit on.
     if (routine?.locked) { errors.push(`${where} targets "${routine.name}", which the personal trainer assigned (locked) — leave it alone`); return; }
+    // A rotation hands its days out in turn: changing which weekdays it trains is `plan-days`;
+    // a `week` change would pin one routine to one day and quietly break the turn.
+    const rotation = plan?.activePlan?.mode === 'rotation';
+    if (c.type === 'week' && rotation) { errors.push(`${where}: the active plan is a rotation — change its training days with "plan-days", not "week"`); return; }
+    if (c.type === 'plan-days' && !rotation) { errors.push(`${where}: "plan-days" only applies when the active plan is a rotation — use "week" for fixed days`); return; }
     if (c.type === 'week') {
       const onDay = isInt(target.weekday, 0, 6) ? routines.get(plan?.week?.[target.weekday]) : null;
       const putting = routines.get(c.after);
@@ -232,10 +244,10 @@ export function validateReview(data, plan, ctx = {}) {
 
     // Targets: everything but add-routine and week must name a routine that exists; anything
     // touching an exercise must name one that is actually in it.
-    if (!['add-routine', 'week'].includes(c.type)) {
+    if (!['add-routine', 'week', 'plan-days'].includes(c.type)) {
       if (!routine) { errors.push(`${where}.target.routineId "${target.routineId}" is not one of the routines in the plan`); return; }
     }
-    const needsEx = ['remove-exercise', 'swap-exercise', 'sets', 'reps', 'repsMin', 'sec', 'cardio', 'exercise-prog', 'inc', 'superset', 'alternatives'];
+    const needsEx = ['remove-exercise', 'swap-exercise', 'sets', 'reps', 'repsMin', 'sec', 'cardio', 'exercise-prog', 'inc', 'superset', 'alternatives', 'rest'];
     if (needsEx.includes(c.type)) {
       if (!target.exId) { errors.push(`${where}.target.exId is required for type "${c.type}"`); return; }
       if (!(routine.ex || []).some(e => e.id === target.exId)) {
@@ -345,6 +357,7 @@ export function validateReview(data, plan, ctx = {}) {
             mode: MODES.includes(e.mode) ? e.mode : 'reps',
             ...(isInt(e.reps, 1, 100) ? { reps: e.reps } : {}),
             ...(isInt(e.sec, 5, 3600) ? { sec: e.sec } : {}),
+            ...(isInt(e.rest, 15, 600) ? { rest: e.rest } : {}),
             ...(cleanAlt(e.alt, e.id, ctx).length ? { alt: cleanAlt(e.alt, e.id, ctx) } : {})
           }))
         };
@@ -361,6 +374,28 @@ export function validateReview(data, plan, ctx = {}) {
         if (bad.length) { errors.push(`${where}.after: ${bad.map(id => `"${id}"`).join(', ')} not usable — every alternative must be a library id from the payload, not on the avoid list`); return; }
         out.after = cleanAlt(c.after, target.exId, ctx);
         out.before = (routine.ex.find(e => e.id === target.exId)?.alt || []).map(a => (typeof a === 'object' ? a.id : a));
+        break;
+      }
+      case 'rest': {
+        // Seconds of rest after each set of this exercise; null goes back to the app's default.
+        if (c.after != null && !isInt(c.after, 15, 600)) { errors.push(`${where}.after must be whole seconds of rest (15-600), or null for the app's default`); return; }
+        out.before = routine.ex.find(e => e.id === target.exId)?.rest ?? null;
+        break;
+      }
+      case 'bonus': {
+        if (typeof c.after !== 'boolean') { errors.push(`${where}.after must be true (make it a bonus routine) or false (back in the rotation)`); return; }
+        const others = (plan?.routines || []).filter(r => !r.locked && !r.bonus && r.id !== routine.id);
+        if (c.after && !others.length) { errors.push(`${where} would leave no routine in the rotation`); return; }
+        out.before = !!routine.bonus;
+        out.routineName = clampStr(routine.name || '', 40);   // for the review screen's title
+        break;
+      }
+      case 'plan-days': {
+        const days = Array.isArray(c.after) ? [...new Set(c.after)] : null;
+        if (!days || !days.length || days.some(d => !isInt(d, 0, 6))) { errors.push(`${where}.after must be the training weekdays as numbers 0-6 (0 = Sunday)`); return; }
+        out.after = [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d));
+        out.before = plan.activePlan.days || [];
+        if (isInt(ctx.daysPerWeek, 1, 7) && out.after.length !== ctx.daysPerWeek) { errors.push(`${where} sets ${out.after.length} days but ${ctx.daysPerWeek} were asked for`); return; }
         break;
       }
       case 'week': {

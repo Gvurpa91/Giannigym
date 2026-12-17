@@ -14,6 +14,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { trainingWeekdays } from '../schedule.js';
 
 const DATA = process.env.DATA_DIR || '/data';
 const require_ = createRequire(import.meta.url);
@@ -90,6 +91,23 @@ export function namer(S) {
 }
 
 /* ---------- plan cleaning (mirrors plan-share.js cleanEx) ---------- */
+/**
+ * The part of the profile the Coach works on: the active plan's routines, routines that belong
+ * to no plan, and the personal trainer's (read-only). Plans that are not active stay out of it.
+ * Mirrored in frontend/src/lib/coach.js — coach.test.js pins the two together.
+ */
+export function coachRoutines(S) {
+  const plans = Array.isArray(S.plans) ? S.plans : null;
+  return (S.routines || []).filter(r => r && (r.pt || !plans || r.plan === S.activePlan || !plans.some(p => p && p.id === r.plan)));
+}
+/** The active plan as the Coach sees it: how it fills the week. Null before plans existed. */
+export function coachPlanInfo(S) {
+  const p = (Array.isArray(S.plans) ? S.plans : []).find(x => x && x.id === S.activePlan);
+  if (!p) return null;
+  const days = [1, 2, 3, 4, 5, 6, 0].filter(d => (p.days || []).includes(d));
+  return { name: p.name || '', mode: p.mode === 'fixed' ? 'fixed' : 'rotation', ...(p.mode === 'fixed' ? {} : { days }) };
+}
+
 function cleanEx(e, nm = libraryName) {
   const o = { id: e.id, name: nm(e.id), sets: e.sets };
   const mode = modeOf(e, LIB_BY_ID.get(e.id));
@@ -100,6 +118,7 @@ function cleanEx(e, nm = libraryName) {
   if (e.prog) o.prog = e.prog;
   if (e.inc > 0) o.inc = e.inc;
   if (e.repsMin != null) o.repsMin = e.repsMin;
+  if (Number.isInteger(e.rest) && e.rest > 0) o.rest = e.rest;
   if (e.sg) o.sg = e.sg;
   // The slot's alternatives: what the person switches to mid-workout when the main exercise's
   // machine is taken (the "Switch exercise" button). Same muscles, same prescription.
@@ -119,9 +138,11 @@ function cleanEx(e, nm = libraryName) {
 export function canonicalPlan(S) {
   const custom = new Map((S.customEx || []).map(c => [c.id, c]));
   const exOf = id => LIB_BY_ID.get(id) || custom.get(id);
+  const info = coachPlanInfo(S);
   return {
-    routines: (S.routines || []).map(r => ({
-      id: r.id, name: r.name || '', prog: r.prog || '',
+    plan: info ? info.mode + ':' + (info.days || []).join(',') : '',
+    routines: coachRoutines(S).map(r => ({
+      id: r.id, name: r.name || '', prog: r.prog || '', bonus: r.bonus ? 1 : 0,
       ex: (r.ex || []).map(e => {
         const mode = modeOf(e, exOf(e.id));
         return {
@@ -131,7 +152,7 @@ export function canonicalPlan(S) {
           min: mode === 'cardio' ? (e.min || 0) : 0,
           speed: mode === 'cardio' ? (e.speed || 0) : 0,
           weight: mode === 'cardio' ? 0 : (e.weight || 0),
-          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, sg: e.sg || ''
+          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, sg: e.sg || '', rest: e.rest || 0
         };
       })
     })),
@@ -141,15 +162,18 @@ export function canonicalPlan(S) {
 
 export function cleanPlan(S) {
   const nm = namer(S);
-  const routines = (S.routines || []).map(r => ({
+  const routines = coachRoutines(S).map(r => ({
     id: r.id, name: r.name, emoji: r.emoji, ...(r.prog ? { prog: r.prog } : {}),
+    // Outside the rotation: offered on a day off, never part of the turn.
+    ...(r.bonus ? { bonus: true } : {}),
     // Assigned by the person's personal trainer: the trainer owns it, the Coach may not touch it.
     ...(r.pt ? { locked: true } : {}),
     ex: (r.ex || []).map(e => cleanEx(e, nm))
   }));
   const week = {};
   [1, 2, 3, 4, 5, 6, 0].forEach(d => { if (S.week?.[d]) week[d] = S.week[d]; });
-  return { routines, week };
+  const info = coachPlanInfo(S);
+  return { ...(info ? { activePlan: info } : {}), routines, week };
 }
 
 /* ---------- the library slice the model gets to choose from ---------- */
@@ -210,7 +234,8 @@ function aggregates(S, workouts) {
 
   // Adherence: what the week asked for against what actually happened.
   const trained = new Set(workouts.map(w => w.d));
-  const plannedDays = Object.keys(S.week || {}).filter(k => S.week[k]).length;
+  // Fixed slots and the rotation's days alike (a rotation keeps nothing in S.week).
+  const plannedDays = trainingWeekdays(S).length;
   const reschedules = Object.entries(S.dayPlan || {}).filter(([d]) => workouts.some(w => w.d === d) || d >= (workouts[0]?.d || '')).length;
 
   // Muscle coverage in the window, by body part — the "not trained" gap the Stats screen shows.
@@ -282,6 +307,7 @@ export function build(S, uid, opts = {}) {
       lang: S.lang || 'en',
       unit: S.unit || 'kg',
       effortScale: effortOf(S),
+      restSec: Number.isInteger(S.restSec) && S.restSec > 0 ? S.restSec : 90,
       today: iso(new Date())
     },
     coachProfile: profile ? {
