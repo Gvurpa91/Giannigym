@@ -1127,4 +1127,13 @@ export default {
   'Skip it': 'Saltar',
   'Missed workout': 'Entrenamiento saltado',
   '{0} was planned for {1}. Do it today?': '{0} estaba planeado para el {1}. ¿Lo haces hoy?',
+  // Rest per exercise
+  'Rest between sets': 'Descanso entre series',
+  'Default ({0})': 'Predeterminado ({0})',
+  'The rest timer in Settings': 'El temporizador de descanso de Ajustes',
+  'Suggested': 'Recomendado',
+  'Suggested for {0} reps': 'Recomendado para {0} reps',
+  '{0} rest': '{0} de descanso',
+  'exercise': 'ejercicio',
+  'set': 'serie',
 }

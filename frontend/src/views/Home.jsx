@@ -152,8 +152,8 @@ function Hero({ S, routine, todayOvr, nav }) {
     <h1 className="hero-h">{routine.name}</h1>
     <div className="hero-stats">
       <div><b>{mins}</b><span>{t('minutes')}</span></div>
-      <div><b>{routine.ex.length}</b><span>{t('exercises')}</span></div>
-      <div><b>{sets}</b><span>{t('sets')}</span></div>
+      <div><b>{routine.ex.length}</b><span>{routine.ex.length === 1 ? t('exercise') : t('exercises')}</span></div>
+      <div><b>{sets}</b><span>{sets === 1 ? t('set') : t('sets')}</span></div>
     </div>
     <button className="hero-go" onClick={() => startFlow(routine.id)}><Icon name="play" />{t('Start')}</button>
   </div>

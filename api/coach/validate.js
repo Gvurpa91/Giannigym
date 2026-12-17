@@ -109,6 +109,7 @@ export function validatePlan(data, ctx = {}) {
       }
       if (isNum(e.inc) && e.inc > 0) clean.inc = e.inc;
       if (isInt(e.repsMin, 1, 100)) clean.repsMin = e.repsMin;
+      if (isInt(e.rest, 15, 600)) clean.rest = e.rest;
       if (isStr(e.sg)) clean.sg = clampStr(e.sg, 20);
       if (isStr(e.why)) clean.why = clampStr(e.why, 400);
       ex.push(clean);

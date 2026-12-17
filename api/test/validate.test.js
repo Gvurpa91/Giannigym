@@ -171,3 +171,12 @@ test('every allowed change type has a validator that accepts a well-formed insta
     assert.equal(r.ok, true, `${type} should validate: ${JSON.stringify(r.errors)}`);
   }
 });
+
+test('a plan keeps a sensible rest per exercise and drops a nonsense one', () => {
+  const r = validatePlan({
+    routines: [{ name: 'A', ex: [{ id: '0001', sets: 3, reps: 5, rest: 180 }, { id: '0001', sets: 3, reps: 12, rest: 5000 }] }]
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.bundle.routines[0].ex[0].rest, 180);
+  assert.equal(r.bundle.routines[0].ex[1].rest, undefined);
+});

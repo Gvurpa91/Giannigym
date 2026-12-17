@@ -18,6 +18,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import { optionsOf, canSwitch, switchEntry, mainOf, slotOf, altsOf, altOffer, addAlt } from '../lib/alternatives.js'
 import { similarExercises } from '../lib/similar.js'
 import LocalName from '../components/LocalName.jsx'
+import { restOf } from '../lib/rest.js'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -328,7 +329,8 @@ function ActiveWorkout() {
         beep(S.sound, 1040, 0.12); vibrate(30)
         const isLastExInUnit = idx === unit[unit.length - 1]
         const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => !isOpen(x)))
-        if (isLastExInUnit && !unitDone) startRest(S.restSec)
+        // The exercise's own rest, or the profile's: in a superset, the last exercise's.
+        if (isLastExInUnit && !unitDone) startRest(restOf(S, e.target || e.slot))
         else if (unitDone) stopRest()
         if (unitDone && isLastUnit) workoutDone = true      // last exercise's last set → done
         // Only reps training has a "working weight" worth confirming — a bodyweight plank

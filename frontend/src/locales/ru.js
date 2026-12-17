@@ -1127,4 +1127,13 @@ export default {
   'Skip it': 'Пропустить',
   'Missed workout': 'Пропущенная тренировка',
   '{0} was planned for {1}. Do it today?': '{0} была запланирована на {1}. Сделаешь сегодня?',
+  // Rest per exercise
+  'Rest between sets': 'Отдых между подходами',
+  'Default ({0})': 'По умолчанию ({0})',
+  'The rest timer in Settings': 'Таймер отдыха в настройках',
+  'Suggested': 'Рекомендуется',
+  'Suggested for {0} reps': 'Рекомендуется для {0} повт.',
+  '{0} rest': 'отдых {0}',
+  'exercise': 'упражнение',
+  'set': 'подход',
 }

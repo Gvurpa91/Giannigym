@@ -250,7 +250,7 @@ export default {
   'Keep screen awake': 'Mantieni lo schermo acceso',
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'Lo schermo resta acceso mentre un allenamento è in corso, così non devi sbloccare il telefono tra una serie e l’altra.',
   'Weight unit': 'Unità di peso',
-  'Rest timer': 'Timer di riposo',
+  'Rest timer': 'Timer di recupero',
   'Sounds': 'Suoni',
   'Note: switching units only changes the label — logged numbers are not converted.': 'Nota: cambiare unità cambia solo l’etichetta — i numeri registrati non vengono convertiti.',
   'Data': 'Dati',
@@ -1127,4 +1127,13 @@ export default {
   'Skip it': 'Salta, vai avanti',
   'Missed workout': 'Allenamento saltato',
   '{0} was planned for {1}. Do it today?': '{0} era in programma {1}. La fai oggi?',
+  // Rest per exercise
+  'Rest between sets': 'Recupero tra le serie',
+  'Default ({0})': 'Predefinito ({0})',
+  'The rest timer in Settings': 'Il timer di recupero nelle Impostazioni',
+  'Suggested': 'Consigliato',
+  'Suggested for {0} reps': 'Consigliato per {0} ripetizioni',
+  '{0} rest': '{0} di recupero',
+  'exercise': 'esercizio',
+  'set': 'serie',
 }

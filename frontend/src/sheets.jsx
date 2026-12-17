@@ -3,7 +3,8 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, allExercises, equipmentOf, exOr, exMatches } from './lib/exercises.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, MONTHS_LONG, ACCENTS } from './lib/format.js'
-import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf } from './lib/history.js'
+import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, fmtSec } from './lib/history.js'
+import { REST_CHOICES, validRest, suggestedRest } from './lib/rest.js'
 import { beep, vibrate } from './lib/sound.js'
 import { t, instrFor, getLang, INSTR_LANGS, localName } from './lib/i18n.js'
 import { FILE_PREFIX } from './lib/brand.js'
@@ -548,6 +549,22 @@ function ExercisePicker({ onPick, close, title, initialBp = '' }) {
 export const exercisePicker = (onPick, opts = {}) => ui().openSheet(close => <ExercisePicker onPick={onPick} close={close} {...opts} />)
 
 /* ============================ exercise config ============================ */
+// Rest after each set of this exercise (lib/rest.js). Left on the default it follows the rest
+// timer in Settings; the suggested value depends on the reps, so it moves as they change.
+function RestField({ c, setC, mode, restSec }) {
+  const sug = suggestedRest({ ...c, mode })
+  return <>
+    <h4 className="sec">{t('Rest between sets')}</h4>
+    <div className="sect-b" style={{ marginBottom: 18 }}>
+      <SelectRow title={t('Rest timer')} sheetTitle={t('Rest between sets')} value={validRest(c.rest) ? c.rest : ''}
+        onChange={v => setC(x => ({ ...x, rest: v || undefined }))}
+        options={[{ value: '', label: t('Default ({0})', fmtSec(restSec || 90)), subtitle: t('The rest timer in Settings') },
+          ...REST_CHOICES.map(v => ({ value: v, label: fmtSec(v),
+            subtitle: v !== sug ? undefined : mode === 'time' ? t('Suggested') : t('Suggested for {0} reps', c.reps) }))]} />
+    </div>
+  </>
+}
+
 // Progression settings for one exercise (issue #17). Shown inside the config sheet because
 // "how does this lift go up" belongs next to sets and reps, not in a separate screen. Left
 // on "follow the routine" it inherits, so most people never touch it.
@@ -639,6 +656,7 @@ function ExConfig({ ex, existing, onSave: onSaveCfg, onDelete, close, routine, w
     const prog = {}
     if (c.prog) prog.prog = c.prog
     if (c.inc > 0) prog.inc = c.inc
+    if (!cardio && validRest(c.rest)) prog.rest = c.rest
     if (cardio) onSave({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8) })
     else if (mode === 'time') onSave({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...prog })
     else {
@@ -679,6 +697,7 @@ function ExConfig({ ex, existing, onSave: onSaveCfg, onDelete, close, routine, w
     {mode === 'time' && <div className="small dim" style={{ marginBottom: 18 }}>
       {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
     </div>}
+    {!cardio && <RestField c={c} setC={setC} mode={mode} restSec={st.restSec} />}
     <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} />
     {withAlts && <AltFields ex={ex} alts={alts} setAlts={setAlts} />}
     <Button variant="primary" onClick={save}>{existing ? t('Save') : t('Add to routine')}</Button>

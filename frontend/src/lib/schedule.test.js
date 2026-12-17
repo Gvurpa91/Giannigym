@@ -95,6 +95,8 @@ describe('missed session', () => {
     expect(missed(state(), THU)).toBe(null)
     expect(missed(state({ workouts: [{ d: MON, routineId: 'A' }, { d: THU, routineId: 'B' }] }), THU)).toBe(null)
     expect(missed(state({ workouts: [{ d: MON, routineId: 'A' }], missAck: WED }), THU)).toBe(null)
+    // moved onto today by hand ("Change" on Home) without answering the prompt
+    expect(missed(state({ workouts: [{ d: MON, routineId: 'A' }], dayPlan: { [THU]: 'B' } }), THU)).toBe(null)
   })
   it('skip moves the rotation on; doing it today puts it on today', () => {
     const S = state({ workouts: [{ d: MON, routineId: 'A' }] })

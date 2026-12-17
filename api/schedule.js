@@ -110,7 +110,8 @@ export function missedSession(S, today) {
     const d = addDays(today, -i)
     if (d <= last || d <= ack || skipped.has(d)) break
     const id = routineIdOn(S, d, today)
-    if (id) return { d, id }
+    // Already on today's plan (moved here by hand): nothing left to ask.
+    if (id) return S.dayPlan && S.dayPlan[today] === id ? null : { d, id }
   }
   return null
 }
