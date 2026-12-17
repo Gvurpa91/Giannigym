@@ -7,7 +7,9 @@ import { fmtDate, fmtNum, fmtVol, fmtDur } from '../lib/format.js'
 import { workoutVolume, setsDone } from '../lib/history.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, SearchField } from '../components/ui.jsx'
+import { useWide } from '../lib/useWide.js'
+import { filterAccounts, accountCounts, ACCOUNT_FILTER_KEYS } from '../lib/panel-filters.js'
 import AdminCoach from './AdminCoach.jsx'
 import { AccessCard, ClientCard, TrainerClientsCard, NewInviteSheet, accessLabel, stepLabel } from './AdminAccess.jsx'
 import { ta, plural, relTime as rel } from '../lib/admin-i18n.js'
@@ -150,6 +152,8 @@ function InvitesCard({ invites, reload }) {
   </div>
 }
 
+const FILTER_LABEL = { all: 'All', user: 'Users', trainer: 'Trainers', client: 'Clients', soon: 'Expiring soon', expired: 'Expired', disabled: 'Disabled' }
+
 export default function Admin() {
   const nav = useNavigate()
   useLang()
@@ -160,6 +164,10 @@ export default function Admin() {
   const [invites, setInvites] = useState(null)
   const [inviteOnly, setInviteOnly] = useState(true)
   const [credits, setCredits] = useState(null)
+  const wide = useWide()
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [sel, setSel] = useState(null)
 
   const loadUsers = () => api('/api/admin/users').then(d => { setUsers(d.users); setInviteOnly(d.invite_only); setCredits(d.credits ?? 0) }).catch(e => toast(e.message || ta('Failed to load')))
   const loadInvites = () => api('/api/admin/invites').then(d => setInvites(d.invites)).catch(() => {})
@@ -175,15 +183,19 @@ export default function Admin() {
   }, [])
   if (!user?.admin) return null
 
-  const openUser = id => openSheet(close => <UserDetail id={id} onChanged={loadUsers} close={close} />)
+  // On a computer the account opens next to the list; on a phone it opens in a sheet.
+  const openUser = id => wide ? setSel(id) : openSheet(close => <UserDetail id={id} onChanged={loadUsers} close={close} />)
+  const shown = filterAccounts(users || [], { q, filter })
+  const counts = accountCounts(users || [])
+  const current = wide ? (shown.find(u => u.id === sel) || (users || []).find(u => u.id === sel) || shown[0]) : null
   const liveUsers = (users || []).filter(u => u.live)
   const activeCount = (users || []).filter(u => u.lastSync && Date.now() - u.lastSync < 7 * 86400000).length
   const disabledCount = (users || []).filter(u => u.disabled).length
   const expiredCount = (users || []).filter(u => !u.admin && u.access?.expired).length
 
-  return <div className="narrow">
+  return <div className={wide ? '' : 'narrow'}>
     <div className="hdr back">
-      <button className="iconbtn" onClick={() => nav('/settings')} aria-label={ta('Back')}><Icon name="chevronLeft" /></button>
+      {!wide && <button className="iconbtn" onClick={() => nav('/settings')} aria-label={ta('Back')}><Icon name="chevronLeft" /></button>}
       <button className="iconbtn" onClick={loadAll} aria-label={ta('refresh')} title={ta('refresh')}><Icon name="reset" /></button>
       <div><h1>{ta('Admin')}</h1>
         <div className="sub">{users ? ta('{0} users · {1} active this week', users.length, activeCount) : ta('Loading…')}</div></div>
@@ -212,18 +224,32 @@ export default function Admin() {
       </div>)}
     </div>}
 
+    <div className={wide ? 'split' : ''}>
+    <div className="client-list">
     <h4 className="sec">{ta('Users')}</h4>
-    <div className="list">
-      {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
+    <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={ta('Search by name')} aria-label={ta('Search by name')} />
+    <div className={'chips' + (wide ? ' wrap' : '')} role="group" aria-label={ta('Filter')} style={{ margin: '12px 0' }}>
+      {ACCOUNT_FILTER_KEYS.map(k => <button key={k} className={'chip nocap' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+        {ta(FILTER_LABEL[k])} {counts[k]}</button>)}
+    </div>
+    <div className="list one">
+      {shown.map(u => <button key={u.id} className={'item' + (current?.id === u.id ? ' sel' : '')} aria-current={current?.id === u.id ? 'true' : undefined} onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
         <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginRight: 5 }} />}{u.name} {u.admin && <span className="tag acc" style={{ marginLeft: 4 }}>{ta('admin')}</span>}{u.disabled && <span className="tag" style={{ marginLeft: 4, color: 'var(--red)' }}>{ta('off')}</span>}{!u.admin && u.role === 'trainer' && <span className="tag acc" style={{ marginLeft: 4 }}>{ta('PT')}</span>}</div>
           <div className="ss">{u.live ? ta('training now · {0}', u.live.name) : plural(u.workouts, '{0} workout', '{0} workouts') + (u.lastWorkout ? ' · ' + ta('last {0}', fmtDate(u.lastWorkout)) : '') + ' · ' + ta('synced {0}', rel(u.lastSync))}</div>
           {!u.admin && <div className="ss" style={{ color: u.access?.expired ? 'var(--red)' : undefined }}>
             {u.trainerId ? ta('client of {0}', u.trainerName || '—') + ' · ' + accessLabel(u.access) : ta('access {0}', accessLabel(u.access))}
             {u.credits ? ' · ' + ta('{0} cr', u.credits) : ''}
             {u.role === 'trainer' ? ' · ' + (u.clientCap != null ? ta('{0}/{1} active clients', u.activeClients, u.clientCap) : plural(u.clients, '1 client', '{0} clients')) : ''}</div>}</div>
-        {u.hasPush && <Icon name="bell" title={ta('push enabled')} style={{ fontSize: 15, color: 'var(--label-3)' }} />}<Icon name="chevronRight" className="chev" />
-      </div>)}
+        {u.hasPush && <Icon name="bell" title={ta('push enabled')} style={{ fontSize: 15, color: 'var(--label-3)' }} />}{!wide && <Icon name="chevronRight" className="chev" />}
+      </button>)}
       {users && !users.length && <div className="empty">{ta('No users yet.')}</div>}
+      {users && users.length > 0 && !shown.length && <div className="empty">{ta('No account matches.')}</div>}
+    </div>
+    </div>
+    {wide && <div className="split-detail admin-detail card">
+      {current ? <UserDetail key={current.id} id={current.id} onChanged={loadUsers} close={() => setSel(null)} />
+        : <div className="empty">{ta('Pick an account from the list.')}</div>}
+    </div>}
     </div>
 
     <h4 className="sec">{ta('Invite codes')}</h4>

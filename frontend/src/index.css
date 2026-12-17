@@ -1453,3 +1453,53 @@ body.resting #app{padding-bottom:calc(260px + var(--sab))}
 .ws-tabs{margin:0 0 16px}
 /* Home: a planned session that passed without a workout */
 .missed-card{margin-bottom:12px;box-shadow:inset 0 0 0 1.5px var(--acc)}
+
+/* ------------------------------------------------ side menu (≥1000px) --- */
+/* On a computer the pill becomes a side menu; on a phone the side menu does not exist. */
+.pillnav.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pillnav.four a{font-size:13px}
+#sidenav{display:none}
+@media (min-width:1000px){
+  #sidenav{
+    display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:0;bottom:0;width:232px;z-index:40;
+    padding:calc(var(--sat) + 24px) 14px 24px;border-right:1px solid var(--line);background:var(--bg);overflow-y:auto;
+  }
+  body:has(#sidenav) #tabbar{display:none}
+  body:has(#sidenav) #app{margin-left:max(232px, calc((100vw - 1080px) / 2))}
+  body:has(#sidenav) #app.wide{max-width:1320px;margin-left:232px;margin-right:0;padding-left:32px;padding-right:32px}
+  body:has(#sidenav) #app{padding-bottom:calc(48px + var(--sab))}
+  body.resting:has(#sidenav) #app{padding-bottom:calc(220px + var(--sab))}
+  .side-brand{font-size:22px;font-weight:800;letter-spacing:-.03em;padding:4px 12px 22px}
+  #sidenav>a{
+    display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;
+    font-size:15px;font-weight:500;color:var(--label-2);text-decoration:none;
+  }
+  #sidenav>a .icn{font-size:18px}
+  #sidenav>a:hover{background:var(--surface-2)}
+  #sidenav>a.on{background:var(--ink);color:var(--on-ink);font-weight:600}
+  .side-resume{margin-top:auto}
+  .side-resume .resume{width:100%;padding-left:12px}
+}
+
+/* ------------------------------------------------------ trainer / admin panels --- */
+.avatar{flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--acc-soft, var(--surface-2));color:var(--label);font-weight:700;letter-spacing:.02em}
+.tag.st-ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--label)}
+.tag.st-warn{background:color-mix(in srgb,var(--orange) 22%,transparent);color:var(--label)}
+.tag.st-off{background:var(--surface-2);color:var(--label-2)}
+.note{border-radius:var(--r);padding:12px 14px;font-size:14px;line-height:1.45;margin-bottom:12px}
+.note.warn{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--label)}
+.list.one{display:flex !important;flex-direction:column;gap:8px}
+button.item{width:100%;text-align:left;font:inherit;color:inherit}
+.item.sel{outline:2px solid var(--label);outline-offset:-2px}
+.client-name{font-size:26px !important;line-height:1.1 !important;overflow-wrap:anywhere}
+.client-tabs button{font-size:13px}
+.client-cta{position:sticky;bottom:calc(84px + var(--sab));margin-top:18px;z-index:5}
+.client-cta .btn{width:100%;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.split-detail{min-width:0}
+@media (min-width:1000px){
+  .split{display:grid;grid-template-columns:minmax(320px,380px) minmax(0,1fr);gap:32px;align-items:start}
+  .split>.client-list{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;padding-right:4px}
+  .split-detail .hdr{margin-top:8px}
+}
+.hdr .btn.hdr-btn{width:auto;flex:none;padding-left:18px;padding-right:18px}

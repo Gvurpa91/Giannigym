@@ -889,9 +889,11 @@ const routes = {
     const clients = db.users.filter(u => u.trainerId === me.id).map(u => {
       const S = readState(u.id) || {};
       const workouts = S.workouts || [];
+      const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
       return {
         id: u.id, name: u.name, created: u.created || null, paused: !!u.clientPaused, disabled: !!u.disabled,
-        workouts: workouts.length, lastWorkout: workouts.length ? workouts[workouts.length - 1].d : null
+        workouts: workouts.length, lastWorkout: workouts.length ? workouts[workouts.length - 1].d : null,
+        last30: workouts.filter(w => w.d >= since).length, hasPlan: !!readPtPlan(u.id)?.bundle
       };
     });
     const invites = db.invites.filter(i => i.trainerId === me.id && !i.usedBy).map(i => ({ code: i.code, created: i.created }));

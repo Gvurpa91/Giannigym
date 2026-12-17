@@ -58,6 +58,9 @@ test('a trainer sees only its own clients, and only workout counts', async () =>
   assert.equal(r.body.clients[0].workouts, 2);
   assert.equal(r.body.clients[0].lastWorkout, '2026-12-08');
   assert.equal(r.body.clients[0].bodyweight, undefined);
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  assert.equal(r.body.clients[0].last30, ['2026-12-01', '2026-12-08'].filter(d => d >= since).length);
+  assert.equal(r.body.clients[0].hasPlan, false);
   assert.equal(r.body.cap, 2);
   assert.equal(r.body.active, 1);
   assert.equal((await call('solo', 'GET', '/api/trainer')).status, 403);
@@ -217,6 +220,7 @@ test('a trainer assigns routines to its own client only, and the client fetches 
   const view = await call('pt', 'GET', '/api/trainer/client/plan?id=c1');
   assert.deepEqual(view.body.routineIds, ['rA', 'rB']);
   assert.equal(view.body.hasWeek, true);
+  assert.equal((await call('pt', 'GET', '/api/trainer')).body.clients[0].hasPlan, true);
   const me = await call('c1', 'GET', '/api/me/plan');
   assert.equal(me.body.client, true);
   assert.equal(me.body.plan.version, 1);

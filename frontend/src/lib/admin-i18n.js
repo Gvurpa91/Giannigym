@@ -29,6 +29,12 @@ export const ADMIN_STRINGS = {
   'admin': { it: 'admin', de: 'Admin', fr: 'admin', es: 'admin' },
 
   // ---- dashboard ----
+  'All': { it: 'Tutti', de: 'Alle', fr: 'Tous', es: 'Todos' },
+  'Expiring soon': { it: 'In scadenza', de: 'Läuft bald ab', fr: 'Expire bientôt', es: 'Caducan pronto' },
+  'Search by name': { it: 'Cerca per nome', de: 'Nach Namen suchen', fr: 'Rechercher par nom', es: 'Buscar por nombre' },
+  'Filter': { it: 'Filtro', de: 'Filter', fr: 'Filtre', es: 'Filtro' },
+  'No account matches.': { it: 'Nessun account corrisponde.', de: 'Kein Konto passt.', fr: 'Aucun compte ne correspond.', es: 'Ninguna cuenta coincide.' },
+  'Pick an account from the list.': { it: 'Scegli un account dalla lista.', de: 'Wähle ein Konto aus der Liste.', fr: 'Choisissez un compte dans la liste.', es: 'Elige una cuenta de la lista.' },
   '{0} users · {1} active this week': { it: '{0} utenti · {1} attivi questa settimana', de: '{0} Nutzer · {1} diese Woche aktiv', fr: '{0} utilisateurs · {1} actifs cette semaine', es: '{0} usuarios · {1} activos esta semana' },
   'Users': { it: 'Utenti', de: 'Nutzer', fr: 'Utilisateurs', es: 'Usuarios' },
   'Training now': { it: 'Si allenano ora', de: 'Trainieren gerade', fr: "En séance", es: 'Entrenando ahora' },
