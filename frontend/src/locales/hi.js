@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: अवधि और गति',
   '{0}: hold time': '{0}: होल्ड समय',
   '{0}: load step': '{0}: वज़न वृद्धि',
+  '{0}: alternatives': '{0}: विकल्प',
   '{0}: progression': '{0}: प्रोग्रेशन',
   '{0}: rep-range floor': '{0}: रेप-रेंज की न्यूनतम सीमा',
   '{0}: reps': '{0}: रेप्स',
@@ -1136,4 +1137,13 @@ export default {
   '{0} rest': '{0} आराम',
   'exercise': 'व्यायाम',
   'set': 'सेट',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'योजना का यह हिस्सा आपके ट्रेनर ने दिया है — Coach इसे नहीं बदल सकता। अपने ट्रेनर से पूछें।',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: सेट के बीच आराम',
+  'Make “{0}” a bonus routine': '“{0}” को बोनस रूटीन बनाएं',
+  'Put “{0}” back in the rotation': '“{0}” को फिर से रोटेशन में डालें',
+  'Change your training days': 'ट्रेनिंग के दिन बदलें',
+  'Default': 'डिफ़ॉल्ट',
+  'Waiting its turn: another request is running.': 'कतार में: एक और अनुरोध चल रहा है।',
 }

@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}：时长与配速',
   '{0}: hold time': '{0}：保持时间',
   '{0}: load step': '{0}：加重幅度',
+  '{0}: alternatives': '{0}：替代动作',
   '{0}: progression': '{0}：进阶方式',
   '{0}: rep-range floor': '{0}：次数区间下限',
   '{0}: reps': '{0}：次数',
@@ -1136,4 +1137,13 @@ export default {
   '{0} rest': '休息 {0}',
   'exercise': '个动作',
   'set': '组',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': '这部分计划由你的教练指定，Coach 无法修改。请咨询你的教练。',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}：组间休息',
+  'Make “{0}” a bonus routine': '将“{0}”设为额外训练',
+  'Put “{0}” back in the rotation': '把“{0}”放回轮换',
+  'Change your training days': '更改训练日',
+  'Default': '默认',
+  'Waiting its turn: another request is running.': '排队中：另一个请求正在进行。',
 }

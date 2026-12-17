@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: длительность и темп',
   '{0}: hold time': '{0}: время удержания',
   '{0}: load step': '{0}: шаг веса',
+  '{0}: alternatives': '{0}: альтернативы',
   '{0}: progression': '{0}: прогрессия',
   '{0}: rep-range floor': '{0}: нижняя граница диапазона повторений',
   '{0}: reps': '{0}: повторения',
@@ -1136,4 +1137,13 @@ export default {
   '{0} rest': 'отдых {0}',
   'exercise': 'упражнение',
   'set': 'подход',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Эту часть плана назначил твой тренер — Coach не может её изменить. Спроси тренера.',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: отдых между подходами',
+  'Make “{0}” a bonus routine': 'Сделать «{0}» бонусной тренировкой',
+  'Put “{0}” back in the rotation': 'Вернуть «{0}» в ротацию',
+  'Change your training days': 'Изменить дни тренировок',
+  'Default': 'По умолчанию',
+  'Waiting its turn: another request is running.': 'В очереди: выполняется другой запрос.',
 }

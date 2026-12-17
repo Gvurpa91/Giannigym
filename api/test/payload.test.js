@@ -116,3 +116,48 @@ test('declined changes are carried forward so the Coach does not nag', () => {
   assert.equal(p.previouslyDeclined.length, 1);
   assert.equal(p.previouslyDeclined[0].type, 'sets');
 });
+
+test('the plan sent to the model marks the personal trainer\'s routines as locked', () => {
+  const p = payload.cleanPlan({ routines: [{ id: 'r1', name: 'Mine', ex: [] }, { id: 'pt_x_1', name: 'From the trainer', pt: { by: 'x' }, ex: [] }], week: {} });
+  assert.equal(p.routines[0].locked, undefined);
+  assert.equal(p.routines[1].locked, true);
+});
+
+test('the model sees the slot\'s alternatives, the avoid list, mid-workout switches and Italian names', () => {
+  const S = sampleState();
+  S.lang = 'it';
+  S.routines[0].ex[0].alt = ['0289', S.routines[0].ex[0].id, '0289'];
+  const main = S.routines[0].ex[0].id;
+  S.coach.profile = { ...(S.coach.profile || {}), avoid: ['0025'], equipment: [] };
+  S.workouts.push({ d: daysAgo(0), entries: [{ id: '0289', opts: [main, '0289'], sets: [{ done: true, w: 20, r: 10 }] }] });
+  const p = payload.build(S, 'u1', { kind: 'review' });
+
+  const ex = p.plan.routines[0].ex[0];
+  assert.deepEqual(ex.alt.map(a => a.id), ['0289']);
+  assert.equal(ex.alt[0].name, 'Panca piana con manubri (dumbbell bench press)');
+  assert.deepEqual(p.coachProfile.avoid.map(a => a.id), ['0025']);
+  assert.ok(!p.library.some(e => e.id === '0025'), 'an avoided exercise is not offered');
+  assert.ok(p.library.some(e => e.it), 'Italian names travel under an Italian UI');
+  assert.ok(p.library.some(e => e.c === 1), 'common exercises are marked');
+  const last = p.window.workouts[p.window.workouts.length - 1].entries[0];
+  assert.equal(last.insteadOf, main);
+
+  S.lang = 'de';
+  const de = payload.build(S, 'u1', { kind: 'review' });
+  assert.ok(!de.library.some(e => e.it), 'no Italian names under another language');
+  assert.equal(de.plan.routines[0].ex[0].alt[0].name, 'dumbbell bench press');
+});
+
+test('the prompt lists the library one line per exercise, mainstream first, with no JSON copy of it', async () => {
+  const { buildPrompt } = await import('../coach/jobs.js');
+  const S = sampleState();
+  S.lang = 'it';
+  const p = payload.build(S, 'u1', { kind: 'create', intake: { goal: 'muscle', daysPerWeek: 3, equipment: ['barbell'] } });
+  const prompt = buildPrompt('create', p);
+  assert.match(prompt, /^0025\* \| barbell bench press \| pectorals \| barbell \| Panca piana con bilanciere$/m);
+  assert.ok(!prompt.includes('"library"'), 'the library is not repeated inside the JSON payload');
+  const chest = prompt.split('### chest\n')[1].split('\n\n')[0].split('\n');
+  const firstPlain = chest.findIndex(l => !/^\w+\*/.test(l));
+  assert.ok(firstPlain > 0 && chest.slice(firstPlain).every(l => !/^\w+\*/.test(l)), 'starred lines come first');
+  assert.ok(p.library.length > 0, 'the payload object keeps the array for validation');
+});

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import Icon from '../components/Icon.jsx'
-import { Button, Switch, TextField } from '../components/ui.jsx'
+import { Button, Segmented, Switch, TextField } from '../components/ui.jsx'
 import { ta, taNode, relTime as rel } from '../lib/admin-i18n.js'
 import { APP_NAME } from '../lib/brand.js'
 
@@ -113,6 +113,15 @@ export default function AdminCoach() {
           </div>
         </>}
       </>}
+
+      {/* who may use it */}
+      <h4 className="sec">{ta('Who can use it')}</h4>
+      <Segmented value={d.audience || 'admin'} onChange={v => patch({ audience: v })}
+        options={[{ value: 'admin', label: ta('Only me (admin)') }, { value: 'all', label: ta('Everyone') }]} />
+      <div className="dim small" style={{ margin: '6px 0 10px', lineHeight: 1.4 }}>
+        {ta((d.audience || 'admin') === 'admin'
+          ? 'Users, trainers and clients do not see the Coach anywhere in the app.'
+          : 'Every account can turn the Coach on for itself. Each request runs on your provider account.')}</div>
 
       {/* limits */}
       <h4 className="sec">{ta('Limits')}</h4>

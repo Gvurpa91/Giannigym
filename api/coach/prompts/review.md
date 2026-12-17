@@ -7,9 +7,12 @@ Read `window` (what they actually did), `aggregates` (stalls, adherence, coverag
 Change something when the data says so:
 
 - An exercise with `stalls ≥ 2`, or top sets consistently at RIR ≤ 0.5 / RPE ≥ 9.5 — the prescription is too ambitious, or the exercise has stopped fitting. Swap it, or cut a set.
-- Sessions consistently rescheduled off a weekday, or a planned day never trained — move it in `week` rather than letting the plan lie.
+- Sessions consistently rescheduled off a weekday, or a planned day never trained — in a rotation change its `plan-days`; with fixed days move it in `week`. Do not let the plan lie.
+- Rest that does not fit the work (heavy compounds with no `rest` set, or long rests on isolation work when sessions run over time) — a `rest` change.
 - Sessions running well over `coachProfile.sessionMin` — cut volume or superset.
 - A body part with no work in the window while others get plenty — add something, or rebalance.
+- A slot switched to an alternative (`insteadOf`) in most sessions — the planned machine is usually busy or missing. Swap the main for the alternative they actually do, or fix its `alternatives`.
+- A slot with no `alt` that depends on a specific machine and was skipped or cut short — give it `alternatives`.
 - Body weight moving against their goal for several weeks — that is a **note**, not a plan change. Say it plainly and leave the plan alone.
 
 **Change nothing when nothing warrants it.** A plan that is working and a lifter who is progressing need no interference, and inventing a change to look useful is the fastest way to lose their trust. In that case answer:
@@ -25,7 +28,7 @@ Prefer few, high-conviction changes over many small ones. Never propose more tha
 ```
 {
   "coach_contract": 1,
-  "summary": "<2-4 sentences: what you saw and what you are proposing>",
+  "summary": "<2-3 sentences: what you saw and what you are proposing>",
   "evidence": { "from": "<first date read>", "to": "<last date read>", "sessions": <count> },
   "changes": [
     {
@@ -34,7 +37,7 @@ Prefer few, high-conviction changes over many small ones. Never propose more tha
       "target": { "routineId": "<id>", "exId": "<id>", "weekday": 0 },
       "before": <current value>,
       "after": <proposed value>,
-      "why": "<1-3 sentences naming the evidence: the stall count, the effort trend, the missed days>"
+      "why": "<one sentence naming the evidence: the stall count, the effort trend, the missed days>"
     }
   ],
   "notes": ["<advice with no plan change attached>"]
@@ -61,6 +64,12 @@ Prefer few, high-conviction changes over many small ones. Never propose more tha
 | `add-routine` | — | `{ name, emoji?, prog?, ex: [...] }` |
 | `remove-routine` | `routineId` | `null` |
 | `rename-routine` | `routineId` | new name |
-| `week` | `weekday` | routine id, `"rest"`, or `null` |
+| `week` | `weekday` | routine id, `"rest"`, or `null` — **fixed-days plans only** |
+| `plan-days` | — | the rotation's training weekdays, e.g. `[1, 3, 5]` — **rotation plans only** |
+| `rest` | `routineId`, `exId` | seconds 15–600, or `null` for the app's default |
+| `bonus` | `routineId` | `true` (take it out of the turn: optional extra session) or `false` (back in the turn) |
+| `alternatives` | `routineId`, `exId` | array of 0–3 library ids: the slot's **complete** new list of alternatives |
+
+`add-exercise` and the exercises of `add-routine` may also carry `alt` (up to 3 library ids) and `rest`. A routine you add joins the active plan, at the end of its rotation. A `swap-exercise` keeps the slot's alternatives; if you swap the main for one of them, the old main takes its place in the list.
 
 `weight` may only appear on an exercise you are **adding** or **swapping in** — never for something they already train. Fill `before` with the current value so the app can show a real before/after.

@@ -41,6 +41,9 @@ const DEFAULTS = {
   model: null,
   auth: null,                                    // { type:'cli-token'|'oauth'|'apikey', data:<encrypted> }
   caps: { perProfileDaily: 10, instanceDaily: 0 },   // 0 = unlimited
+  // Who may use it: 'admin' (only the instance's admins) or 'all' (every signed-in account).
+  // Only the admin by default: every job runs on the owner's provider account.
+  audience: 'admin',
   log: []
 };
 const LOG_MAX = 100;
@@ -158,9 +161,14 @@ export function isConnected() {
   if (cfg.provider === 'claude' && cfg.auth?.type !== 'cli-token') return false;
   return !!(cfg.auth && decrypt(cfg.auth.data));
 }
-/** What /api/config tells every client. Absent ⇒ no Coach UI exists anywhere (FR-55/56). */
-export function publicConfig() {
-  if (!isEnabled() || !isConnected()) return null;
+/** 'admin' or 'all' — anything else (an older config file) reads as admin-only. */
+export const audienceOf = cfg => ((cfg || load()).audience === 'all' ? 'all' : 'admin');
+/** May this account use the Coach at all? */
+export const allows = isAdminUser => audienceOf() === 'all' || !!isAdminUser;
+
+/** What /api/config tells a client. Absent ⇒ no Coach UI exists anywhere (FR-55/56). */
+export function publicConfig(isAdminUser = false) {
+  if (!isEnabled() || !isConnected() || !allows(isAdminUser)) return null;
   const cfg = load();
   return { enabled: true, provider: cfg.provider, providerLabel: providerMeta(cfg).label };
 }

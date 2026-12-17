@@ -700,6 +700,7 @@ export default {
   '{0}: duration & pace': '{0}: duración y ritmo',
   '{0}: hold time': '{0}: tiempo de sostén',
   '{0}: load step': '{0}: incremento de carga',
+  '{0}: alternatives': '{0}: alternativas',
   '{0}: progression': '{0}: progresión',
   '{0}: rep-range floor': '{0}: mínimo del rango de repeticiones',
   '{0}: reps': '{0}: repeticiones',
@@ -1136,4 +1137,13 @@ export default {
   '{0} rest': '{0} de descanso',
   'exercise': 'ejercicio',
   'set': 'serie',
+  // Coach: the personal trainer's routines are read-only
+  'Your trainer assigned this part of the plan — the Coach can’t change it. Ask your trainer instead.': 'Esta parte del plan la asignó tu entrenador: el Coach no puede cambiarla. Pregúntale a tu entrenador.',
+  // Coach: plans, rest, bonus
+  '{0}: rest between sets': '{0}: descanso entre series',
+  'Make “{0}” a bonus routine': 'Hacer «{0}» rutina extra',
+  'Put “{0}” back in the rotation': 'Devolver «{0}» a la rotación',
+  'Change your training days': 'Cambiar tus días de entrenamiento',
+  'Default': 'Predeterminado',
+  'Waiting its turn: another request is running.': 'En cola: hay otra petición en curso.',
 }
