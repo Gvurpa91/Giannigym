@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Trainer: a client's program editor, drafts and templates (phase 2)
+- "Change routines" on a client now opens an editor of that client's whole program
+  (`views/ClientEditor.jsx`, `/trainer/:id/edit`): rotation or fixed days, training days, routines
+  in order, bonus routines, and each exercise with sets, load, rest and alternatives. The
+  trainer's own plan is not touched. On a computer the program sits on the left and the routine
+  on the right; on a phone they stack, with "Send" at the bottom.
+- Drafts: every change is saved on the server a moment later (`ptdraft-<client>.json`,
+  `GET/PUT /api/trainer/client/draft`, `POST …/draft/clear`), so it is there on any device. Only
+  "Send to {name}" reaches the client, and clears the draft. The editor shows how many changes
+  are not sent, marks new and edited routines and exercises, and can discard them.
+- Templates: "Save as template" and "Start from a template" (the trainer's templates, its own
+  plans, the ready-made programs). Up to 30 per trainer (`pttemplates-<trainer>.json`,
+  `GET/PUT /api/trainer/templates`, `POST …/templates/delete`).
+- A trainer's bundle can now be a rotation (`plan: { mode: 'rotation', days }`) and mark bonus
+  routines; bundles without `plan` keep meaning fixed days. On the client a rotation becomes a
+  plan of its own ("From {trainer}"), active when it first arrives; only the trainer changes its
+  routines and days, the client can switch back to its own plan. The Coach leaves it alone, and
+  undoing Coach changes keeps it as it is. Leaving the trainer keeps it as the client's own.
+- Removed: the old sheet that copied routines from the trainer's own plan (the editor's "Start
+  from a template → Your own plans" does that now).
+
 ### Trainer and admin panels: computer and phone layout (phase 1)
 - On a computer (≥1000px) the bottom pill becomes a side menu: Today, Workouts, Progress, Clients
   (trainers), Admin (administrator) and Settings. Phones keep the pill; a trainer gets a fourth

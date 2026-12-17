@@ -94,12 +94,24 @@ function writePtPlan(uid, by, bundle) {
   atomicWrite(ptPlanFile(uid), JSON.stringify(doc));
   return doc;
 }
-// Leaving a trainer ends its plan; the client's app keeps the routines as its own.
-function dropPtPlan(uid) { try { fs.unlinkSync(ptPlanFile(uid)); } catch {} }
+// Leaving a trainer ends its plan (and the trainer's unsent draft for it); the client's app
+// keeps the routines as its own.
+function dropPtPlan(uid) { for (const f of [ptPlanFile(uid), ptDraftFile(uid)]) { try { fs.unlinkSync(f); } catch {} } }
+// A trainer's work in progress on one client's routines: { trainerId, bundle, updatedAt }. Only
+// "Send" (PUT /api/trainer/client/plan) reaches the client, and clears it.
+const ptDraftFile = uid => path.join(DATA, 'ptdraft-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+function readPtDraft(uid, trainerId) {
+  try { const d = JSON.parse(fs.readFileSync(ptDraftFile(uid), 'utf8')); return d && d.trainerId === trainerId ? d : null; } catch { return null; }
+}
+// A trainer's templates: programs it reuses from client to client.
+const TEMPLATE_MAX = 30;
+const ptTemplatesFile = uid => path.join(DATA, 'pttemplates-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+function readTemplates(uid) { try { const t = JSON.parse(fs.readFileSync(ptTemplatesFile(uid), 'utf8')); return Array.isArray(t) ? t : []; } catch { return []; } }
 const ptPlanSummary = doc => doc && doc.bundle ? {
   version: doc.version, updatedAt: doc.updatedAt,
   routines: doc.bundle.routines.map(r => ({ id: r.id, name: r.name, count: r.ex.length })),
-  days: Object.keys(doc.bundle.week || {}).length
+  mode: doc.bundle.plan && doc.bundle.plan.mode === 'rotation' ? 'rotation' : 'fixed',
+  days: doc.bundle.plan && doc.bundle.plan.mode === 'rotation' ? (doc.bundle.plan.days || []).length : Object.keys(doc.bundle.week || {}).length
 } : null;
 
 function readState(uid) {
@@ -354,7 +366,7 @@ async function verifyNewPasskey(c, body, userId) {
 // records that stay (credit ledger, spent invite codes) and why.
 function deleteAccount(u) {
   purgeAccount(db, u.id);
-  for (const f of [stateFile(u.id), ptPlanFile(u.id)]) { try { fs.unlinkSync(f); } catch {} }
+  for (const f of [stateFile(u.id), ptPlanFile(u.id), ptDraftFile(u.id), ptTemplatesFile(u.id)]) { try { fs.unlinkSync(f); } catch {} }
   coachJobs.clearUser(u.id);
   presence.delete(u.id);
   cancelRestTimer(u.id);
@@ -958,6 +970,7 @@ const routes = {
     const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
     if (!c) return json(res, 404, { error: 'no such client' });
     const doc = writePtPlan(c.id, me.id, validatePlanBundle(body.bundle));
+    try { fs.unlinkSync(ptDraftFile(c.id)); } catch {}
     notifyClientPlan(c, me, true);
     json(res, 200, { plan: ptPlanSummary(doc) });
   },
@@ -969,6 +982,74 @@ const routes = {
     if (!c) return json(res, 404, { error: 'no such client' });
     if (readPtPlan(c.id)?.bundle) { writePtPlan(c.id, me.id, null); notifyClientPlan(c, me, false); }
     json(res, 200, { plan: null });
+  },
+
+  // The editor of one client's routines: the trainer's draft, if any, and what was last sent.
+  'GET /api/trainer/client/draft': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const id = new URL(req.url, 'http://x').searchParams.get('id');
+    const c = db.users.find(u => u.id === id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    const d = readPtDraft(c.id, me.id);
+    const sent = readPtPlan(c.id);
+    json(res, 200, {
+      draft: d ? { updatedAt: d.updatedAt, bundle: d.bundle } : null,
+      sent: sent && sent.bundle ? { version: sent.version, updatedAt: sent.updatedAt, bundle: sent.bundle } : null
+    });
+  },
+
+  'PUT /api/trainer/client/draft': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const body = await readBody(req);
+    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    const doc = { trainerId: me.id, updatedAt: new Date().toISOString(), bundle: validatePlanBundle(body.bundle, { draft: true }) };
+    atomicWrite(ptDraftFile(c.id), JSON.stringify(doc));
+    json(res, 200, { draft: { updatedAt: doc.updatedAt } });
+  },
+
+  'POST /api/trainer/client/draft/clear': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const body = await readBody(req);
+    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    if (readPtDraft(c.id, me.id)) { try { fs.unlinkSync(ptDraftFile(c.id)); } catch {} }
+    json(res, 200, { draft: null });
+  },
+
+  'GET /api/trainer/templates': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    json(res, 200, { templates: readTemplates(me.id) });
+  },
+
+  // Save a template: a new one, or (with the id of one) replace it.
+  'PUT /api/trainer/templates': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const body = await readBody(req);
+    const name = String(body.name || '').trim().slice(0, 80);
+    if (!name) return json(res, 400, { error: 'a template needs a name' });
+    const bundle = validatePlanBundle(body.bundle);
+    const list = readTemplates(me.id);
+    const now = new Date().toISOString();
+    let tpl = typeof body.id === 'string' ? list.find(x => x.id === body.id) : null;
+    if (tpl) Object.assign(tpl, { name, bundle: { ...bundle, name }, updatedAt: now });
+    else {
+      if (list.length >= TEMPLATE_MAX) return json(res, 409, { error: 'at most ' + TEMPLATE_MAX + ' templates — delete one first', code: 'too_many_templates' });
+      tpl = { id: crypto.randomBytes(6).toString('hex'), name, updatedAt: now, bundle: { ...bundle, name } };
+      list.push(tpl);
+    }
+    atomicWrite(ptTemplatesFile(me.id), JSON.stringify(list));
+    json(res, 200, { template: tpl });
+  },
+
+  'POST /api/trainer/templates/delete': async (req, res) => {
+    const me = requireTrainer(req, res); if (!me) return;
+    const body = await readBody(req);
+    const list = readTemplates(me.id);
+    const next = list.filter(x => x.id !== body.id);
+    if (next.length === list.length) return json(res, 404, { error: 'no such template' });
+    atomicWrite(ptTemplatesFile(me.id), JSON.stringify(next));
+    json(res, 200, { ok: true });
   },
 
   // The signed-in client's routines from its trainer: the full bundle, for the app to merge.

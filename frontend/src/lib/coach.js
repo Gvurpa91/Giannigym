@@ -121,6 +121,8 @@ const findEx = (routine, id) => (routine?.ex || []).find(e => e.id === id) || nu
 export function touchesTrainer(S, c) {
   const r = c?.target?.routineId ? findRoutine(S, c.target.routineId) : null
   if (fromTrainer(r)) return true
+  // The trainer's rotating plan: its days and its routines are the trainer's too.
+  if ((c?.type === 'plan-days' || c?.type === 'add-routine') && activePlanOf(S)?.pt) return true
   if (c?.type === 'week') {
     if (fromTrainer(findRoutine(S, S.week?.[c.target?.weekday]))) return true
     if (c.after && fromTrainer(findRoutine(S, c.after))) return true
@@ -231,7 +233,13 @@ export function revertLast(s) {
   Object.keys(week).forEach(d => { if (isPt(week[d])) delete week[d] })
   Object.keys(s.week || {}).forEach(d => { if (ptIds.has(s.week[d])) week[d] = s.week[d] })
   s.week = week
-  if (Array.isArray(snap.plans)) { s.plans = clone(snap.plans); s.activePlan = snap.activePlan ?? null }
+  if (Array.isArray(snap.plans)) {
+    // Same for the trainer's rotating plan: as it is now, or gone if the trainer removed it.
+    const ptPlanNow = (s.plans || []).find(p => p && p.pt)
+    s.plans = [...clone(snap.plans).filter(p => !p.pt), ...(ptPlanNow ? [clone(ptPlanNow)] : [])]
+    s.activePlan = snap.activePlan ?? null
+    if (s.activePlan && !s.plans.some(p => p.id === s.activePlan)) s.activePlan = s.plans[0]?.id ?? null
+  }
   appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, summary: t('Reverted the last Coach changes.') })
   return true
 }

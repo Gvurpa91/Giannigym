@@ -26,3 +26,23 @@ test('refuses empty, malformed or oversized plans', () => {
   const big = { id: 'a', ex: Array.from({ length: 50 }, () => ({ id: 'x', note: 'y'.repeat(5000) })) };
   assert.throws(() => validatePlanBundle({ routines: [big] }), /too large/);
 });
+
+test('a rotation plan keeps its days and bonus routines, and drops fixed weekdays', () => {
+  const b = validatePlanBundle({ routines: [r('a'), r('b'), { ...r('x'), bonus: true }], plan: { mode: 'rotation', days: [5, 1, 1, 3] }, week: { 1: 'a' } });
+  assert.deepEqual(b.plan, { mode: 'rotation', days: [1, 3, 5] });
+  assert.deepEqual(b.week, {});
+  assert.equal(b.routines[2].bonus, true);
+  assert.equal(b.routines[0].bonus, undefined);
+  assert.deepEqual(validatePlanBundle({ routines: [r('a')], plan: { mode: 'fixed', days: [1] }, week: { 1: 'a' } }).plan, { mode: 'fixed' });
+});
+
+test('a plan to send must be finished; a draft may not be', () => {
+  assert.throws(() => validatePlanBundle({ routines: [r('a')], plan: { mode: 'rotation', days: [] } }), /days/);
+  assert.throws(() => validatePlanBundle({ routines: [{ ...r('a'), bonus: true }] }), /not be a bonus/);
+  assert.throws(() => validatePlanBundle({ routines: [r('a'), { ...r('x'), bonus: true }], week: { 1: 'x' } }), /bonus routine has no weekday/);
+  assert.throws(() => validatePlanBundle({ routines: [r('a')], plan: { mode: 'weekly' } }), /rotation or fixed/);
+  assert.throws(() => validatePlanBundle({ routines: [r('a')], plan: { mode: 'rotation', days: [7] } }), /0 to 6/);
+  const d = validatePlanBundle({ routines: [], plan: { mode: 'rotation' } }, { draft: true });
+  assert.deepEqual(d.plan, { mode: 'rotation', days: [] });
+  assert.equal(validatePlanBundle({ routines: [{ ...r('x'), bonus: true }] }, { draft: true }).routines.length, 1);
+});

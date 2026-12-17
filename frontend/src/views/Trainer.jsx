@@ -9,7 +9,6 @@ import { progressSummary, recentWorkouts } from '../lib/client-progress.js'
 import { filterClients, clientCounts, CLIENT_FILTER_KEYS } from '../lib/panel-filters.js'
 import { useWide } from '../lib/useWide.js'
 import { ClientProgressBody } from './ClientProgress.jsx'
-import { buildAssignBundle, fromTrainer } from '../lib/trainer-plan.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Switch, Segmented, SearchField } from '../components/ui.jsx'
@@ -53,44 +52,6 @@ export function toastPlanSync(r, toast) {
   if (r.what === 'removed') toast(t('Your trainer removed the routines they had assigned you.'))
 }
 
-/** Pick which of the trainer's own routines a client gets, and whether with their days. */
-function AssignSheet({ client, current, close, onDone }) {
-  const S = useStore(s => s.S)
-  const toast = useUI(s => s.toast)
-  const own = (S.routines || []).filter(r => !fromTrainer(r))
-  const [pick, setPick] = useState(() => new Set(current.routineIds.length ? current.routineIds.filter(id => own.some(r => r.id === id)) : []))
-  const [week, setWeek] = useState(current.routineIds.length ? current.hasWeek : true)
-  const [busy, setBusy] = useState(false)
-  const toggle = id => setPick(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const send = async () => {
-    setBusy(true)
-    try {
-      await api('/api/trainer/client/plan', { method: 'PUT', body: JSON.stringify({ id: client.id, bundle: buildAssignBundle(S, [...pick], { week }) }) })
-      toast(t('Routines sent to {0}', client.name)); close(); onDone()
-    } catch (e) { toast(e.message); setBusy(false) }
-  }
-  const dayCount = own.filter(r => pick.has(r.id)).reduce((n, r) => n + Object.values(S.week || {}).filter(id => id === r.id).length, 0)
-  return <>
-    <h3>{t('Routines for {0}', client.name)}</h3>
-    <div className="small muted" style={{ lineHeight: 1.5, marginBottom: 12 }}>
-      {t('Pick routines from your own plan. {0} gets a copy; when you change a routine, send it again to update theirs.', client.name)}
-    </div>
-    {own.length ? <div className="list" style={{ gap: 0, marginBottom: 12 }}>
-      {own.map(r => <label key={r.id} className="row between" style={{ padding: '10px 2px', borderBottom: '1px solid var(--sep)', cursor: 'pointer' }}>
-        <span><span style={{ fontWeight: 600 }}>{r.name}</span>
-          <span className="small dim" style={{ display: 'block' }}>{t(r.ex.length === 1 ? '{0} exercise' : '{0} exercises', r.ex.length)}</span></span>
-        <input type="checkbox" checked={pick.has(r.id)} onChange={() => toggle(r.id)} style={{ width: 22, height: 22 }} />
-      </label>)}
-    </div> : <div className="empty small">{t('You have no routines yet. Build them in Workouts first, then assign them here.')}</div>}
-    {own.length > 0 && <div className="row between" style={{ marginBottom: 14 }}>
-      <span className="small">{t('Include the week days')}{dayCount ? ' (' + dayCount + ')' : ''}</span>
-      <Switch label={t('Include the week days')} checked={week} onChange={setWeek} />
-    </div>}
-    <Button variant="primary" icon="upload" disabled={busy || !pick.size} onClick={send}>{t('Send routines')}</Button>
-    <div style={{ height: 8 }} />
-  </>
-}
-
 const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase()
 
 function Avatar({ name, size = 40 }) {
@@ -132,7 +93,8 @@ function ClientPage({ client, wide, onChanged }) {
     api('/api/trainer/client/progress?id=' + encodeURIComponent(id)).then(setP).catch(e => toast(e.message))
   }, [id])
 
-  const assign = () => plan && openSheet(c2 => <AssignSheet client={client} current={plan} close={c2} onDone={() => { loadPlan(); onChanged() }} />)
+  // The program is built in the editor (views/ClientEditor.jsx): routines, days, rotation, drafts.
+  const assign = () => nav('/trainer/' + id + '/edit')
   const clear = () => confirmSheet({
     title: t('Remove the routines from {0}?', client.name),
     message: t('They disappear from {0}’s plan. Workouts already logged stay.', client.name),
@@ -153,7 +115,7 @@ function ClientPage({ client, wide, onChanged }) {
         <span style={{ fontWeight: 600 }}>{i + 1} · {r.name}</span>
         <span className="small dim">{t(r.count === 1 ? '{0} exercise' : '{0} exercises', r.count)}</span>
       </div>)}
-      <div className="small dim" style={{ padding: '9px 0' }}>{t('Sent on {0}', fmtDateY(assigned.updatedAt))}{assigned.days ? ' · ' + t(assigned.days === 1 ? '{0} day a week' : '{0} days a week', assigned.days) : ''}</div>
+      <div className="small dim" style={{ padding: '9px 0' }}>{t('Sent on {0}', fmtDateY(assigned.updatedAt))}{assigned.mode === 'rotation' ? ' · ' + t('Rotation') : ''}{assigned.days ? ' · ' + t(assigned.days === 1 ? '{0} day a week' : '{0} days a week', assigned.days) : ''}</div>
     </div>
     : <div className="card"><div className="small muted">{t('No routines assigned yet.')}</div></div>
 
@@ -204,7 +166,7 @@ function ClientPage({ client, wide, onChanged }) {
     {sec === 'routines' && <>
       {routinesCard}
       <div className="small muted" style={{ lineHeight: 1.5, margin: '12px 2px' }}>
-        {t('Pick routines from your own plan. {0} gets a copy; when you change a routine, send it again to update theirs.', client.name)}
+        {t('Build {0}’s program in the editor: it stays a draft until you send it.', client.name)}
       </div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <Button variant="primary" icon="list" disabled={!plan} onClick={assign}>{assigned ? t('Change routines') : t('Assign routines')}</Button>
