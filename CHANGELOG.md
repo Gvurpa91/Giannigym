@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Trainer and admin panels: computer and phone layout (phase 1)
+- On a computer (≥1000px) the bottom pill becomes a side menu: Today, Workouts, Progress, Clients
+  (trainers), Admin (administrator) and Settings. Phones keep the pill; a trainer gets a fourth
+  tab, Clients.
+- Clients: search by name and filters (All, To follow up, Active, Paused). A client is "to follow
+  up" with no routines from the trainer or no workout for 7 days (`lib/panel-filters.js`).
+  `GET /api/trainer` now also says whether a client has routines and how many workouts it did in
+  the last 30 days.
+- A client opens as a page with four sections (Overview, Routines, Progress, Manage) instead of a
+  bottom sheet; on a computer it sits next to the list. The old progress screen is now the
+  Progress section.
+- Admin: search and filters (users, trainers, clients, expiring within 14 days, expired,
+  disabled); on a computer the account opens next to the list.
+
 ### Coach: plans, rotation, bonus routines and rest
 
 - A plan the Coach creates becomes a plan of its own (Workouts → Programs): a rotation by default

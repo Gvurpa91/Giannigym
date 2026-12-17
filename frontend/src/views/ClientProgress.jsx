@@ -1,13 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useMemo, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { api } from '../lib/api.js'
 import { fmtDate, fmtDateY, fmtNum } from '../lib/format.js'
 import { fmtSec } from '../lib/history.js'
 import { exOr } from '../lib/exercises.js'
 import { SITES, SITE_LABEL, latest } from '../lib/measures.js'
-import { progressSummary, topExercises, recentWorkouts, bodyweightPoints } from '../lib/client-progress.js'
+import { topExercises, recentWorkouts, bodyweightPoints } from '../lib/client-progress.js'
 import Icon from '../components/Icon.jsx'
 import LineChart from '../components/LineChart.jsx'
 import LocalName from '../components/LocalName.jsx'
@@ -23,30 +20,12 @@ const setText = s => s.min != null ? `${s.min} min` + (s.speed ? ` @ ${fmtNum(s.
   : s.sec != null ? fmtSec(s.sec) + (s.w > 0 ? ` · ${fmtNum(s.w)}` : '')
     : `${fmtNum(s.w || 0)}×${s.r || 0}`
 
-function Stat({ v, label }) {
-  return <div style={{ flex: 1, minWidth: 0 }}>
-    <div className="stat-v">{v}</div>
-    <div className="small dim">{label}</div>
-  </div>
-}
-
-export default function ClientProgress() {
-  const { id } = useParams()
-  const nav = useNavigate()
-  const toast = useUI(s => s.toast)
-  const [P, setP] = useState(null)
-  const [name, setName] = useState('')
+/** The Progress section of a client's page in the trainer panel (Trainer.jsx loads the data). */
+export function ClientProgressBody({ P, name }) {
   const [pick, setPick] = useState(null)
   const [open, setOpen] = useState(null)
-
-  useEffect(() => {
-    api('/api/trainer/client/progress?id=' + encodeURIComponent(id)).then(setP).catch(e => { toast(e.message); nav('/trainer') })
-    api('/api/trainer').then(d => setName(d.clients.find(c => c.id === id)?.name || '')).catch(() => {})
-  }, [id])
-
   const names = useMemo(() => Object.fromEntries((P?.customEx || []).map(x => [x.id, x.name])), [P])
   const exName = exId => names[exId] || exOr(exId).n
-  const sum = P && progressSummary(P)
   const top = useMemo(() => (P ? topExercises(P) : []), [P])
   const recent = useMemo(() => (P ? recentWorkouts(P) : []), [P])
   const sel = top.find(x => x.id === pick) || top[0]
@@ -55,22 +34,8 @@ export default function ClientProgress() {
   const meas = P?.body ? latest(P.body, unit) : {}
   const sites = SITES.filter(k => meas[k] != null)
 
-  return <div className="narrow">
-    <div className="hdr back">
-      <button className="iconbtn" onClick={() => nav('/trainer')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div><h1>{name || '…'}</h1><div className="sub">{t('Progress')}</div></div>
-    </div>
-
+  return <div>
     {!P ? <div className="small dim">…</div> : !P.workouts.length ? <div className="card"><div className="empty">{t('{0} has not logged a workout yet.', name)}</div></div> : <>
-      <div className="card">
-        <div className="row" style={{ gap: 12, alignItems: 'flex-end' }}>
-          <Stat v={sum.last30} label={t('workouts in 30 days')} />
-          <Stat v={fmtNum(sum.perWeek)} label={t('a week, last 8 weeks')} />
-          <Stat v={sum.total} label={t('workouts in total')} />
-        </div>
-        <div className="small dim" style={{ marginTop: 10 }}>{t('last workout {0}', fmtDateY(sum.lastDate))}</div>
-      </div>
-
       {sel && <>
         <h4 className="sec">{t('Strength trend')}</h4>
         <div className="card">
@@ -130,6 +95,5 @@ export default function ClientProgress() {
           </div>}
         </div>}
     </>}
-    <div style={{ height: 24 }} />
   </div>
 }

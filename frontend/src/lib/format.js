@@ -20,6 +20,10 @@ export function fmtDate(iso, long) {
 export function fmtDateY(iso) {
   return new Date(iso.slice(0, 10) + 'T12:00:00').toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
+// Month and year, e.g. "marzo 2026": when an account was created.
+export function fmtMonthYear(iso) {
+  return new Date(String(iso).slice(0, 10) + 'T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
+}
 export function fmtDur(ms) {
   const m = Math.floor(ms / 60000)
   return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + ' min'

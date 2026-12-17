@@ -30,7 +30,6 @@ import ProgramBuilder from './views/ProgramBuilder.jsx'
 import Programs from './views/Programs.jsx'
 import AccessExpired from './views/AccessExpired.jsx'
 import Trainer, { toastPlanSync } from './views/Trainer.jsx'
-import ClientProgress from './views/ClientProgress.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -82,7 +81,7 @@ function Shell() {
     <>
       {/* keyed on the route: a view that throws is contained, and switching tabs
           re-mounts the boundary, so the tab bar is always a way out */}
-      <div id="app" className="vfade" key={loc.pathname}>
+      <div id="app" className={'vfade' + (/^\/(trainer|admin)(\/|$)/.test(loc.pathname) ? ' wide' : '')} key={loc.pathname}>
         <ErrorBoundary>
           {!authed ? <Login /> : locked ? <AccessExpired /> : (
             <Routes>
@@ -104,7 +103,7 @@ function Shell() {
               <Route path="/coach/intake" element={<CoachIntake />} />
               <Route path="/coach/proposal" element={<CoachProposal />} />
               <Route path="/trainer" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
-              <Route path="/trainer/:id" element={user?.role === 'trainer' ? <ClientProgress /> : <Navigate to="/home" replace />} />
+              <Route path="/trainer/:id" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
               <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>
