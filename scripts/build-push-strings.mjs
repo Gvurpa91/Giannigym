@@ -20,6 +20,8 @@ export const PUSH_KEYS = [
   'Rest over — next set!',
   'Workout day',
   '{0} is on the plan today — let’s go!',
+  'Missed workout',
+  '{0} was planned for {1}. Do it today?',
   'Test notification — this is what alerts look like.',
   'Your Coach has been reading',
   '1 suggestion after this week',

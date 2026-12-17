@@ -1116,4 +1116,15 @@ export default {
   // Recommended alternatives in the routine editor
   'Recommended': '추천',
   'They train the same muscles as {0}.': '{0}와(과) 같은 근육을 단련해요.',
+  // Programs / Routines menus, skipped session
+  'Plans': '플랜',
+  'Skipped. Next up: {0}.': '건너뜀. 다음: {0}.',
+  'Skipped.': '건너뜀.',
+  'You skipped {0} on {1}.': '{1}에 {0}을(를) 건너뛰었어요.',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': '여전히 다음 세션이에요. 오늘 하거나, 건너뛰고 다음으로 넘어가세요.',
+  'Want to make it up today? Otherwise your plan carries on as usual.': '오늘 보충할까요? 아니면 플랜은 평소대로 진행돼요.',
+  'Do {0} today': '오늘 {0} 하기',
+  'Skip it': '건너뛰기',
+  'Missed workout': '놓친 운동',
+  '{0} was planned for {1}. Do it today?': '{0}은(는) {1}에 예정되어 있었어요. 오늘 할까요?',
 }

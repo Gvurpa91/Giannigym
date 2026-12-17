@@ -1116,4 +1116,15 @@ export default {
   // Recommended alternatives in the routine editor
   'Recommended': 'सुझाए गए',
   'They train the same muscles as {0}.': 'ये {0} जैसी ही मांसपेशियों पर काम करते हैं।',
+  // Programs / Routines menus, skipped session
+  'Plans': 'प्लान',
+  'Skipped. Next up: {0}.': 'छोड़ दिया। अगला: {0}।',
+  'Skipped.': 'छोड़ दिया।',
+  'You skipped {0} on {1}.': 'आपने {1} को {0} छोड़ दिया।',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': 'यह अब भी आपका अगला सेशन है। आज करें, या छोड़कर अगले पर जाएँ।',
+  'Want to make it up today? Otherwise your plan carries on as usual.': 'क्या आज इसकी भरपाई करना चाहेंगे? नहीं तो आपका प्लान हमेशा की तरह चलता रहेगा।',
+  'Do {0} today': 'आज {0} करें',
+  'Skip it': 'छोड़ें',
+  'Missed workout': 'छूटा वर्कआउट',
+  '{0} was planned for {1}. Do it today?': '{0} {1} के लिए तय था। आज करेंगे?',
 }

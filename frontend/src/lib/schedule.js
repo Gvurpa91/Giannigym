@@ -8,7 +8,11 @@
 //      the personal trainer's routines, which always sit on their own days;
 //   3. the active plan in "rotation" mode: on its training days the routines take turns in
 //      order, carrying on from the last one actually done. A missed day does not skip a
-//      routine — it moves to the next session.
+//      routine — it moves to the next session, unless the person chose to skip it (plan.skips:
+//      [{ r: routine id, d: date }], counted as if that routine had been done on that date).
+//
+// missedSession() finds the last planned session that came and went without a workout, so Home
+// (and the morning reminder) can ask whether to do it today.
 
 const pad = n => String(n).padStart(2, '0')
 const wdOf = iso => new Date(iso + 'T12:00:00').getDay()
@@ -42,7 +46,8 @@ function isSlot(S, rot, iso) {
 
 function rotationPick(S, rot, iso, today) {
   const { seq } = rot
-  const done = (S.workouts || []).filter(w => w && w.d && seq.includes(w.routineId))
+  const skipped = (rot.plan.skips || []).filter(x => x && x.d && seq.includes(x.r)).map(x => ({ d: x.d, routineId: x.r }))
+  const done = [...(S.workouts || []).filter(w => w && w.d && seq.includes(w.routineId)), ...skipped]
   const doneOn = d => { let id = null; for (const w of done) if (w.d === d) id = w.routineId; return id }
   // The routine after the most recent one done strictly before `d` (the first, if none).
   const nextFrom = d => {
@@ -84,4 +89,28 @@ export function trainingWeekdays(S) {
   const rot = rotationOf(S)
   if (rot) rot.days.forEach(d => out.add(d))
   return [1, 2, 3, 4, 5, 6, 0].filter(d => out.has(d))
+}
+
+/**
+ * The most recent planned session in the last week that passed without any workout that day,
+ * after the last workout logged — { d, id } — or null. Nothing is asked once you trained today,
+ * for a date already answered (S.missAck: the latest date dealt with) or skipped in a rotation,
+ * or before the first workout ever (a new plan does not start with a reproach).
+ */
+export function missedSession(S, today) {
+  const trained = new Set((S.workouts || []).map(w => w && w.d).filter(Boolean))
+  if (trained.has(today)) return null
+  let last = ''
+  for (const d of trained) if (d < today && d > last) last = d
+  if (!last) return null
+  const rot = rotationOf(S)
+  const skipped = new Set(rot ? (rot.plan.skips || []).map(x => x && x.d) : [])
+  const ack = typeof S.missAck === 'string' ? S.missAck : ''
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(today, -i)
+    if (d <= last || d <= ack || skipped.has(d)) break
+    const id = routineIdOn(S, d, today)
+    if (id) return { d, id }
+  }
+  return null
 }

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Programs and routines menus, skipped sessions
+
+- Workouts has two menus: **Plans** (the active plan, its week and rotation, your other plans,
+  ready-made programs) and **Routines** (every routine, grouped by the plan it belongs to). The
+  last one picked is remembered while the tab stays open.
+- A planned session that passed without a workout now shows a card on Home: "You skipped Day B
+  on Wednesday". In a rotation it is still the next session — do it today, or skip it and the
+  turn moves on (`plan.skips`). On fixed days you can make it up today or carry on. It asks
+  once per date (`missAck`), only about the most recent one, never before your first workout.
+- The workout-day reminder asks about a skipped session the next day (even on a rest day).
+- Italian: a plan is now a "programma" and a routine a "scheda" throughout the app. Russian
+  "Routines" no longer reads as "Programs".
+
 ### Recommended alternatives in the routine editor
 
 - When you set up an exercise in a routine, the Alternatives section now lists recommended

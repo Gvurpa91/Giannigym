@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -7,14 +7,14 @@ import { DAYN, DAYS, uid, fmtDate, isoOf } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { dayAssignSheet, dayOverrideSheet, loadStarterPlan, planToolsSheet, workoutDetailSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import { Button, Segmented } from '../components/ui.jsx'
 import { DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { coachAvailable } from '../lib/coach.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import { estimateMinutes } from '../lib/program-builder.js'
 import { effectiveRoutineId, setsDone } from '../lib/history.js'
-import { activePlanOf, planName, planDays, routinesOf, looseRoutines, trainerRoutines, planForNewRoutine, createPlan, setActivePlan } from '../lib/plans.js'
+import { activePlanOf, planName, planDays, routinesOf, looseRoutines, trainerRoutines, planForNewRoutine, createPlan, setActivePlan, planById } from '../lib/plans.js'
 import { planSettingsSheet } from './PlanSettings.jsx'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0]   // Monday first
@@ -32,6 +32,10 @@ export default function Plan() {
   const syncTrainerPlan = useStore(s => s.syncTrainerPlan)
   const toast = useUI(s => s.toast)
   useEffect(() => { if (user?.access?.client) syncTrainerPlan().then(r => toastPlanSync(r, toast)) }, [])
+  // Two menus: Programs (what fills the week) and Routines (every session you have). The last
+  // one picked is remembered for this tab of the browser only.
+  const [tab, setTabState] = useState(() => { try { return sessionStorage.getItem('workouts-tab') || 'programs' } catch { return 'programs' } })
+  const setTab = v => { setTabState(v); try { sessionStorage.setItem('workouts-tab', v) } catch { /* private mode */ } }
 
   const addRoutine = () => {
     const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
@@ -94,6 +98,9 @@ export default function Plan() {
     </div>
 
     {S.routines.length || (S.plans || []).length ? <>
+      <Segmented className="ws-tabs" value={tab} onChange={setTab}
+        options={[{ value: 'programs', label: t('Plans') }, { value: 'routines', label: t('Routines') }]} />
+      {tab === 'routines' ? <RoutinesTab S={S} plan={plan} trainer={trainer} loose={loose} card={card} addRoutine={addRoutine} /> : <>
       <div className="pcard">
         <div className="pcard-h">
           <div className="pcard-m">
@@ -132,11 +139,6 @@ export default function Plan() {
         <div className="psess">{trainer.map(r => card(r, t('Trainer') + daysLabel(r)))}</div>
       </>}
 
-      {loose.length > 0 && <>
-        <h4 className="sec">{t('Other routines')}</h4>
-        <div className="psess">{loose.map(r => card(r, '•' + daysLabel(r)))}</div>
-      </>}
-
       <h4 className="sec">{t('Your plans')}</h4>
       <div className="list">
         {others.map(p => <div key={p.id} className="item" onClick={() => planSettingsSheet(p.id)}>
@@ -148,6 +150,7 @@ export default function Plan() {
         <div className="item" onClick={newPlan}><span className="lrow-i"><Icon name="plus" /></span><div className="grow"><div className="tt">{t('New empty plan')}</div></div></div>
         <div className="item" onClick={() => nav('/builder')}><span className="lrow-i"><Icon name="clipboard" /></span><div className="grow"><div className="tt">{t('Build my program')}</div></div></div>
       </div>
+      </>}
     </> : <div className="pcard">
       <div className="pcard-m">
         <span className="pcard-t">{t('No routines yet.')}</span>
@@ -163,11 +166,11 @@ export default function Plan() {
       <Button variant="tinted" onClick={addRoutine}>{t('Build my own plan')}</Button>
     </div>}
 
-    <button className="row-card" onClick={() => nav('/programs')}>
+    {tab !== 'routines' && <button className="row-card" onClick={() => nav('/programs')}>
       <span className="row-card-m"><span className="row-card-t">{t('Ready-made programs')}</span>
         <span className="row-card-s">{t('Weekly plans for strength, muscle, fat loss and more')}</span></span>
       <Icon name="chevronRight" className="chev" />
-    </button>
+    </button>}
 
     <button className="row-card" onClick={() => nav('/library')}>
       <span className="row-card-m"><span className="row-card-t">{t('Exercise library')}</span>
@@ -189,4 +192,24 @@ export default function Plan() {
       }) : <div className="muted small" style={{ padding: '4px 2px' }}>{t('No workouts yet.')}</div>}
     </section>
   </div>
+}
+
+// Every routine you have, grouped by the program it belongs to: the active one first, then your
+// other programs, your trainer's, and any that belong to none.
+function RoutinesTab({ S, plan, trainer, loose, card, addRoutine }) {
+  const groups = []
+  if (plan) groups.push({ key: plan.id, title: planName(plan), sub: t('Active plan'), list: routinesOf(S, plan.id) })
+  for (const p of S.plans || []) if (p !== plan) groups.push({ key: p.id, title: planName(p), list: routinesOf(S, p.id) })
+  if (trainer.length) groups.push({ key: 'pt', title: t('From {0}', trainer[0].pt?.by || t('your trainer')), list: trainer })
+  if (loose.length) groups.push({ key: 'loose', title: t('Other routines'), list: loose })
+  // Within a program, the same letters as its rotation (A, B…, ★ for bonus ones).
+  const label = (r, list) => r.bonus ? '★ ' + t('Bonus') : r.pt ? t('Trainer') : planById(S, r.plan) ? letter(list.filter(x => !x.bonus).indexOf(r)) : '•'
+  return <>
+    <button className="psess-c add" style={{ width: '100%', marginBottom: 6 }} onClick={addRoutine}><Icon name="plus" /><span className="psess-t">{t('New routine')}</span></button>
+    {groups.filter(g => g.list.length).map(g => <div key={g.key}>
+      <h4 className="sec">{g.title}{g.sub ? <span className="dim" style={{ fontWeight: 500 }}> · {g.sub}</span> : null}</h4>
+      <div className="psess">{g.list.map(r => card(r, label(r, g.list)))}</div>
+    </div>)}
+    <div style={{ height: 14 }} />
+  </>
 }

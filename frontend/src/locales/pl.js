@@ -1116,4 +1116,15 @@ export default {
   // Recommended alternatives in the routine editor
   'Recommended': 'Polecane',
   'They train the same muscles as {0}.': 'Angażują te same mięśnie co {0}.',
+  // Programs / Routines menus, skipped session
+  'Plans': 'Plany',
+  'Skipped. Next up: {0}.': 'Pominięto. Następny: {0}.',
+  'Skipped.': 'Pominięto.',
+  'You skipped {0} on {1}.': 'Pominięto {0} ({1}).',
+  'It is still your next session. Do it today, or skip it and move on to the next one.': 'To wciąż twoja następna sesja. Zrób ją dziś albo pomiń i przejdź do kolejnej.',
+  'Want to make it up today? Otherwise your plan carries on as usual.': 'Chcesz nadrobić dziś? W przeciwnym razie plan toczy się dalej jak zwykle.',
+  'Do {0} today': 'Zrób {0} dziś',
+  'Skip it': 'Pomiń',
+  'Missed workout': 'Pominięty trening',
+  '{0} was planned for {1}. Do it today?': '{0} był zaplanowany na {1}. Zrobisz dziś?',
 }

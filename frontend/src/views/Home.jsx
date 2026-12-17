@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { effectiveRoutine, effectiveRoutineId, streakWeeks, lastBW, setsDoneActive } from '../lib/history.js'
-import { trainingWeekdays } from '../lib/schedule.js'
-import { bonusRoutines } from '../lib/plans.js'
+import { trainingWeekdays, missedSession, rotationOf } from '../lib/schedule.js'
+import { bonusRoutines, answerMissed } from '../lib/plans.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekKey, DAYS } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { measureSheet, bwSheet, dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan } from '../sheets.jsx'
@@ -73,6 +73,43 @@ function BackupCard({ S }) {
     <div className="row" style={{ gap: 8, marginTop: 14 }}>
       <Button size="sm" variant="primary" icon="download" onClick={go}>{t('Export now')}</Button>
       <Button size="sm" onClick={later}>{t('Later')}</Button>
+    </div>
+  </div>
+}
+
+// A planned session that came and went without a workout: do it today, or let it go. In a
+// rotation the missed routine is already today's (the turn waits for it), so "skip" moves the
+// turn on; on fixed days today keeps its own session unless you pick the missed one.
+function MissedCard({ S }) {
+  const update = useStore(s => s.update)
+  const toast = useUI(s => s.toast)
+  const today = todayISO()
+  const m = S.active ? null : missedSession(S, today)
+  const r = m && S.routines.find(x => x.id === m.id)
+  if (!r) return null
+  const rot = rotationOf(S)
+  const turn = !!rot && rot.seq.includes(m.id)
+  // The locale's own weekday form ("mercoledì", "Mittwoch"), as the server's reminder uses.
+  const day = new Date(m.d + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'long' })
+  const answer = doIt => {
+    update(s => answerMissed(s, m, today, doIt))
+    if (!doIt && turn) {
+      // The next session from today on, now that the turn has moved.
+      const after = useStore.getState().S
+      let nextId = null
+      for (let i = 0; i < 8 && !nextId; i++) { const d = new Date(); d.setDate(d.getDate() + i); nextId = effectiveRoutineId(after, isoOf(d)) }
+      const next = S.routines.find(x => x.id === nextId)
+      toast(next ? t('Skipped. Next up: {0}.', next.name) : t('Skipped.'))
+    }
+  }
+  return <div className="card missed-card">
+    <div className="ttl" style={{ fontWeight: 600, fontSize: 17, letterSpacing: '-.02em' }}>{t('You skipped {0} on {1}.', r.name, day)}</div>
+    <div className="muted small" style={{ marginTop: 4 }}>{turn
+      ? t('It is still your next session. Do it today, or skip it and move on to the next one.')
+      : t('Want to make it up today? Otherwise your plan carries on as usual.')}</div>
+    <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+      <Button size="sm" variant="primary" icon="play" onClick={() => answer(true)}>{t('Do {0} today', r.name)}</Button>
+      <Button size="sm" variant="tinted" onClick={() => answer(false)}>{turn ? t('Skip it') : t('Not now')}</Button>
     </div>
   </div>
 }
@@ -174,7 +211,7 @@ export default function Home() {
           <button onClick={() => nav('/plan')}>{t('Build my own plan')}</button>
         </div>
       </div>
-    ) : <Hero S={S} routine={routine} todayOvr={todayOvr} nav={nav} />}
+    ) : <><MissedCard S={S} /><Hero S={S} routine={routine} todayOvr={todayOvr} nav={nav} /></>}
 
     {coachOn && <CoachCard nav={nav} />}
     {!DEMO && backupDue(S) && <BackupCard S={S} />}
