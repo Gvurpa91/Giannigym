@@ -11,7 +11,7 @@ import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet } from '../she
 import Icon from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import { Button, SelectRow, Row, Switch } from '../components/ui.jsx'
-import { planById, planName, moveRoutine } from '../lib/plans.js'
+import { planById, planName, moveRoutine, ownPlans } from '../lib/plans.js'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../lib/progression.js'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
@@ -63,9 +63,9 @@ export default function RoutineEdit() {
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
         value={r.prog || 'linear'} onChange={v => update(s => { s.routines.find(x => x.id === id).prog = v })}
         options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
-      {!locked && (S.plans || []).length > 0 && <SelectRow icon="folder" title={t('Plan')} sheetTitle={t('Move to plan')}
+      {!locked && ownPlans(S).length > 0 && <SelectRow icon="folder" title={t('Plan')} sheetTitle={t('Move to plan')}
         value={planById(S, r.plan) ? r.plan : ''} onChange={v => update(s => moveRoutine(s, id, v || null))}
-        options={[...S.plans.map(p => ({ value: p.id, label: planName(p) })), { value: '', label: t('No plan') }]} />}
+        options={[...ownPlans(S).map(p => ({ value: p.id, label: planName(p) })), { value: '', label: t('No plan') }]} />}
       {!locked && planById(S, r.plan) && <Row icon="star" title={t('Bonus routine')}
         subtitle={t('Outside the rotation: offered on days off, when you feel like an extra session.')}>
         <Switch label={t('Bonus routine')} checked={!!r.bonus} onChange={v => update(s => { const x = s.routines.find(y => y.id === id); if (v) x.bonus = true; else delete x.bonus })} />

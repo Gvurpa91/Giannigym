@@ -14,7 +14,7 @@ import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
 import { estimateMinutes } from '../lib/program-builder.js'
 import { effectiveRoutineId, setsDone } from '../lib/history.js'
-import { activePlanOf, planName, planDays, routinesOf, looseRoutines, trainerRoutines, planForNewRoutine, createPlan, setActivePlan, planById } from '../lib/plans.js'
+import { activePlanOf, planName, planDays, routinesOf, looseRoutines, trainerFixedRoutines, planForNewRoutine, createPlan, setActivePlan, planById, isTrainerPlan } from '../lib/plans.js'
 import { planSettingsSheet } from './PlanSettings.jsx'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0]   // Monday first
@@ -51,7 +51,8 @@ export default function Plan() {
   const plan = activePlanOf(S)
   const mine = plan ? routinesOf(S, plan.id) : []
   const turn = mine.filter(r => !r.bonus)
-  const trainer = trainerRoutines(S)
+  const trainer = trainerFixedRoutines(S)
+  const ptActive = isTrainerPlan(plan)
   const loose = looseRoutines(S)
   const others = (S.plans || []).filter(p => p !== plan)
   const rotation = plan?.mode === 'rotation'
@@ -104,14 +105,14 @@ export default function Plan() {
       <div className="pcard">
         <div className="pcard-h">
           <div className="pcard-m">
-            <span className="pcard-k">{plan ? t('Active plan') + ' · ' + (rotation ? t('Rotation') : t('Fixed days')) : t('Your weekly routine')}</span>
+            <span className="pcard-k">{plan ? (ptActive ? t('From {0}', mine[0]?.pt?.by || t('your trainer')) : t('Active plan')) + ' · ' + (rotation ? t('Rotation') : t('Fixed days')) : t('Your weekly routine')}</span>
             <span className="pcard-t">{plan ? planName(plan) : t(trainingDays.length === 1 ? '{0} day a week' : '{0} days a week', trainingDays.length)}</span>
             <span className="pcard-s">{trainingDays.length
               // the day names stay together: a narrow card wraps before them, not between them
               ? <>{t(trainingDays.length === 1 ? '{0} day a week' : '{0} days a week', trainingDays.length) + ' · '}<span style={{ whiteSpace: 'nowrap' }}>{trainingDays.map(d => t(DAYS[d])).join(' ')}</span></>
               : rotation ? t('Pick the days you train.') : t('Tap a day to schedule a session.')}</span>
           </div>
-          {plan && <button className="pcard-b" onClick={() => planSettingsSheet(plan.id)}>{rotation && !planDaysList.length ? t('Pick days') : t('Edit plan')}</button>}
+          {plan && <button className="pcard-b" onClick={() => planSettingsSheet(plan.id)}>{ptActive ? t('Details') : rotation && !planDaysList.length ? t('Pick days') : t('Edit plan')}</button>}
         </div>
         <div className="pweek" aria-label={t('Week schedule')}>
           {ORDER.map((d, i) => {
@@ -131,7 +132,7 @@ export default function Plan() {
 
       <div className="psess">
         {mine.map(r => card(r, (r.bonus ? '★ ' + t('Bonus') : letter(turn.indexOf(r))) + (rotation ? '' : daysLabel(r))))}
-        <button className="psess-c add" onClick={addRoutine}><Icon name="plus" /><span className="psess-t">{t('New routine')}</span></button>
+        {!ptActive && <button className="psess-c add" onClick={addRoutine}><Icon name="plus" /><span className="psess-t">{t('New routine')}</span></button>}
       </div>
 
       {trainer.length > 0 && <>
@@ -143,7 +144,7 @@ export default function Plan() {
       <div className="list">
         {others.map(p => <div key={p.id} className="item" onClick={() => planSettingsSheet(p.id)}>
           <span className="lrow-i"><Icon name="folder" /></span>
-          <div className="grow"><div className="tt">{planName(p)}</div>
+          <div className="grow"><div className="tt">{isTrainerPlan(p) ? t('From {0}', routinesOf(S, p.id)[0]?.pt?.by || t('your trainer')) + ' · ' : ''}{planName(p)}</div>
             <div className="ss">{t(routinesOf(S, p.id).length === 1 ? '{0} routine' : '{0} routines', routinesOf(S, p.id).length)} · {p.mode === 'rotation' ? t('Rotation') : t('Fixed days')}</div></div>
           <Button size="sm" variant="tinted" style={{ flex: 'none' }} onClick={e => { e.stopPropagation(); update(s => setActivePlan(s, p.id)) }}>{t('Activate')}</Button>
         </div>)}
@@ -198,12 +199,13 @@ export default function Plan() {
 // other programs, your trainer's, and any that belong to none.
 function RoutinesTab({ S, plan, trainer, loose, card, addRoutine }) {
   const groups = []
-  if (plan) groups.push({ key: plan.id, title: planName(plan), sub: t('Active plan'), list: routinesOf(S, plan.id) })
-  for (const p of S.plans || []) if (p !== plan) groups.push({ key: p.id, title: planName(p), list: routinesOf(S, p.id) })
+  const titleOf = p => isTrainerPlan(p) ? t('From {0}', routinesOf(S, p.id)[0]?.pt?.by || t('your trainer')) + (p.name ? ' · ' + p.name : '') : planName(p)
+  if (plan) groups.push({ key: plan.id, title: titleOf(plan), sub: t('Active plan'), list: routinesOf(S, plan.id) })
+  for (const p of S.plans || []) if (p !== plan) groups.push({ key: p.id, title: titleOf(p), list: routinesOf(S, p.id) })
   if (trainer.length) groups.push({ key: 'pt', title: t('From {0}', trainer[0].pt?.by || t('your trainer')), list: trainer })
   if (loose.length) groups.push({ key: 'loose', title: t('Other routines'), list: loose })
   // Within a program, the same letters as its rotation (A, B…, ★ for bonus ones).
-  const label = (r, list) => r.bonus ? '★ ' + t('Bonus') : r.pt ? t('Trainer') : planById(S, r.plan) ? letter(list.filter(x => !x.bonus).indexOf(r)) : '•'
+  const label = (r, list) => r.bonus ? '★ ' + t('Bonus') : planById(S, r.plan) ? letter(list.filter(x => !x.bonus).indexOf(r)) : r.pt ? t('Trainer') : '•'
   return <>
     <button className="psess-c add" style={{ width: '100%', marginBottom: 6 }} onClick={addRoutine}><Icon name="plus" /><span className="psess-t">{t('New routine')}</span></button>
     {groups.filter(g => g.list.length).map(g => <div key={g.key}>

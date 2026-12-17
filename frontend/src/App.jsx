@@ -30,6 +30,7 @@ import ProgramBuilder from './views/ProgramBuilder.jsx'
 import Programs from './views/Programs.jsx'
 import AccessExpired from './views/AccessExpired.jsx'
 import Trainer, { toastPlanSync } from './views/Trainer.jsx'
+import ClientEditor from './views/ClientEditor.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -104,6 +105,7 @@ function Shell() {
               <Route path="/coach/proposal" element={<CoachProposal />} />
               <Route path="/trainer" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
               <Route path="/trainer/:id" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
+              <Route path="/trainer/:id/edit" element={user?.role === 'trainer' ? <ClientEditor /> : <Navigate to="/home" replace />} />
               <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>

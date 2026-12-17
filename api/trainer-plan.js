@@ -10,6 +10,15 @@
  * { opengym_plan, routines: [{ id, name, emoji, prog?, ex: [...] }], customEx: [...], week: { 0..6: routineId } }.
  * Validation here only bounds size and shape; exercise ids are resolved by the app, which drops
  * any it does not know, exactly as when importing a shared plan.
+ *
+ * A trainer's bundle may also say how the routines fill the week (`plan`):
+ *   - { mode: 'fixed' }: each routine on the weekdays in `week` (how assigning worked at first);
+ *   - { mode: 'rotation', days: [0..6] }: the routines take turns on those days, and `week` is
+ *     ignored. A routine marked `bonus` sits outside the turn either way.
+ * Without `plan` a bundle is fixed days, so bundles from before it still mean the same thing.
+ *
+ * `{ draft: true }` checks a trainer's work in progress: it may be empty or unfinished (no days
+ * yet), but never malformed or oversized.
  */
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -18,9 +27,9 @@ const bad = msg => Object.assign(new Error(msg), { status: 400 });
 export const LIMITS = { routines: 20, exercises: 60, customEx: 200, bytes: 200 * 1024 };
 
 /** Check and normalise a bundle from a trainer. Throws a 400 error on anything off. */
-export function validatePlanBundle(b) {
+export function validatePlanBundle(b, { draft = false } = {}) {
   if (!isObj(b) || !Array.isArray(b.routines)) throw bad('a plan needs a list of routines');
-  if (!b.routines.length) throw bad('pick at least one routine');
+  if (!draft && !b.routines.length) throw bad('pick at least one routine');
   if (b.routines.length > LIMITS.routines) throw bad('at most ' + LIMITS.routines + ' routines');
   const ids = new Set();
   const routines = b.routines.map(r => {
@@ -35,7 +44,7 @@ export function validatePlanBundle(b) {
     });
     return {
       id: r.id, name: String(r.name || '').slice(0, 80), emoji: typeof r.emoji === 'string' ? r.emoji.slice(0, 40) : undefined,
-      ...(typeof r.prog === 'string' ? { prog: r.prog.slice(0, 40) } : {}), ex
+      ...(typeof r.prog === 'string' ? { prog: r.prog.slice(0, 40) } : {}), ...(r.bonus === true ? { bonus: true } : {}), ex
     };
   });
   const customEx = Array.isArray(b.customEx) ? b.customEx : [];
@@ -51,7 +60,22 @@ export function validatePlanBundle(b) {
       week[d] = rid;
     }
   }
-  const out = { opengym_plan: 1, name: String(b.name || '').slice(0, 80), week, routines, customEx };
+  let plan = null;
+  if (b.plan != null) {
+    if (!isObj(b.plan) || !['rotation', 'fixed'].includes(b.plan.mode)) throw bad('plan.mode is rotation or fixed');
+    if (b.plan.mode === 'rotation') {
+      const days = b.plan.days == null ? [] : b.plan.days;
+      if (!Array.isArray(days) || days.some(d => !Number.isInteger(d) || d < 0 || d > 6)) throw bad('plan.days are weekdays 0 to 6');
+      plan = { mode: 'rotation', days: [...new Set(days)].sort() };
+    } else plan = { mode: 'fixed' };
+  }
+  const rotation = plan && plan.mode === 'rotation';
+  if (rotation) for (const k of Object.keys(week)) delete week[k];
+  const bonus = new Set(routines.filter(r => r.bonus).map(r => r.id));
+  if (Object.values(week).some(id => bonus.has(id))) throw bad('a bonus routine has no weekday');
+  if (!draft && routines.length && routines.every(r => r.bonus)) throw bad('at least one routine must not be a bonus');
+  if (!draft && rotation && !plan.days.length) throw bad('pick the days the rotation trains on');
+  const out = { opengym_plan: 1, name: String(b.name || '').slice(0, 80), ...(plan ? { plan } : {}), week, routines, customEx };
   if (Buffer.byteLength(JSON.stringify(out)) > LIMITS.bytes) throw bad('the plan is too large');
   return out;
 }

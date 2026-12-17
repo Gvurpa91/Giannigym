@@ -232,12 +232,61 @@ test('a trainer assigns routines to its own client only, and the client fetches 
   assert.equal((await call('solo', 'GET', '/api/me/plan')).body.client, false);
 });
 
+test("a trainer's draft stays its own until sent, and sending clears it", async () => {
+  const draft = { name: 'Marco 2+1', plan: { mode: 'rotation', days: [1, 4] }, week: { 2: 'rA' },
+    routines: [bundle.routines[0], { ...bundle.routines[1], bonus: true }] };
+  assert.equal((await call('pt2', 'PUT', '/api/trainer/client/draft', { id: 'c1', bundle: draft })).status, 404);
+  // a draft may be unfinished: no routines yet, no days yet
+  assert.equal((await call('pt', 'PUT', '/api/trainer/client/draft', { id: 'c1', bundle: { routines: [], plan: { mode: 'rotation' } } })).status, 200);
+  assert.equal((await call('pt', 'PUT', '/api/trainer/client/draft', { id: 'c1', bundle: { routines: [{ id: '../x', ex: [] }] } })).status, 400);
+  assert.equal((await call('pt', 'PUT', '/api/trainer/client/draft', { id: 'c1', bundle: draft })).status, 200);
+  const got = await call('pt', 'GET', '/api/trainer/client/draft?id=c1');
+  assert.deepEqual(got.body.draft.bundle.plan, { mode: 'rotation', days: [1, 4] });
+  assert.deepEqual(got.body.draft.bundle.week, {}, 'a rotation has no fixed weekdays');
+  assert.equal(got.body.draft.bundle.routines[1].bonus, true);
+  assert.equal(got.body.sent.version, 1);
+  // the client sees only what was sent
+  assert.equal((await call('c1', 'GET', '/api/me/plan')).body.plan.bundle.plan, undefined);
+  // sending needs a finished plan: days for the rotation, one routine that is not a bonus
+  assert.equal((await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: { ...draft, plan: { mode: 'rotation', days: [] } } })).status, 400);
+  assert.equal((await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: { ...draft, routines: [draft.routines[1]] } })).status, 400);
+  const sent = await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: draft });
+  assert.equal(sent.status, 200);
+  assert.equal((await call('pt', 'GET', '/api/trainer/client/draft?id=c1')).body.draft, null);
+  const me = await call('c1', 'GET', '/api/me/plan');
+  assert.deepEqual(me.body.plan.bundle.plan, { mode: 'rotation', days: [1, 4] });
+  // a draft can also be thrown away
+  await call('pt', 'PUT', '/api/trainer/client/draft', { id: 'c1', bundle: draft });
+  await call('pt', 'POST', '/api/trainer/client/draft/clear', { id: 'c1' });
+  assert.equal(fs.existsSync(path.join(DATA, 'ptdraft-c1.json')), false);
+  // back to the plan the next test expects
+  await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle });
+});
+
+test("a trainer's templates are its own", async () => {
+  assert.equal((await call('solo', 'GET', '/api/trainer/templates')).status, 403);
+  assert.equal((await call('pt', 'PUT', '/api/trainer/templates', { name: '', bundle })).status, 400);
+  assert.equal((await call('pt', 'PUT', '/api/trainer/templates', { name: 'Empty', bundle: { routines: [] } })).status, 400);
+  const made = await call('pt', 'PUT', '/api/trainer/templates', { name: 'Full body 2x', bundle });
+  assert.equal(made.status, 200);
+  const id = made.body.template.id;
+  const again = await call('pt', 'PUT', '/api/trainer/templates', { id, name: 'Full body 2x (v2)', bundle });
+  assert.equal(again.body.template.id, id);
+  const list = await call('pt', 'GET', '/api/trainer/templates');
+  assert.deepEqual(list.body.templates.map(x => x.name), ['Full body 2x (v2)']);
+  assert.equal(list.body.templates[0].bundle.routines.length, 2);
+  assert.deepEqual((await call('pt2', 'GET', '/api/trainer/templates')).body.templates, []);
+  assert.equal((await call('pt2', 'POST', '/api/trainer/templates/delete', { id })).status, 404);
+  assert.equal((await call('pt', 'POST', '/api/trainer/templates/delete', { id })).status, 200);
+  assert.deepEqual((await call('pt', 'GET', '/api/trainer/templates')).body.templates, []);
+});
+
 test('an update and a removal each bump the version; leaving the trainer drops the plan', async () => {
   const two = await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle: { ...bundle, routines: [bundle.routines[0]], week: {} } });
-  assert.equal(two.body.plan.version, 2);
+  assert.equal(two.body.plan.version, 4);
   assert.equal((await call('pt', 'POST', '/api/trainer/client/plan/clear', { id: 'c1' })).status, 200);
   const cleared = await call('c1', 'GET', '/api/me/plan');
-  assert.equal(cleared.body.plan.version, 3);
+  assert.equal(cleared.body.plan.version, 5);
   assert.equal(cleared.body.plan.bundle, null);
   await call('pt', 'PUT', '/api/trainer/client/plan', { id: 'c1', bundle });
   assert.equal((await call('c1', 'POST', '/api/me/leave-trainer', {})).status, 200);

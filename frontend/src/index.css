@@ -1496,6 +1496,13 @@ button.item{width:100%;text-align:left;font:inherit;color:inherit}
 .client-tabs button{font-size:13px}
 .client-cta{position:sticky;bottom:calc(84px + var(--sab));margin-top:18px;z-index:5}
 .client-cta .btn{width:100%;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.editor-tools .btn{width:auto}
+.editor-routine .grow{min-width:0}
+@media (min-width:1000px){
+  .editor-grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:28px;align-items:start}
+  .editor-side{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;padding-right:4px}
+  .editor-side .card{margin-bottom:0}
+}
 .split-detail{min-width:0}
 @media (min-width:1000px){
   .split{display:grid;grid-template-columns:minmax(320px,380px) minmax(0,1fr);gap:32px;align-items:start}

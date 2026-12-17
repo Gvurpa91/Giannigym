@@ -8,7 +8,7 @@ import { Button, Segmented, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import {
-  planById, planName, routinesOf, planDays, setActivePlan, setPlanMode, setPlanDays, renamePlan, removePlan
+  planById, planName, routinesOf, planDays, setActivePlan, setPlanMode, setPlanDays, renamePlan, removePlan, isTrainerPlan
 } from '../lib/plans.js'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0]
@@ -25,6 +25,7 @@ function PlanSettings({ id, close }) {
   const list = routinesOf(S, p.id)
   const turn = list.filter(r => !r.bonus)
   const days = planDays(S, p)
+  if (isTrainerPlan(p)) return <TrainerPlanInfo p={p} list={list} days={days} active={active} close={close} />
 
   const toggleDay = d => update(s => setPlanDays(s, p.id, days.includes(d) ? days.filter(x => x !== d) : [...days, d]))
   // Swap two of the plan's routines in the global list: the plan's order is the rotation's.
@@ -79,6 +80,34 @@ function PlanSettings({ id, close }) {
       confirmText: t('Delete'), danger: true,
       onConfirm: () => { update(s => removePlan(s, p.id)); close() }
     })}>{t('Delete plan')}</Button>
+  </>
+}
+
+// The trainer's rotating plan, as the client sees it: what it holds and on which days. Only the
+// trainer changes it; the client can make it the active plan or not.
+function TrainerPlanInfo({ p, list, days, active, close }) {
+  const nav = useNavigate()
+  const update = useStore(s => s.update)
+  const turn = list.filter(r => !r.bonus)
+  const by = list[0]?.pt?.by || t('your trainer')
+  return <>
+    <h3>{p.name || t('From {0}', by)}</h3>
+    <div className="small dim" style={{ lineHeight: 1.45, marginBottom: 12 }}>{t('Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.', by)}</div>
+    {active
+      ? <div className="small dim row" style={{ gap: 6 }}><Icon name="check" className="accent" />{t('This is your active plan.')}</div>
+      : <Button variant="primary" icon="play" onClick={() => { update(s => setActivePlan(s, p.id)); close() }}>{t('Make it my active plan')}</Button>}
+    <h4 className="sec">{t('Training days')}</h4>
+    <div className="small">{days.length ? days.map(d => t(DAYN[d])).join(', ') : '—'}</div>
+    <h4 className="sec">{t('Routines, in rotation order')}</h4>
+    <div className="list">{list.map(r => {
+      const n = turn.indexOf(r)
+      return <div key={r.id} className="item" onClick={() => { close(); nav('/plan/r/' + r.id) }}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.bonus ? '★ ' : n >= 0 ? letter(n) + ' · ' : ''}{r.name}</div>
+          <div className="ss">{r.bonus ? t('Bonus — outside the rotation') : t(r.ex.length === 1 ? '{0} exercise' : '{0} exercises', r.ex.length)}</div></div>
+        <Icon name="chevronRight" className="chev" />
+      </div>
+    })}</div>
   </>
 }
 

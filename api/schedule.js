@@ -27,8 +27,9 @@ export function rotationOf(S) {
   const plan = (S.plans || []).find(p => p && p.id === S.activePlan)
   if (!plan || plan.mode !== 'rotation') return null
   const days = [...new Set((plan.days || []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))]
-  // Bonus routines sit outside the rotation; the trainer's routines have their own days.
-  const seq = (S.routines || []).filter(r => r && r.plan === plan.id && !r.bonus && !r.pt).map(r => r.id)
+  // Bonus routines sit outside the rotation. A trainer's routines take part only in the trainer's
+  // own rotating plan (plan.id 'pt'); on fixed days they have no plan and keep their weekdays.
+  const seq = (S.routines || []).filter(r => r && r.plan === plan.id && !r.bonus).map(r => r.id)
   if (!days.length || !seq.length) return null
   return { plan, days, seq }
 }

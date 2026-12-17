@@ -8,8 +8,10 @@
 //
 // Data: S.plans = [{ id, name, emoji, mode, days, week }], S.activePlan = id, routine.plan = id,
 // routine.bonus = true. A plan that is not active keeps its fixed days in `week` until it is
-// active again. The personal trainer's routines (routine.pt) belong to no plan: they keep their
-// own days in S.week whatever plan is active.
+// active again. The personal trainer's routines (routine.pt) keep their own days in S.week
+// whatever plan is active — unless the trainer sent them as a rotation: then they form a plan of
+// their own (id 'pt', plan.pt = true, lib/trainer-plan.js) that only the trainer changes. The
+// client can make it active or not, nothing else.
 import { t } from './i18n.js'
 import { uid } from './format.js'
 import { rotationOf, routineIdOn } from './schedule.js'
@@ -19,14 +21,20 @@ export const MODES = ['rotation', 'fixed']
 const ORDER = [1, 2, 3, 4, 5, 6, 0]
 const own = r => !!r && !r.pt
 
-export const planName = p => (p && p.name) || t('My plan')
+export const planName = p => (p && p.name) || (p && p.pt ? t('Your trainer’s plan') : t('My plan'))
 export const activePlanOf = S => (S.plans || []).find(p => p.id === S.activePlan) || null
 export const planById = (S, id) => (S.plans || []).find(p => p.id === id) || null
 /** The plan's routines in their rotation order (bonus ones included). */
-export const routinesOf = (S, planId) => (S.routines || []).filter(r => own(r) && r.plan === planId)
+export const routinesOf = (S, planId) => (S.routines || []).filter(r => !!r && r.plan === planId)
+/** The personal trainer's rotating plan: read-only for the client. */
+export const isTrainerPlan = p => !!(p && p.pt)
+/** The client's own plans: the ones it can add routines to, move routines into, edit. */
+export const ownPlans = S => (S.plans || []).filter(p => p && !p.pt)
 /** Routines of no (existing) plan: made by the Coach, imported before plans, … */
 export const looseRoutines = S => (S.routines || []).filter(r => own(r) && !planById(S, r.plan))
 export const trainerRoutines = S => (S.routines || []).filter(r => !!r && !!r.pt)
+/** The trainer's routines on fixed weekdays (the ones that are in no plan). */
+export const trainerFixedRoutines = S => trainerRoutines(S).filter(r => !planById(S, r.plan))
 
 const cleanDays = days => ORDER.filter(d => (days || []).includes(d))
 
@@ -60,8 +68,14 @@ export function createPlan(s, { name = '', emoji = '', mode = 'rotation', days =
 export function planForNewRoutine(s) {
   ensurePlans(s)
   let p = activePlanOf(s)
+  // The trainer's plan is not the client's to add to: a routine of its own goes in its own plan.
+  if (isTrainerPlan(p)) {
+    p = ownPlans(s)[0] || null
+    if (!p) { p = { id: MAIN_PLAN, name: '', emoji: '', mode: 'rotation', days: [], week: {} }; s.plans.push(p) }
+    return p
+  }
   if (!p) {
-    p = s.plans[0] || null
+    p = ownPlans(s)[0] || null
     if (!p) {
       // The very first plan gets the fixed id, like a migrated one, so two devices agree on it.
       p = { id: MAIN_PLAN, name: '', emoji: '', mode: 'rotation', days: [], week: {} }
@@ -147,7 +161,7 @@ export function renamePlan(s, id, name, emoji) {
 /** Put a routine in another plan (or none). Its fixed days go with it only within one plan. */
 export function moveRoutine(s, rid, planId) {
   const r = (s.routines || []).find(x => x.id === rid)
-  if (!own(r) || r.plan === planId) return
+  if (!own(r) || r.plan === planId || isTrainerPlan(planById(s, planId))) return
   ORDER.forEach(d => { if (s.week?.[d] === rid) delete s.week[d] })
   ;(s.plans || []).forEach(p => { Object.keys(p.week || {}).forEach(d => { if (p.week[d] === rid) delete p.week[d] }) })
   if (planId) r.plan = planId
