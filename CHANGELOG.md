@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### E-mail alert when a backup fails or does not run
+- `giannigym-backup --setup-alert` stores the ping URL of a check (e.g. Healthchecks.io) in
+  `/etc/giannigym/alert.conf` and runs a test backup.
+- Every run except `--local-only` pings it when it ends, from an `EXIT` trap: the URL with a
+  one-line summary on success, `URL/fail` with the reason on failure, including errors that stop
+  the script early. A check with a 1-day period then e-mails on a failure or when no ping
+  arrives (server off, timer broken), which the admin panel cannot show. An unreachable alert
+  service never fails the backup.
+- `docs/DEPLOY_VPS.md` section 7.2.
+
 ### Off-server backup
 - `scripts/backup.sh` can also upload each nightly archive to an Oracle Object Storage bucket,
   encrypted with AES-256 (`openssl enc -aes-256-cbc -pbkdf2 -iter 200000`, random key in
