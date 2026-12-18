@@ -1235,4 +1235,5 @@ export default {
   "New note": "Новая заметка",
   "Notes from {0}": "Заметки от {0}",
   "{0} left you a note": "{0} оставил(а) вам заметку",
+  "Too many attempts. Try again in {0} min.": "Слишком много попыток. Повторите через {0} мин.",
 }

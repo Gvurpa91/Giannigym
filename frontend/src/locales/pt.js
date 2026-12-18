@@ -1235,4 +1235,5 @@ export default {
   "New note": "Nova nota",
   "Notes from {0}": "Notas de {0}",
   "{0} left you a note": "{0} deixou-te uma nota",
+  "Too many attempts. Try again in {0} min.": "Demasiadas tentativas. Tenta novamente daqui a {0} min.",
 }

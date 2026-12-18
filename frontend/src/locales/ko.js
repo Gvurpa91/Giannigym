@@ -1235,4 +1235,5 @@ export default {
   "New note": "새 메모",
   "Notes from {0}": "{0}님의 메모",
   "{0} left you a note": "{0}님이 메모를 남겼습니다",
+  "Too many attempts. Try again in {0} min.": "시도 횟수가 너무 많습니다. {0}분 후에 다시 시도하세요.",
 }

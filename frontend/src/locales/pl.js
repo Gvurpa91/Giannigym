@@ -1235,4 +1235,5 @@ export default {
   "New note": "Nowa notatka",
   "Notes from {0}": "Notatki od: {0}",
   "{0} left you a note": "{0} zostawił(a) ci notatkę",
+  "Too many attempts. Try again in {0} min.": "Zbyt wiele prób. Spróbuj ponownie za {0} min.",
 }

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Limits on sign-in, sign-up and recovery attempts
+- Per client address, in memory (`api/rate-limit.js`): 30 requests in 10 minutes for the passkey
+  sign-in (`/api/login/*`), 20 in 10 minutes for the requests that check an invite or recovery
+  code (`/api/register/*`, `/api/recover/*`), enough for a trainer signing up ten clients on one
+  gym Wi-Fi. Over the limit the API answers 429 with
+  `Retry-After`, and the app says "Too many attempts. Try again in N min." in the user's language.
+- The address is the rightmost public one in `X-Forwarded-For` (nginx and Caddy append on the
+  right), so an address a client writes into the header is ignored; on a home network, the one
+  nginx saw. SECURITY.md updated.
+
 ### A client's note to the trainer
 - After a workout (and later, in the workout's detail) a client with a trainer, or an account
   the admin sends routines to, can write a note for them ("my knee hurt on the squat"). It is

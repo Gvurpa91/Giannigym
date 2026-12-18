@@ -1,4 +1,5 @@
 // Backend + WebAuthn helpers (ported from the vanilla app).
+import { t } from './i18n.js'
 export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
 export const BIO = IS_APPLE ? 'Face ID / Touch ID' : IS_ANDROID ? 'fingerprint or face unlock' : 'your fingerprint, face or PIN'
@@ -16,7 +17,11 @@ export async function api(path, opts) {
         if (user && !user.access?.expired) setUser({ ...user, access: { ...(user.access || {}), unlimited: false, expired: true, until: data.until || null, ...(data.reason ? { reason: data.reason } : {}) } })
       }).catch(() => {})
     }
-    const e = new Error(data.error || ('HTTP ' + r.status)); e.status = r.status; e.data = data; throw e
+    // Too many sign-in or code attempts from this address (api/rate-limit.js): say so in the user's language.
+    const msg = r.status === 429 && data.code === 'rate_limited'
+      ? t('Too many attempts. Try again in {0} min.', Math.max(1, Math.ceil((Number(data.retryAfter) || 60) / 60)))
+      : data.error || ('HTTP ' + r.status)
+    const e = new Error(msg); e.status = r.status; e.data = data; throw e
   }
   return data
 }
