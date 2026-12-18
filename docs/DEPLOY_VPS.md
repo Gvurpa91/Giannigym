@@ -175,16 +175,48 @@ allenamenti di ciascun utente, chiave di sessione. Ci sono tre livelli di protez
    ```
    Protegge da un aggiornamento andato male o da un file rovinato, **non** dalla perdita
    dell'intero server.
-2. **Copia fuori dal server**, ogni tanto, dal tuo computer:
-   ```bash
-   scp -i <chiave> opc@<IP>:/opt/giannigym/backups/latest.tgz ~/Desktop/
-   ```
-   (Il file è leggibile solo da root: se `scp` risponde "Permission denied", sul server esegui
-   prima `sudo cp /opt/giannigym/backups/latest.tgz /home/opc/ && sudo chown opc /home/opc/latest.tgz`
-   e copia `/home/opc/latest.tgz`, poi cancellalo.)
+2. **Copia fuori dal server, automatica.** Ogni notte, dopo la copia locale, lo stesso script
+   cifra l'archivio (AES-256) e lo carica in un bucket di Oracle Object Storage. Se il server si
+   rompe o viene cancellato, gli account si recuperano da lì. Si configura una volta sola
+   (sezione 7.1). Lo stato dell'ultimo backup compare in cima al pannello di amministrazione:
+   in rosso se il caricamento non è riuscito o se l'ultima copia ha più di un giorno.
 3. **Backup dall'app.** Ogni utente può esportare i propri dati da Impostazioni → Esporta backup.
    Su iPhone si apre il foglio di condivisione: scegli "Salva in File" o iCloud. Se non esporti
    da 30 giorni, la Home lo ricorda con una scheda.
+
+### 7.1 Configurare la copia fuori dal server (una volta)
+
+Nella console Oracle (cloud.oracle.com). I nomi delle voci possono cambiare leggermente.
+
+1. **Crea il bucket.** Menu ☰ → *Storage* → *Buckets* (sotto Object Storage). Controlla di
+   essere nel compartment giusto, poi *Create Bucket*: nome `ggym-backup`, il resto com'è
+   (privato, cifratura gestita da Oracle).
+2. **Pulizia automatica.** Nel bucket: *Lifecycle Policy Rules* → *Create Rule*: azione
+   *Delete*, oggetti più vecchi di **30** giorni. Senza questa regola le copie si accumulano.
+   Lo spazio gratuito Always Free è di 20 GB in totale.
+3. **Link di caricamento.** Nel bucket: *Pre-Authenticated Requests* → *Create*:
+   - target: **Bucket** (non un singolo oggetto);
+   - accesso: **Permit object writes** (solo scrittura);
+   - scadenza: lontana, per esempio fra 5 anni. Quando scade il pannello admin lo segnala.
+
+   Copia subito l'URL: Oracle lo mostra **una sola volta**. Finisce con `/o/`.
+4. **Sul server** (da Termius o dal PC):
+   ```bash
+   giannigym-backup --setup-offsite
+   ```
+   Incolla l'URL e premi Invio. Il comando crea la chiave di cifratura, la stampa e fa subito
+   un backup di prova.
+5. **Salva la chiave fuori dal server**, per esempio nell'app Password dell'iPhone. Senza la
+   chiave le copie non si aprono. Finché il server esiste la ristampi con
+   `giannigym-backup --show-key`.
+
+Il link permette solo di caricare file: non può leggere né elencare le copie già nel bucket.
+L'URL e la chiave stanno in `/etc/giannigym/`, leggibili solo da root.
+
+`giannigym-update` fa la copia locale ma non la carica: la copia fuori dal server parte con
+il backup notturno, o a mano con `giannigym-backup`.
+
+### 7.2 Ripristinare
 
 Per ripristinare un archivio: ferma l'app, sostituisci `data`, riavvia.
 ```bash
@@ -192,6 +224,20 @@ cd /opt/giannigym && sudo docker compose -f docker-compose.yml -f docker-compose
 sudo mv data data.old && sudo tar -xzf backups/latest.tgz
 sudo docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d
 ```
+
+**Da una copia fuori dal server** (per esempio su un server nuovo):
+1. Nel bucket, accanto alla copia più recente (`giannigym-AAAA-MM-GG_HHMM.tgz.enc`), crea una
+   *Pre-Authenticated Request* sull'oggetto con accesso in lettura e scadenza breve, poi
+   scaricala sul server:
+   ```bash
+   curl -fo /tmp/copia.tgz.enc "URL-DI-LETTURA"
+   ```
+2. Decifrala con la chiave salvata (al posto di `CHIAVE`):
+   ```bash
+   printf '%s\n' 'CHIAVE' | sudo openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass stdin -in /tmp/copia.tgz.enc -out /opt/giannigym/backups/ripristino.tgz
+   ```
+3. Ripeti i comandi qui sopra usando `backups/ripristino.tgz` al posto di `backups/latest.tgz`,
+   poi cancella `/tmp/copia.tgz.enc` e la richiesta di lettura dalla console.
 
 ## 8. Aggiornare
 

@@ -177,6 +177,13 @@ tar czf opengym-backup-$(date +%F).tar.gz data/
 That archive contains all profiles, passkeys and workout history. Restore by unpacking it back
 into the project folder. (Individual users can also export their own data as JSON from Settings.)
 
+On a Linux server, `scripts/server-setup.sh` schedules `scripts/backup.sh` every night: it keeps
+the last 14 archives in `./backups` and, once `giannigym-backup --setup-offsite` has been given a
+write-only pre-authenticated request URL of an Oracle Object Storage bucket, also uploads each
+archive encrypted with AES-256 (key in `/etc/giannigym/backup.key`; keep a copy of it elsewhere).
+The admin dashboard shows the result of the last run. Step-by-step (in Italian):
+`docs/DEPLOY_VPS.md`, section 7.
+
 ## 6. Notifications
 
 G-Gym can push two kinds of alert to your phone/desktop, even when the app isn't open:

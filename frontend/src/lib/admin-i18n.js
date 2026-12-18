@@ -324,6 +324,17 @@ export const ADMIN_STRINGS = {
   'Delete': { it: 'Elimina', de: 'Löschen', fr: 'Supprimer', es: 'Eliminar' },
   'Account deleted': { it: 'Account eliminato', de: 'Konto gelöscht', fr: 'Compte supprimé', es: 'Cuenta eliminada' },
   'Detach or delete its clients first.': { it: 'Prima stacca o elimina i suoi clienti.', de: 'Zuerst seine Kunden lösen oder löschen.', fr: 'Détachez ou supprimez d’abord ses clients.', es: 'Primero desvincula o elimina a sus clientes.' },
+  // ---- backup ----
+  "Backup": { it: "Backup", de: "Backup", fr: "Sauvegarde", es: "Copia de seguridad" },
+  "Backups OK · off the server {0}": { it: "Backup OK · fuori dal server {0}", de: "Backups OK · außerhalb des Servers {0}", fr: "Sauvegardes OK · hors du serveur {0}", es: "Copias OK · fuera del servidor {0}" },
+  "No backup recorded yet. On the server run {0} once.": { it: "Nessun backup registrato. Sul server lancia {0} una volta.", de: "Noch kein Backup erfasst. Führe auf dem Server einmal {0} aus.", fr: "Aucune sauvegarde enregistrée. Sur le serveur, lancez {0} une fois.", es: "Aún no hay ninguna copia registrada. En el servidor ejecuta {0} una vez." },
+  "On the server: {0} · {1}": { it: "Sul server: {0} · {1}", de: "Auf dem Server: {0} · {1}", fr: "Sur le serveur : {0} · {1}", es: "En el servidor: {0} · {1}" },
+  "more than a day old": { it: "più vecchio di un giorno", de: "älter als ein Tag", fr: "date de plus d’un jour", es: "de hace más de un día" },
+  "Off the server: not set up. Without it, losing the server loses every account. See {0}.": { it: "Fuori dal server: non configurato. Senza, se perdi il server perdi tutti gli account. Vedi {0}.", de: "Außerhalb des Servers: nicht eingerichtet. Ohne sie gehen bei einem Serververlust alle Konten verloren. Siehe {0}.", fr: "Hors du serveur : non configuré. Sans elle, perdre le serveur fait perdre tous les comptes. Voir {0}.", es: "Fuera del servidor: sin configurar. Sin ella, si pierdes el servidor pierdes todas las cuentas. Consulta {0}." },
+  "Off the server: {0}": { it: "Fuori dal server: {0}", de: "Außerhalb des Servers: {0}", fr: "Hors du serveur : {0}", es: "Fuera del servidor: {0}" },
+  "Off the server: last copy {0}, more than a day old": { it: "Fuori dal server: ultima copia {0}, più vecchia di un giorno", de: "Außerhalb des Servers: letzte Kopie {0}, älter als ein Tag", fr: "Hors du serveur : dernière copie {0}, date de plus d’un jour", es: "Fuera del servidor: última copia {0}, de hace más de un día" },
+  "Off the server: the last upload failed. Last good copy {0}.": { it: "Fuori dal server: l’ultimo caricamento non è riuscito. Ultima copia buona {0}.", de: "Außerhalb des Servers: der letzte Upload ist fehlgeschlagen. Letzte gute Kopie {0}.", fr: "Hors du serveur : le dernier envoi a échoué. Dernière copie valide {0}.", es: "Fuera del servidor: la última subida falló. Última copia buena {0}." },
+  "Off the server: the upload failed.": { it: "Fuori dal server: il caricamento non è riuscito.", de: "Außerhalb des Servers: der Upload ist fehlgeschlagen.", fr: "Hors du serveur : l’envoi a échoué.", es: "Fuera del servidor: la subida falló." },
 }
 
 const fill = (v, args) => {

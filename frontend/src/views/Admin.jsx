@@ -11,9 +11,10 @@ import { Button, SearchField } from '../components/ui.jsx'
 import { useWide } from '../lib/useWide.js'
 import { filterAccounts, accountCounts, ACCOUNT_FILTER_KEYS } from '../lib/panel-filters.js'
 import AdminCoach from './AdminCoach.jsx'
+import { backupHealth } from '../lib/backup-health.js'
 import { AccessCard, ClientCard, TrainerClientsCard, NewInviteSheet, accessLabel, stepLabel } from './AdminAccess.jsx'
-import { ta, plural, relTime as rel } from '../lib/admin-i18n.js'
-import { useLang } from '../lib/i18n.js'
+import { ta, taNode, plural, relTime as rel } from '../lib/admin-i18n.js'
+import { useLang, dateLocale } from '../lib/i18n.js'
 
 // Admin-only operator dashboard (owner passkey + admin flag; guarded again server-side).
 // Not part of the translated end-user surface: its strings live in lib/admin-i18n.js
@@ -35,7 +36,7 @@ function RecoveryCodeSheet({ name, recovery, close }) {
     <Button variant="ghost" onClick={close}>{ta('Done')}</Button>
   </>
 }
-const fmtDateTime = iso => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const fmtDateTime = iso => new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // Passkeys and a recovery code for a lost passkey.
 function AccountCard({ d, onChanged }) {
@@ -126,6 +127,28 @@ function UserDetail({ id, onChanged, close }) {
   </>
 }
 
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'
+
+// Last nightly backup (scripts/backup.sh): on the server and in Object Storage.
+function BackupCard({ b }) {
+  const h = backupHealth(b)
+  if (h.level === 'ok') return <div className="row dim small" style={{ gap: 6, margin: '-4px 2px 12px' }}>
+    <Icon name="check" style={{ color: 'var(--green)', flex: 'none' }} /><span>{ta('Backups OK · off the server {0}', fmtDateTime(b.offsiteOkAt))}</span></div>
+  const color = h.level === 'bad' ? 'var(--red)' : 'var(--label-2)'
+  return <div className="card" style={h.level === 'bad' ? { borderColor: 'var(--red)', boxShadow: 'inset 0 0 0 1px var(--red)' } : undefined}>
+    <h2 style={{ margin: '0 0 6px', color }}>{ta('Backup')}</h2>
+    {h.level === 'none' ? <div className="small">{taNode('No backup recorded yet. On the server run {0} once.', <code>giannigym-backup</code>)}</div> : <>
+      <div className="small">{ta('On the server: {0} · {1}', fmtDateTime(b.localAt), kb(b.localSize))}{h.local === 'stale' && <b style={{ color: 'var(--red)' }}> · {ta('more than a day old')}</b>}</div>
+      <div className="small" style={{ marginTop: 4, color: h.offsite === 'fail' || h.offsite === 'stale' ? 'var(--red)' : undefined }}>
+        {h.offsite === 'off' && taNode('Off the server: not set up. Without it, losing the server loses every account. See {0}.', <code>docs/DEPLOY_VPS.md</code>)}
+        {h.offsite === 'ok' && ta('Off the server: {0}', fmtDateTime(b.offsiteOkAt))}
+        {h.offsite === 'stale' && ta('Off the server: last copy {0}, more than a day old', fmtDateTime(b.offsiteOkAt))}
+        {h.offsite === 'fail' && <>{b.offsiteOkAt ? ta('Off the server: the last upload failed. Last good copy {0}.', fmtDateTime(b.offsiteOkAt)) : ta('Off the server: the upload failed.')}
+          {b.offsiteError && <div className="dim" style={{ fontSize: '.72rem', marginTop: 2, wordBreak: 'break-word' }}>{b.offsiteError}</div>}</>}
+      </div></>}
+  </div>
+}
+
 function InvitesCard({ invites, reload }) {
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
@@ -164,12 +187,13 @@ export default function Admin() {
   const [invites, setInvites] = useState(null)
   const [inviteOnly, setInviteOnly] = useState(true)
   const [credits, setCredits] = useState(null)
+  const [backup, setBackup] = useState(undefined)
   const wide = useWide()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
   const [sel, setSel] = useState(null)
 
-  const loadUsers = () => api('/api/admin/users').then(d => { setUsers(d.users); setInviteOnly(d.invite_only); setCredits(d.credits ?? 0) }).catch(e => toast(e.message || ta('Failed to load')))
+  const loadUsers = () => api('/api/admin/users').then(d => { setUsers(d.users); setInviteOnly(d.invite_only); setCredits(d.credits ?? 0); setBackup(d.backup ?? null) }).catch(e => toast(e.message || ta('Failed to load')))
   const loadInvites = () => api('/api/admin/invites').then(d => setInvites(d.invites)).catch(() => {})
   // poll every 15s so the "training now" section stays live without a manual refresh
   const loadAll = () => { loadUsers(); loadInvites() }
@@ -214,6 +238,8 @@ export default function Admin() {
       <div className="tile"><div className="l">{ta('Expired')}</div><div className="v" style={{ color: expiredCount ? 'var(--red)' : undefined }}>{users ? expiredCount : '—'}</div></div>
       <div className="tile"><div className="l">{ta('Credits given')}</div><div className="v">{credits ?? '—'}</div></div>
     </div>
+
+    {backup !== undefined && <BackupCard b={backup} />}
 
     {liveUsers.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
       <h2 className="row" style={{ margin: '0 0 8px', gap: 6 }}><Icon name="dot" style={{ fontSize: 10, color: 'var(--green)' }} />{ta('Training now')}</h2>

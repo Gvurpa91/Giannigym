@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Off-server backup
+- `scripts/backup.sh` can also upload each nightly archive to an Oracle Object Storage bucket,
+  encrypted with AES-256 (`openssl enc -aes-256-cbc -pbkdf2 -iter 200000`, random key in
+  `/etc/giannigym/backup.key`). The upload uses a write-only pre-authenticated request URL, so
+  nothing needs to be installed and the URL cannot read or list the bucket.
+- New options: `giannigym-backup --setup-offsite` (asks for the URL, creates the key, prints it,
+  runs a test backup), `--show-key`, `--local-only`. `giannigym-update` uses `--local-only`, so an
+  update never waits on, or fails because of, the upload.
+- A failed upload makes the nightly run fail (`systemctl status giannigym-backup`) and is written
+  to `data/backup-status.json` (kept out of the archive), which `GET /api/admin/users` returns as
+  `backup`. The admin dashboard shows it: a one-line "Backups OK" when both copies are fresh, a
+  warning when the off-server copy is not set up, red when the upload failed or a copy is older
+  than 36 hours.
+- `docs/DEPLOY_VPS.md` section 7: bucket, 30-day lifecycle rule, pre-authenticated request, key
+  and restore from an encrypted copy.
+
 ### Limits on sign-in, sign-up and recovery attempts
 - Per client address, in memory (`api/rate-limit.js`): 30 requests in 10 minutes for the passkey
   sign-in (`/api/login/*`), 20 in 10 minutes for the requests that check an invite or recovery

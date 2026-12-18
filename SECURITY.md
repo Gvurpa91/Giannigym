@@ -100,6 +100,10 @@ Read this before hosting G-Gym for anyone other than yourself.
 
 ### What it does not do
 
+- **Off-server backups are encrypted, local ones are not.** `scripts/backup.sh` encrypts what it
+  uploads to Object Storage (AES-256, key in `/etc/giannigym/backup.key`, root only), so the
+  bucket alone does not expose anyone's data; the archives in `./backups` on the host are plain
+  `tar.gz`. Lose the key and the off-server copies cannot be opened.
 - **Nothing in `./data` is encrypted.** It holds `db.json` (users, passkey public keys, push
   subscriptions, invite codes), one `state-<uid>.json` per user with their complete workout
   history and body-weight log, `secret`, and `vapid.json`. Anyone who can read that folder — you,
