@@ -216,7 +216,27 @@ L'URL e la chiave stanno in `/etc/giannigym/`, leggibili solo da root.
 `giannigym-update` fa la copia locale ma non la carica: la copia fuori dal server parte con
 il backup notturno, o a mano con `giannigym-backup`.
 
-### 7.2 Ripristinare
+### 7.2 Avviso via email se il backup non riesce (una volta)
+
+Il pannello admin mostra lo stato del backup solo quando lo apri. Se il server è spento o il
+backup notturno non parte, nessuno lo nota. Un servizio esterno gratuito risolve: ogni backup
+gli manda un segnale e, se il segnale è "fallito" o non arriva in tempo, ti manda un'email.
+
+1. Registrati su **healthchecks.io** (piano gratuito).
+2. *Add Check*: nome `G-Gym backup`, *Period* **1 day**, *Grace* **2 hours**.
+3. Copia il *ping URL* del check (`https://hc-ping.com/…`). Le email vanno all'indirizzo con
+   cui ti sei registrato; in *Integrations* puoi aggiungere altri canali.
+4. Sul server:
+   ```bash
+   giannigym-backup --setup-alert
+   ```
+   Incolla l'URL e premi Invio. Il comando fa subito un backup: su healthchecks.io il check
+   diventa verde.
+
+Funziona anche con altri servizi che accettano un segnale all'URL e un errore all'URL con
+`/fail` in fondo. `giannigym-update` non manda segnali.
+
+### 7.3 Ripristinare
 
 Per ripristinare un archivio: ferma l'app, sostituisci `data`, riavvia.
 ```bash
@@ -276,6 +296,14 @@ Gli aggiornamenti del kernel diventano attivi solo al riavvio: ogni tanto esegui
 L'app ripartirà da sola.
 
 I dati in `data/` e i certificati nel volume di Caddy non vengono toccati.
+
+## 9. Sapere se l'app è giù
+
+Un servizio esterno gratuito chiama ogni pochi minuti `/api/health` e ti avvisa se l'app non
+risponde. Per esempio con **UptimeRobot** (anche app per iPhone, con notifiche push):
+*New monitor* → tipo **HTTP(s)**, URL `https://IL-TUO-DOMINIO/api/health` (senza dominio:
+`http://IP-DEL-SERVER:8080/api/health`), intervallo 5 minuti, avviso alla tua email.
+Il backup notturno ha il suo avviso, nella sezione 7.2.
 
 ## Problemi frequenti
 

@@ -181,7 +181,10 @@ On a Linux server, `scripts/server-setup.sh` schedules `scripts/backup.sh` every
 the last 14 archives in `./backups` and, once `giannigym-backup --setup-offsite` has been given a
 write-only pre-authenticated request URL of an Oracle Object Storage bucket, also uploads each
 archive encrypted with AES-256 (key in `/etc/giannigym/backup.key`; keep a copy of it elsewhere).
-The admin dashboard shows the result of the last run. Step-by-step (in Italian):
+The admin dashboard shows the result of the last run. With `giannigym-backup --setup-alert` and
+a check URL from a dead man's switch service such as Healthchecks.io, each nightly run pings the
+URL on success and `URL/fail` on failure, so you get an e-mail when a backup fails or does not
+run at all. Step-by-step (in Italian):
 `docs/DEPLOY_VPS.md`, section 7.
 
 ## 6. Notifications

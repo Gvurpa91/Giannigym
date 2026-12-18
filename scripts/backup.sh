@@ -5,7 +5,8 @@
 #                                       encrypted copy when the off-server copy is set up
 #   giannigym-backup --setup-offsite    set up the off-server copy (Oracle Object Storage)
 #   giannigym-backup --show-key         print the key that decrypts the off-server copies
-#   giannigym-backup --local-only       skip the upload (giannigym-update uses this)
+#   giannigym-backup --setup-alert      e-mail me if a nightly backup fails or does not run
+#   giannigym-backup --local-only       skip the upload and the alert (giannigym-update uses this)
 #   scripts/server-setup.sh schedules it every night
 #
 # Keeps the last KEEP archives (default 14) in BACKUP_DIR (default <repo>/backups), plus a
@@ -17,6 +18,11 @@
 # The bucket's own lifecycle rule deletes old copies. See docs/DEPLOY_VPS.md, section 7.
 #
 # The result of the last run goes to data/backup-status.json, which the admin panel shows.
+#
+# Alert: with a check URL from a "dead man's switch" service (e.g. Healthchecks.io) in
+# /etc/giannigym/alert.conf, every run pings it: the URL on success, URL/fail on failure.
+# The service e-mails when a failure arrives or when no ping arrives in time (server off,
+# timer broken), which is the case the admin panel cannot see.
 set -eu
 
 # data/ belongs to root (the API container writes it): elevate when run as a normal user.
@@ -28,6 +34,7 @@ DEST=${BACKUP_DIR:-$ROOT/backups}
 KEEP=${KEEP:-14}
 ETC=${GIANNIGYM_ETC:-/etc/giannigym}
 CONF=$ETC/offsite.conf
+ALERT=$ETC/alert.conf
 KEY=$ETC/backup.key
 STATUS=$DATA/backup-status.json
 CIPHER="-aes-256-cbc -pbkdf2 -iter 200000"
@@ -64,11 +71,41 @@ case "$MODE" in
     echo
     echo "Testing with a backup now…"
     MODE="" ;;
+  --setup-alert)
+    echo "Paste the ping URL of the check (e.g. https://hc-ping.com/…), then Enter:"
+    read -r URL
+    URL=$(printf '%s' "$URL" | tr -d '[:space:]'); URL=${URL%/}
+    if ! printf '%s' "$URL" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?/[^ ]+$'; then
+      echo "That is not a ping URL (https://…)." >&2; exit 1
+    fi
+    mkdir -p "$ETC"; chmod 700 "$ETC"
+    (umask 077; printf 'ALERT_URL=%s\n' "$URL" > "$ALERT")
+    echo "Alert set up. Testing with a backup now: the check should turn green."
+    MODE="" ;;
   ""|--local-only) ;;
   *) echo "unknown option: $MODE" >&2; exit 2 ;;
 esac
 
-[ -d "$DATA" ] || { echo "no data folder at $DATA" >&2; exit 1; }
+# Ping the alert service when this run ends, however it ends (an error stops the script early).
+ALERT_URL=""; MSG=""
+if [ "$MODE" != "--local-only" ] && [ -s "$ALERT" ]; then ALERT_URL=$(sed -n 's/^ALERT_URL=//p' "$ALERT" | tail -n1); fi
+ping_alert() {
+  if curl -fsS --retry 3 --connect-timeout 10 --max-time 30 -o /dev/null --data-raw "$2" "$ALERT_URL$1" 2>/dev/null; then
+    echo "alert service notified (${1:-ok})"
+  else
+    echo "could not reach the alert service" >&2
+  fi
+}
+on_exit() {
+  rc=$?
+  if [ -n "$ALERT_URL" ]; then
+    if [ "$rc" = 0 ]; then ping_alert "" "${MSG:-backup ok}"; else ping_alert /fail "${MSG:-backup stopped with an error (exit $rc)}"; fi
+  fi
+  return "$rc"
+}
+trap on_exit EXIT
+
+[ -d "$DATA" ] || { MSG="no data folder at $DATA"; echo "$MSG" >&2; exit 1; }
 mkdir -p "$DEST"
 chmod 700 "$DEST"
 
@@ -122,4 +159,5 @@ if [ "$OFF" != skip ]; then
     "$NOW" "$SIZE" "$KEEP" "$OFF" "$NOW" "${OKAT:-0}" "$ERR" > "$STATUS.part" && mv "$STATUS.part" "$STATUS"
 fi
 
+if [ "$OFF" = fail ]; then MSG="off-server copy failed: $ERR"; else MSG="backup ok: $NAME ($SIZE bytes), off-server copy: $OFF"; fi
 [ "$OFF" != fail ]                  # a failed upload marks the nightly run as failed
