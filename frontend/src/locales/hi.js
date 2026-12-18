@@ -1229,4 +1229,10 @@ export default {
   "Body weight and measurements. {0} sends your routines and always sees your workouts.": "शरीर का वज़न और माप। {0} आपके रूटीन भेजते हैं और आपकी वर्कआउट हमेशा देखते हैं।",
   "{0} removed the routines they had sent you.": "{0} ने आपको भेजे गए रूटीन हटा दिए।",
   "Member since {0}": "{0} से सदस्य",
+  "Note for {0}": "{0} के लिए नोट",
+  "For example: my knee hurt on the squat.": "उदाहरण: स्क्वैट में घुटने में दर्द हुआ।",
+  "{0} reads it. Your other notes stay private.": "{0} इसे पढ़ेंगे। आपके बाकी नोट निजी रहते हैं।",
+  "New note": "नया नोट",
+  "Notes from {0}": "{0} के नोट",
+  "{0} left you a note": "{0} ने आपके लिए एक नोट छोड़ा",
 }

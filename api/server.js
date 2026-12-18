@@ -71,7 +71,7 @@ const publicAccess = user => {
   return {
     role: roleOf(user), ...a,
     ...(a.client ? { trainerName: nameOf(a.trainerId), shareBody: !!user.shareBody } : {}),
-    ...(coach ? { coachName: coach.name, shareBody: !!user.shareBody } : {})
+    ...(coach ? { coachId: coach.id, coachName: coach.name, shareBody: !!user.shareBody } : {})
   };
 };
 const userJson = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(isAdmin(user) ? { role: roleOf(user) } : { role: roleOf(user), access: publicAccess(user) }) });
@@ -307,6 +307,18 @@ function directCoachOf(user) {
   const doc = readPtPlan(user.id);
   const by = doc && doc.bundle ? findUser(doc.by) : null;
   return by && isAdmin(by) ? by : null;
+}
+// Whoever this account's notes for a trainer go to: its trainer, or the admin sending its routines.
+const coachIdOf = user => user.trainerId || directCoachOf(user)?.id || null;
+// A workout's note for the trainer: { to, text, at }. Only the coach it was written to reads it,
+// so a client who changes trainer does not hand the old notes to the new one.
+const noteFor = (w, coachId) => w && w.ptNote && w.ptNote.to === coachId && typeof w.ptNote.text === 'string' && w.ptNote.text.trim() ? w.ptNote : null;
+function latestNoteFor(workouts, coachId) {
+  for (let i = workouts.length - 1; i >= 0; i--) {
+    const n = noteFor(workouts[i], coachId);
+    if (n) return { d: workouts[i].d, text: n.text.slice(0, 500), at: Number(n.at) || Date.parse(workouts[i].d) || 0 };
+  }
+  return null;
 }
 
 // What the admin sees about trainers and clients on a user row.
@@ -668,6 +680,7 @@ const routes = {
     body.state._rev = rev + 1;
     atomicWrite(stateFile(user.id), JSON.stringify(body.state));
     json(res, 200, { ok: true, ts: body.state._ts || null, rev: body.state._rev });
+    notifyNewNote(user, cur, body.state);
   },
 
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
@@ -936,7 +949,8 @@ const routes = {
         workouts: workouts.length, lastWorkout: workouts.length ? workouts[workouts.length - 1].d : null,
         last30: workouts.filter(w => w.d >= since).length, hasPlan: !!readPtPlan(u.id)?.bundle,
         stalled: stalledLifts(workouts, new Date().toISOString().slice(0, 10)).length,
-        ...(u.trainerId ? {} : { direct: true })
+        ...(u.trainerId ? {} : { direct: true }),
+        ...noteRow(workouts, me, u.id)
       };
     });
     const invites = trainer ? db.invites.filter(i => i.trainerId === me.id && !i.usedBy).map(i => ({ code: i.code, created: i.created })) : [];
@@ -1102,6 +1116,17 @@ const routes = {
     });
   },
 
+  // The coach has read a client's notes: the list stops flagging them until a newer one comes.
+  'POST /api/trainer/client/notes-seen': async (req, res) => {
+    const me = requireCoach(req, res); if (!me) return;
+    const body = await readBody(req);
+    const c = coachedBy(me, body.id);
+    if (!c) return json(res, 404, { error: 'no such client' });
+    me.notesSeen = { ...(me.notesSeen || {}), [c.id]: Date.now() };
+    saveDb();
+    json(res, 200, { ok: true });
+  },
+
   // A client's training history, for its trainer: workouts only, unless the client agreed to
   // share body weight and measurements too. Personal notes never leave the account.
   'GET /api/trainer/client/progress': async (req, res) => {
@@ -1109,7 +1134,7 @@ const routes = {
     const id = new URL(req.url, 'http://x').searchParams.get('id');
     const c = coachedBy(me, id);
     if (!c) return json(res, 404, { error: 'no such client' });
-    json(res, 200, clientProgress(readState(c.id) || {}, !!c.shareBody));
+    json(res, 200, clientProgress(readState(c.id) || {}, !!c.shareBody, me.id));
   },
 
   // The client's consent to show body weight and measurements to its trainer. Open while locked:
@@ -1148,7 +1173,7 @@ const PROGRESS_WORKOUTS = 200;
 // What a trainer may read of a client's state. Whitelisted field by field so nothing new in the
 // state (notes, settings, Coach data) reaches the trainer by accident; the body weight logged
 // with a workout counts as body data and follows the client's consent.
-function clientProgress(S, shareBody) {
+function clientProgress(S, shareBody, coachId) {
   const workouts = (S.workouts || []).slice(-PROGRESS_WORKOUTS).map(w => ({
     id: w.id, d: w.d, start: w.start, end: w.end, name: w.name || '',
     entries: (w.entries || []).map(e => ({
@@ -1159,7 +1184,8 @@ function clientProgress(S, shareBody) {
         return o;
       })
     })),
-    ...(shareBody && w.bw ? { bw: w.bw } : {})
+    ...(shareBody && w.bw ? { bw: w.bw } : {}),
+    ...(noteFor(w, coachId) ? { ptNote: { text: w.ptNote.text.slice(0, 500), at: Number(w.ptNote.at) || null } } : {})
   }));
   const used = new Set(workouts.flatMap(w => w.entries.map(e => e.id)));
   return {
@@ -1170,6 +1196,25 @@ function clientProgress(S, shareBody) {
     shareBody,
     body: shareBody ? { bodyweight: S.bodyweight || [], measures: S.measures || [] } : null
   };
+}
+
+// The client list's view of a client's notes to this coach: the latest, and whether it is unread.
+function noteRow(workouts, me, clientId) {
+  const note = latestNoteFor(workouts, me.id);
+  if (!note) return {};
+  return { note, noteUnread: note.at > ((me.notesSeen || {})[clientId] || 0) };
+}
+
+// A save that adds (or rewrites) a note for the coach: tell the coach, once per save.
+function notifyNewNote(user, before, after) {
+  const coachId = coachIdOf(user);
+  const coach = coachId && findUser(coachId);
+  if (!coach || coach.disabled) return;
+  const old = new Map(((before && before.workouts) || []).map(w => [w.id, noteFor(w, coachId)?.text]));
+  const fresh = (after.workouts || []).find(w => { const n = noteFor(w, coachId); return n && old.get(w.id) !== n.text; });
+  if (!fresh) return;
+  const lang = langOf(coach.id);
+  sendPush(coach.id, { title: tp(lang, '{0} left you a note', user.name), body: fresh.ptNote.text.slice(0, 140), tag: 'client-note-' + user.id, url: '#/trainer/' + encodeURIComponent(user.id) });
 }
 
 function notifyClientPlan(client, trainer, updated) {

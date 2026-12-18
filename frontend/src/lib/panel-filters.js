@@ -19,6 +19,8 @@ export function clientStatus(c, today = todayISO()) {
   if (c.paused) return { key: 'paused' }
   // An account the admin may coach (no trainer) is nobody's to follow up until it has routines.
   if (c.direct && !c.hasPlan) return { key: 'direct' }
+  // A note the coach has not read yet comes before everything else about the client.
+  if (c.noteUnread) return { key: 'note' }
   if (!c.hasPlan) return { key: 'noPlan' }
   if (!c.lastWorkout) return { key: 'idle', days: null }
   const days = daysSince(c.lastWorkout, today)
@@ -28,7 +30,7 @@ export function clientStatus(c, today = todayISO()) {
 
 const CLIENT_FILTERS = {
   all: () => true,
-  follow: s => s.key === 'noPlan' || s.key === 'idle' || s.key === 'stalled',
+  follow: s => s.key === 'note' || s.key === 'noPlan' || s.key === 'idle' || s.key === 'stalled',
   active: s => s.key === 'ok',
   paused: s => s.key === 'paused',
   direct: (s, c) => !!c.direct
@@ -43,7 +45,7 @@ export function clientCounts(list, today = todayISO()) {
 
 /** The clients a filter and a search show: ones to follow up first, then by last workout. */
 export function filterClients(list, { q = '', filter = 'all' } = {}, today = todayISO()) {
-  const rank = { noPlan: 0, idle: 0, stalled: 0, ok: 1, paused: 2, direct: 3 }
+  const rank = { note: -1, noPlan: 0, idle: 0, stalled: 0, ok: 1, paused: 2, direct: 3 }
   return list
     .map(c => ({ c, s: clientStatus(c, today) }))
     .filter(({ c, s }) => (CLIENT_FILTERS[filter] || CLIENT_FILTERS.all)(s, c) && matches(c.name, q))

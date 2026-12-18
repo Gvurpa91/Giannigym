@@ -1229,4 +1229,10 @@ export default {
   "Body weight and measurements. {0} sends your routines and always sees your workouts.": "Vücut ağırlığı ve ölçüler. {0} rutinlerini gönderir ve antrenmanlarını her zaman görür.",
   "{0} removed the routines they had sent you.": "{0}, sana gönderdiği rutinleri kaldırdı.",
   "Member since {0}": "{0} tarihinden beri üye",
+  "Note for {0}": "{0} için not",
+  "For example: my knee hurt on the squat.": "Örneğin: squat yaparken dizim ağrıdı.",
+  "{0} reads it. Your other notes stay private.": "{0} bunu okur. Diğer notların gizli kalır.",
+  "New note": "Yeni not",
+  "Notes from {0}": "{0} kişisinden notlar",
+  "{0} left you a note": "{0} sana bir not bıraktı",
 }

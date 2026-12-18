@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### A client's note to the trainer
+- After a workout (and later, in the workout's detail) a client with a trainer, or an account
+  the admin sends routines to, can write a note for them ("my knee hurt on the squat"). It is
+  stored on the workout as `ptNote: { to, text, at }`; every other note stays private.
+- The server shows a note only to the coach it was written to, so a client who changes trainer
+  does not hand old notes to the new one. A save that adds or rewrites a note sends that coach a
+  push ("Marco left you a note").
+- Client list: the latest note and whether it is unread (`note`, `noteUnread`; read state in
+  `notesSeen` on the coach, `POST /api/trainer/client/notes-seen`). An unread note puts the
+  client first, under "To follow up", with "New note" and a preview. The client's overview lists
+  the last five notes. Opening the client marks them read; the wide layout's automatic first
+  client does not.
+
 ### The admin as a trainer, for accounts without one
 - The admin gets "Clients" in the navigation and the same panel and editor as a trainer, listing
   the accounts that have no trainer (not trainers, not a trainer's clients). Drafts, templates,

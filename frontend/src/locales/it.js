@@ -1229,4 +1229,10 @@ export default {
   "Body weight and measurements. {0} sends your routines and always sees your workouts.": "Peso corporeo e misure. {0} ti manda le schede e vede sempre i tuoi allenamenti.",
   "{0} removed the routines they had sent you.": "{0} ha rimosso le schede che ti aveva mandato.",
   "Member since {0}": "Account dal {0}",
+  "Note for {0}": "Nota per {0}",
+  "For example: my knee hurt on the squat.": "Per esempio: mi faceva male il ginocchio sullo squat.",
+  "{0} reads it. Your other notes stay private.": "{0} la legge. Le altre tue note restano private.",
+  "New note": "Nuova nota",
+  "Notes from {0}": "Note di {0}",
+  "{0} left you a note": "{0} ti ha lasciato una nota",
 }
