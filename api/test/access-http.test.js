@@ -120,3 +120,19 @@ test('invites carry a role and starting months, and reject anything else', async
   assert.equal((await call('boss', 'POST', '/api/admin/invites/new', { months: 5 })).status, 400);
   assert.equal((await call('boss', 'POST', '/api/admin/invites/new', { role: 'owner' })).status, 400);
 });
+
+test('the admin list carries the last backup result written by scripts/backup.sh', async () => {
+  const file = path.join(DATA, 'backup-status.json');
+  assert.equal((await call('boss', 'GET', '/api/admin/users')).body.backup, null);
+  fs.writeFileSync(file, '{"localAt":1797584771,"localSize":226,"keep":14,"offsite":"fail","offsiteAt":1797584771,"offsiteOkAt":1797584709,"offsiteError":"curl: (22) 404"}\n');
+  const b = (await call('boss', 'GET', '/api/admin/users')).body.backup;
+  assert.deepEqual(b, { localAt: 1797584771000, localSize: 226, offsite: 'fail', offsiteAt: 1797584771000, offsiteOkAt: 1797584709000, offsiteError: 'curl: (22) 404' });
+  fs.writeFileSync(file, '{"localAt":1797584771,"offsite":"<script>","offsiteOkAt":0}');
+  const odd = (await call('boss', 'GET', '/api/admin/users')).body.backup;
+  assert.equal(odd.offsite, 'off');
+  assert.equal(odd.offsiteOkAt, null);
+  fs.writeFileSync(file, 'not json');
+  assert.equal((await call('boss', 'GET', '/api/admin/users')).body.backup, null);
+  fs.rmSync(file);
+  assert.equal((await call('old', 'GET', '/api/admin/users')).status, 403);
+});

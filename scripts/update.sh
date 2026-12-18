@@ -30,7 +30,7 @@ fi
 PORT=$(sed -n 's/^WEB_PORT=//p' .env 2>/dev/null | tail -n1); PORT=${PORT:-8080}
 
 echo "== backup"
-if [ -d data ]; then run sh scripts/backup.sh; else echo "no data/ yet, skipping"; fi
+if [ -d data ]; then run sh scripts/backup.sh --local-only; else echo "no data/ yet, skipping"; fi
 
 echo "== code"
 BEFORE=$(git rev-parse --short HEAD)

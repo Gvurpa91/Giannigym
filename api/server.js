@@ -24,6 +24,20 @@ import { startCadence } from './coach/cadence.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
+
+// Written by scripts/backup.sh after each run (times in seconds). null before the first run.
+function backupStatus() {
+  try {
+    const b = JSON.parse(fs.readFileSync(path.join(DATA, 'backup-status.json'), 'utf8'));
+    const ms = v => (Number(v) > 0 ? Number(v) * 1000 : null);
+    return {
+      localAt: ms(b.localAt), localSize: Number(b.localSize) || 0,
+      offsite: ['ok', 'fail', 'off'].includes(b.offsite) ? b.offsite : 'off',
+      offsiteAt: ms(b.offsiteAt), offsiteOkAt: ms(b.offsiteOkAt),
+      offsiteError: String(b.offsiteError || '').slice(0, 200)
+    };
+  } catch { return null; }
+}
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
 const RP_NAME = process.env.RP_NAME || 'G-Gym';
@@ -768,7 +782,7 @@ const routes = {
         live: livePresence(u.id)
       };
     });
-    json(res, 200, { users, invite_only: INVITE_ONLY, now: Date.now(), credits: creditTotal(db.grants) });
+    json(res, 200, { users, invite_only: INVITE_ONLY, now: Date.now(), credits: creditTotal(db.grants), backup: backupStatus() });
   },
 
   // Drill-down: full workout history + body-weight log for one user.
