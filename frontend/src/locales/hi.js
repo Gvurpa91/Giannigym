@@ -1235,4 +1235,5 @@ export default {
   "New note": "नया नोट",
   "Notes from {0}": "{0} के नोट",
   "{0} left you a note": "{0} ने आपके लिए एक नोट छोड़ा",
+  "Too many attempts. Try again in {0} min.": "बहुत ज़्यादा प्रयास। {0} मिनट बाद फिर से कोशिश करें।",
 }

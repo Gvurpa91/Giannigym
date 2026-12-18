@@ -1235,4 +1235,5 @@ export default {
   "New note": "Yeni not",
   "Notes from {0}": "{0} kişisinden notlar",
   "{0} left you a note": "{0} sana bir not bıraktı",
+  "Too many attempts. Try again in {0} min.": "Çok fazla deneme. {0} dk sonra tekrar dene.",
 }

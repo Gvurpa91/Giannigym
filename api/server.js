@@ -1,5 +1,6 @@
 /* opengym-api — passkey (WebAuthn) auth + per-user state storage for G-Gym
    No framework, JSON-file storage, signed session cookies.               */
+import { clientIp, LIMITED } from './rate-limit.js';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -332,9 +333,9 @@ function trainerInfo(u) {
   };
 }
 
-// 16 hex chars = 64 bits, up from 8 chars / 32 bits. The app has no rate limiting by design
-// (that's the reverse proxy's job) and /api/register/options tells a caller whether a code is
-// good, so the code itself has to be the thing that isn't worth guessing. Codes already in
+// 16 hex chars = 64 bits, up from 8 chars / 32 bits. /api/register/options tells a caller
+// whether a code is good, so the code itself has to be the thing that isn't worth guessing; the
+// per-address limit (rate-limit.js) only slows guessing down further. Codes already in
 // db.json keep working — validation is an exact string compare, never a length or format check.
 function newInviteCode() {
   let code;
@@ -1278,6 +1279,12 @@ http.createServer(async (req, res) => {
   const key = req.method + ' ' + url.pathname;
   const handler = routes[key];
   if (!handler) return json(res, 404, { error: 'not found' });
+  const lim = LIMITED[key];
+  const wait = lim ? lim.take(clientIp(req)) : 0;
+  if (wait) {
+    res.setHeader('Retry-After', String(wait));
+    return json(res, 429, { error: 'too many attempts — try again in ' + Math.ceil(wait / 60) + ' min', code: 'rate_limited', retryAfter: wait });
+  }
   try {
     if (!OPEN_WHEN_LOCKED.has(key)) {
       const u = readSession(req);

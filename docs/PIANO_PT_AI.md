@@ -104,8 +104,8 @@ dello storico (`lib/history.js`) sono funzioni pure con test. Questa è la parte
 - **Costo del payload**: ogni job di creazione può ricevere l'intera libreria (`library.json`, 126 KB)
   quando l'utente non indica attrezzatura. Stimo 30–45k token di input `[INFERITO]`. Senza prompt
   caching è la voce di costo dominante (§8).
-- **Nessun test di isolamento** tra account e nessuna rate-limit HTTP (delegata al reverse proxy per
-  scelta).
+- **Nessun test di isolamento** tra account. Il limite di tentativi c'è solo su accesso,
+  registrazione e recupero (`api/rate-limit.js`); il resto è delegato al reverse proxy.
 - **Dati sanitari**: campo libero "limitazioni" sincronizzato e incluso nei payload AI.
 - **AGPL v3**: ogni versione modificata esposta come servizio di rete deve pubblicare il sorgente. Vale
   anche per un deploy privato su Vercel se altri utenti vi accedono. `[VERIFICATO]` nel `LICENSE`.

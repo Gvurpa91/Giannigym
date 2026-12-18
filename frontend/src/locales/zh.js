@@ -1235,4 +1235,5 @@ export default {
   "New note": "新备注",
   "Notes from {0}": "来自 {0} 的备注",
   "{0} left you a note": "{0} 给你留了备注",
+  "Too many attempts. Try again in {0} min.": "尝试次数过多。请在 {0} 分钟后重试。",
 }
