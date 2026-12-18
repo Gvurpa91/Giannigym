@@ -71,6 +71,7 @@ function StatusTag({ status }) {
   if (s.key === 'noPlan') return <span className="tag st-warn">{t('No routines')}</span>
   if (s.key === 'idle') return <span className="tag st-warn">{s.days == null ? t('Not started') : t('Idle {0} d', s.days)}</span>
   if (s.key === 'stalled') return <span className="tag st-warn">{t('Load stalled')}</span>
+  if (s.key === 'direct') return <span className="tag st-off">{t('No trainer')}</span>
   return <span className="tag st-ok">{t('On track')}</span>
 }
 
@@ -135,18 +136,19 @@ function ClientPage({ client, wide, onChanged }) {
         <div style={{ minWidth: 0 }}>
           <h1 className="client-name">{client.name}</h1>
           <div className="sub row" style={{ gap: 8, flexWrap: 'wrap' }}><StatusTag status={client.status} />
-            {client.created && <span>{t('Client since {0}', fmtMonthYear(client.created))}</span>}</div>
+            {client.created && <span>{t(client.direct ? 'Member since {0}' : 'Client since {0}', fmtMonthYear(client.created))}</span>}</div>
         </div>
       </div>
       {wide && <Button variant="primary" icon="list" className="hdr-btn" disabled={!plan} onClick={assign}>{assigned ? t('Change routines') : t('Assign routines')}</Button>}
     </div>
 
     <Segmented className="client-tabs" value={sec} onChange={setSec}
-      options={SECTIONS.map(k => ({ value: k, label: t({ overview: 'Overview', routines: 'Routines', progress: 'Progress', manage: 'Manage' }[k]) }))} />
+      options={SECTIONS.filter(k => k !== 'manage' || !client.direct).map(k => ({ value: k, label: t({ overview: 'Overview', routines: 'Routines', progress: 'Progress', manage: 'Manage' }[k]) }))} />
     <div style={{ height: 14 }} />
 
     {sec === 'overview' && <>
       {client.status?.key === 'noPlan' && <div className="note warn">{t('{0} has no routines from you yet.', client.name)}</div>}
+      {client.direct && <div className="note">{t('{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.', client.name)}</div>}
       {client.status?.key === 'idle' && client.status.days != null && <div className="note warn">{t('No workout for {0} days.', client.status.days)}</div>}
       {stalled.slice(0, 3).map(x => <div key={x.id} className="note warn">
         <b className="capitalize">{exNameOf(P, x.id)}</b> {t(x.weeks === 1 ? 'stalled at {0} for {1} week.' : 'stalled at {0} for {1} weeks.', fmtNum(x.w) + ' ' + (P.unit || 'kg'), x.weeks)}
@@ -207,7 +209,7 @@ function ClientPage({ client, wide, onChanged }) {
   </div>
 }
 
-const FILTER_LABEL = { all: 'All', follow: 'To follow up', active: 'Active', paused: 'Paused' }
+const FILTER_LABEL = { all: 'All', follow: 'To follow up', active: 'Active', paused: 'Paused', direct: 'No trainer' }
 
 const limitMessage = e => (e.status === 409 && /limit/.test(e.message) ? t('Client limit reached. Ask the administrator to raise it.')
   : e.status === 409 ? t('Too many unused codes — revoke some first.') : e.message)
@@ -239,7 +241,7 @@ export default function Trainer() {
   const revoke = code => api('/api/trainer/invites/revoke', { method: 'POST', body: JSON.stringify({ code }) })
     .then(() => { toast(t('Code revoked')); load() }).catch(e => toast(e.message))
 
-  if (user?.role !== 'trainer') return null
+  if (user?.role !== 'trainer' && !user?.admin) return null
   const all = d?.clients || []
   const shown = filterClients(all, { q, filter })
   const counts = clientCounts(all)
@@ -248,17 +250,20 @@ export default function Trainer() {
   if (!wide && id) return current ? <ClientPage client={current} wide={false} onChanged={load} />
     : <div className="small dim">{d ? t('No such client.') : '…'}</div>
 
-  const sub = !d ? '' : (d.cap != null ? t('{0} of {1} active clients', d.active, d.cap)
+  const sub = !d ? '' : (!d.trainer ? t(counts.direct === 1 ? '1 account without a trainer' : '{0} accounts without a trainer', counts.direct)
+    : d.cap != null ? t('{0} of {1} active clients', d.active, d.cap)
     : t(d.active === 1 ? '1 active client' : '{0} active clients', d.active)) + (counts.follow ? ' · ' + t('{0} to follow up', counts.follow) : '')
+  // "No trainer" is a chip only when the list mixes the admin's own clients with such accounts.
+  const filterKeys = CLIENT_FILTER_KEYS.filter(k => (k !== 'direct' || (counts.direct > 0 && counts.direct < all.length)) && (k !== 'paused' || d?.trainer))
 
   const list = <div className="client-list">
     <div className="hdr">
       <div><h1>{t('Clients')}</h1><div className="sub">{sub}</div></div>
-      <Button variant="primary" size="sm" icon="plus" disabled={busy || !d} onClick={invite}>{t('Invite')}</Button>
+      {d?.trainer && <Button variant="primary" size="sm" icon="plus" disabled={busy} onClick={invite}>{t('Invite')}</Button>}
     </div>
     <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')} placeholder={t('Search by name')} aria-label={t('Search by name')} />
     <div className={'chips' + (wide ? ' wrap' : '')} role="group" aria-label={t('Filter')} style={{ margin: '12px 0' }}>
-      {CLIENT_FILTER_KEYS.map(k => <button key={k} className={'chip nocap' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+      {filterKeys.map(k => <button key={k} className={'chip nocap' + (filter === k ? ' on' : '')} aria-pressed={filter === k} onClick={() => setFilter(k)}>
         {t(FILTER_LABEL[k])} {counts[k]}</button>)}
     </div>
     <div className="list one">
@@ -273,7 +278,7 @@ export default function Trainer() {
         <StatusTag status={c.status} />
         {!wide && <Icon name="chevronRight" className="chev" />}
       </button>)}
-      {d && !all.length && <div className="empty">{t('No clients yet. Create an invite code and give it to your client.')}</div>}
+      {d && !all.length && <div className="empty">{d.trainer ? t('No clients yet. Create an invite code and give it to your client.') : t('No accounts without a trainer.')}</div>}
       {d && all.length > 0 && !shown.length && <div className="empty">{t('No client matches.')}</div>}
     </div>
 

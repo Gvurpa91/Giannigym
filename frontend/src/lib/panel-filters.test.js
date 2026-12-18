@@ -27,7 +27,16 @@ describe('clientStatus', () => {
 })
 
 describe('client list', () => {
-  it('counts each filter', () => expect(clientCounts(C, today)).toEqual({ all: 5, follow: 3, active: 1, paused: 1 }))
+  it('counts each filter', () => expect(clientCounts(C, today)).toEqual({ all: 5, follow: 3, active: 1, paused: 1, direct: 0 }))
+  it("an admin's account without a trainer is nobody's to follow up until it has routines", () => {
+    const D = [...C, { id: 'f', name: 'Giada', direct: true, hasPlan: false, lastWorkout: '2026-12-01' },
+      { id: 'g', name: 'Ugo', direct: true, hasPlan: true, lastWorkout: '2026-12-01' }]
+    expect(clientStatus(D[5], today).key).toBe('direct')
+    expect(clientStatus(D[6], today).key).toBe('idle')
+    expect(clientCounts(D, today)).toEqual({ all: 7, follow: 4, active: 1, paused: 1, direct: 2 })
+    expect(filterClients(D, {}, today).map(c => c.id).at(-1)).toBe('f')
+    expect(filterClients(D, { filter: 'direct' }, today).map(c => c.id)).toEqual(['g', 'f'])
+  })
   it('puts the ones to follow up first and paused last', () =>
     expect(filterClients(C, {}, today).map(c => c.id)).toEqual(['b', 'c', 'e', 'a', 'd']))
   it('filters and searches without accents or case', () => {

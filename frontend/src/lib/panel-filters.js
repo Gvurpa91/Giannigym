@@ -17,6 +17,8 @@ const matches = (name, q) => !q || norm(name).includes(norm(q.trim()))
  */
 export function clientStatus(c, today = todayISO()) {
   if (c.paused) return { key: 'paused' }
+  // An account the admin may coach (no trainer) is nobody's to follow up until it has routines.
+  if (c.direct && !c.hasPlan) return { key: 'direct' }
   if (!c.hasPlan) return { key: 'noPlan' }
   if (!c.lastWorkout) return { key: 'idle', days: null }
   const days = daysSince(c.lastWorkout, today)
@@ -28,22 +30,23 @@ const CLIENT_FILTERS = {
   all: () => true,
   follow: s => s.key === 'noPlan' || s.key === 'idle' || s.key === 'stalled',
   active: s => s.key === 'ok',
-  paused: s => s.key === 'paused'
+  paused: s => s.key === 'paused',
+  direct: (s, c) => !!c.direct
 }
 export const CLIENT_FILTER_KEYS = Object.keys(CLIENT_FILTERS)
 
 /** Counts per filter, for the chips. */
 export function clientCounts(list, today = todayISO()) {
   const st = list.map(c => clientStatus(c, today))
-  return Object.fromEntries(CLIENT_FILTER_KEYS.map(k => [k, st.filter(CLIENT_FILTERS[k]).length]))
+  return Object.fromEntries(CLIENT_FILTER_KEYS.map(k => [k, st.filter((s, i) => CLIENT_FILTERS[k](s, list[i])).length]))
 }
 
 /** The clients a filter and a search show: ones to follow up first, then by last workout. */
 export function filterClients(list, { q = '', filter = 'all' } = {}, today = todayISO()) {
-  const rank = { noPlan: 0, idle: 0, stalled: 0, ok: 1, paused: 2 }
+  const rank = { noPlan: 0, idle: 0, stalled: 0, ok: 1, paused: 2, direct: 3 }
   return list
     .map(c => ({ c, s: clientStatus(c, today) }))
-    .filter(({ c, s }) => (CLIENT_FILTERS[filter] || CLIENT_FILTERS.all)(s) && matches(c.name, q))
+    .filter(({ c, s }) => (CLIENT_FILTERS[filter] || CLIENT_FILTERS.all)(s, c) && matches(c.name, q))
     .sort((a, b) => rank[a.s.key] - rank[b.s.key] || String(b.c.lastWorkout || '').localeCompare(String(a.c.lastWorkout || '')) || norm(a.c.name).localeCompare(norm(b.c.name)))
     .map(({ c, s }) => ({ ...c, status: s }))
 }

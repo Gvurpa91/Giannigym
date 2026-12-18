@@ -1221,4 +1221,12 @@ export default {
   "Drag ⠿ to change the order, or drag an exercise in from the library.": "क्रम बदलने के लिए ⠿ खींचें, या लाइब्रेरी से एक्सरसाइज़ खींचकर लाएँ।",
   "No exercises yet — add one from the library on the right, or drag it here.": "अभी कोई एक्सरसाइज़ नहीं — दाईं ओर की लाइब्रेरी से जोड़ें या यहाँ खींचें।",
   "Search": "खोजें",
+  "No trainer": "बिना ट्रेनर",
+  "No accounts without a trainer.": "बिना ट्रेनर वाला कोई अकाउंट नहीं।",
+  "1 account without a trainer": "बिना ट्रेनर वाला 1 अकाउंट",
+  "{0} accounts without a trainer": "बिना ट्रेनर वाले {0} अकाउंट",
+  "{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.": "{0} का कोई ट्रेनर नहीं है। आप खुद रूटीन भेज सकते हैं: {0} उन्हें आपकी ओर से देखेगा और कभी भी अपने प्रोग्राम पर लौट सकता है। एक्सेस और क्रेडिट एडमिन पैनल में रहते हैं।",
+  "Body weight and measurements. {0} sends your routines and always sees your workouts.": "शरीर का वज़न और माप। {0} आपके रूटीन भेजते हैं और आपकी वर्कआउट हमेशा देखते हैं।",
+  "{0} removed the routines they had sent you.": "{0} ने आपको भेजे गए रूटीन हटा दिए।",
+  "Member since {0}": "{0} से सदस्य",
 }

@@ -46,7 +46,8 @@ export default function TabBar() {
   if (HIDDEN.includes(cur)) return null
   if (cur === 'workout' && S.active) return null
   const sec = SECTION[cur] || 'today'
-  const trainer = user?.role === 'trainer'
+  // The admin also builds routines, for accounts without a trainer.
+  const trainer = user?.role === 'trainer' || !!user?.admin
   const go = to => e => { e.preventDefault(); nav(to) }
   // The pill has no Settings tab: on a phone Settings is part of Today.
   const pillSec = sec === 'settings' || sec === 'admin' ? 'today' : sec

@@ -1221,4 +1221,12 @@ export default {
   "Drag ⠿ to change the order, or drag an exercise in from the library.": "拖动 ⠿ 更改顺序，或从动作库拖入动作。",
   "No exercises yet — add one from the library on the right, or drag it here.": "还没有动作 — 从右侧动作库添加，或拖到这里。",
   "Search": "搜索",
+  "No trainer": "无教练",
+  "No accounts without a trainer.": "没有无教练的账户。",
+  "1 account without a trainer": "1 个无教练账户",
+  "{0} accounts without a trainer": "{0} 个无教练账户",
+  "{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.": "{0} 没有教练。你可以亲自发送训练：{0} 会看到它们来自你，并随时可以回到自己的计划。访问权限和点数仍在管理面板中管理。",
+  "Body weight and measurements. {0} sends your routines and always sees your workouts.": "体重和围度。{0} 为你发送训练，并始终能看到你的训练记录。",
+  "{0} removed the routines they had sent you.": "{0} 移除了之前发给你的训练。",
+  "Member since {0}": "{0} 起成为会员",
 }

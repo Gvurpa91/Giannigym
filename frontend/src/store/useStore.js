@@ -245,7 +245,7 @@ export const useStore = create((set, get) => {
     async syncTrainerPlan() {
       const { user, S } = get()
       if (!user || user.admin || MOBILE || DEMO) return null
-      if (!user.access?.client && !(S.routines || []).some(fromTrainer)) return null
+      if (!user.access?.client && !user.access?.coachName && !(S.routines || []).some(fromTrainer)) return null
       try {
         const res = await api('/api/me/plan')
         const next = clone(get().S)

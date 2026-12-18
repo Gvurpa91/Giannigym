@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### The admin as a trainer, for accounts without one
+- The admin gets "Clients" in the navigation and the same panel and editor as a trainer, listing
+  the accounts that have no trainer (not trainers, not a trainer's clients). Drafts, templates,
+  ready-made programs and sending work the same; such an account shows "No trainer" until it has
+  routines, and has no Manage tab (its access stays in the admin panel).
+- Server: `requireCoach` and `coachedBy` let a trainer reach its own clients and the admin
+  reach accounts without a trainer on the plan, draft, template and progress endpoints; anyone
+  else is still a 404. `GET /api/trainer` marks such rows `direct` and returns `trainer: false`
+  and no invite codes to an admin who is not a trainer.
+- The account receives the routines like a trainer's client ("From Gianni"), keeps its own
+  access and credits, and can share body data with the admin by consent, as a client can with
+  its trainer (`access.coachName`, `POST /api/me/share-body`). Clearing the routines removes
+  them from the app; making the account a trainer ends them.
+- The removal notification names who removed the routines when it was the admin.
+
 ### Trainer: stalled loads, drag to reorder, exercise library in the editor (phase 3)
 - Stalled loads: a lift whose best estimated 1RM (Epley, completed sets) is 3 weeks old or more,
   while the client still does it (at least 4 sessions in 12 weeks, the last within 2 weeks, 2 or

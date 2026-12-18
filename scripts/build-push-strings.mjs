@@ -29,6 +29,7 @@ export const PUSH_KEYS = [
   '{0} updated your routines',
   'Open the app to see them.',
   'Your trainer removed the routines they had assigned you.',
+  '{0} removed the routines they had sent you.',
   'Your access ends soon',
   'Your access ends on {0}. Ask the administrator to renew it.',
   'Your access has ended',

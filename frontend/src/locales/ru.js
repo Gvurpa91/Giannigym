@@ -1221,4 +1221,12 @@ export default {
   "Drag ⠿ to change the order, or drag an exercise in from the library.": "Перетащите ⠿, чтобы изменить порядок, или перетащите упражнение из библиотеки.",
   "No exercises yet — add one from the library on the right, or drag it here.": "Упражнений пока нет — добавьте из библиотеки справа или перетащите сюда.",
   "Search": "Поиск",
+  "No trainer": "Без тренера",
+  "No accounts without a trainer.": "Нет аккаунтов без тренера.",
+  "1 account without a trainer": "1 аккаунт без тренера",
+  "{0} accounts without a trainer": "Аккаунтов без тренера: {0}",
+  "{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.": "У {0} нет тренера. Вы можете отправить тренировки сами: {0} увидит их от вас и в любой момент сможет вернуться к своей программе. Доступ и кредиты остаются в панели администратора.",
+  "Body weight and measurements. {0} sends your routines and always sees your workouts.": "Вес и замеры. {0} присылает вам тренировки и всегда видит ваши занятия.",
+  "{0} removed the routines they had sent you.": "{0} удалил(а) тренировки, которые вам отправлял(а).",
+  "Member since {0}": "Участник с {0}",
 }
