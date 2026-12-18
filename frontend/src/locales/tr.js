@@ -1213,4 +1213,12 @@ export default {
   "Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.": "{0} programı. Rutinleri ve günleri yalnızca antrenörün değiştirir; sen ağırlık, set ve alternatifleri ayarlayabilirsin.",
   "Build {0}’s program in the editor: it stays a draft until you send it.": "{0} programını düzenleyicide hazırla: gönderene kadar taslak kalır.",
   "Your trainer’s plan": "Antrenörünün programı",
+  "Load stalled": "Yük yerinde sayıyor",
+  "stalled at {0} for {1} week.": "{1} haftadır {0} seviyesinde.",
+  "stalled at {0} for {1} weeks.": "{1} haftadır {0} seviyesinde.",
+  "Drag to reorder": "Sıralamak için sürükle",
+  "Drag ⠿ to change the order.": "Sırayı değiştirmek için ⠿ simgesini sürükle.",
+  "Drag ⠿ to change the order, or drag an exercise in from the library.": "Sırayı değiştirmek için ⠿ simgesini sürükle ya da kütüphaneden bir egzersiz sürükle.",
+  "No exercises yet — add one from the library on the right, or drag it here.": "Henüz egzersiz yok — sağdaki kütüphaneden ekle ya da buraya sürükle.",
+  "Search": "Ara",
 }

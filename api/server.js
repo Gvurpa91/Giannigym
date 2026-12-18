@@ -14,6 +14,7 @@ import { routineIdOn, missedSession } from './schedule.js';
 import { grant, undoGrant, applyInvite, accessOf, roleOf, validRole, validStep, creditTotal,
   effectiveAccess, activeClients, cannotTakeClient, leaveTrainer, expiryNotice } from './access.js';
 import { validatePlanBundle } from './trainer-plan.js';
+import { stalledLifts } from './stalled.js';
 import { deleteBlocker, purgeAccount, nameMatches, createRecovery, findRecovery, completeRecovery, MAX_PASSKEYS } from './account.js';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
@@ -905,7 +906,8 @@ const routes = {
       return {
         id: u.id, name: u.name, created: u.created || null, paused: !!u.clientPaused, disabled: !!u.disabled,
         workouts: workouts.length, lastWorkout: workouts.length ? workouts[workouts.length - 1].d : null,
-        last30: workouts.filter(w => w.d >= since).length, hasPlan: !!readPtPlan(u.id)?.bundle
+        last30: workouts.filter(w => w.d >= since).length, hasPlan: !!readPtPlan(u.id)?.bundle,
+        stalled: stalledLifts(workouts, new Date().toISOString().slice(0, 10)).length
       };
     });
     const invites = db.invites.filter(i => i.trainerId === me.id && !i.usedBy).map(i => ({ code: i.code, created: i.created }));

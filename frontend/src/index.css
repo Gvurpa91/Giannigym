@@ -1497,11 +1497,21 @@ button.item{width:100%;text-align:left;font:inherit;color:inherit}
 .client-cta{position:sticky;bottom:calc(84px + var(--sab));margin-top:18px;z-index:5}
 .client-cta .btn{width:100%;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .editor-tools .btn{width:auto}
+.iconbtn.grip{width:28px;height:40px;border-radius:8px;background:none;color:var(--label-3);font-size:18px;margin:-4px 0 -4px -6px}
+.iconbtn.grip:active{transform:none;background:var(--surface-2)}
+.iconbtn.grip:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.sort-shift{transition:transform .15s ease}
+.sort-drag{position:relative;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.25);background:var(--surface)}
+.add-row{margin-top:8px}
+.editor-lib .bptiles{margin-top:10px}
+.editor-lib .item[draggable]{cursor:grab}
 .editor-routine .grow{min-width:0}
 @media (min-width:1000px){
   .editor-grid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:28px;align-items:start}
   .editor-side{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;padding-right:4px}
   .editor-side .card{margin-bottom:0}
+  .editor-grid.three{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(300px,360px)}
+  .editor-lib{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;margin-bottom:0}
 }
 .split-detail{min-width:0}
 @media (min-width:1000px){

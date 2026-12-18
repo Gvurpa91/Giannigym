@@ -1213,4 +1213,12 @@ export default {
   "Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.": "Plan od: {0}. Rutyny i dni zmienia tylko twój trener; ty możesz zmieniać ciężary, serie i zamienniki.",
   "Build {0}’s program in the editor: it stays a draft until you send it.": "Przygotuj plan dla: {0} w edytorze — pozostaje szkicem, dopóki go nie wyślesz.",
   "Your trainer’s plan": "Plan od trenera",
+  "Load stalled": "Ciężar stoi w miejscu",
+  "stalled at {0} for {1} week.": "stoi na {0} od {1} tygodnia.",
+  "stalled at {0} for {1} weeks.": "stoi na {0} od {1} tygodni.",
+  "Drag to reorder": "Przeciągnij, aby zmienić kolejność",
+  "Drag ⠿ to change the order.": "Przeciągnij ⠿, aby zmienić kolejność.",
+  "Drag ⠿ to change the order, or drag an exercise in from the library.": "Przeciągnij ⠿, aby zmienić kolejność, lub przeciągnij ćwiczenie z biblioteki.",
+  "No exercises yet — add one from the library on the right, or drag it here.": "Brak ćwiczeń — dodaj je z biblioteki po prawej lub przeciągnij tutaj.",
+  "Search": "Szukaj",
 }

@@ -11,18 +11,22 @@ const daysSince = (iso, today) => Math.round((Date.parse(today) - Date.parse(iso
 const norm = s => String(s || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const matches = (name, q) => !q || norm(name).includes(norm(q.trim()))
 
-/** Where a trainer's client stands: paused, without routines, idle for a week or more, or fine. */
+/**
+ * Where a trainer's client stands: paused, without routines, idle for a week or more, training
+ * but with a lift that stopped moving (c.stalled, lib/stalled.js counted on the server), or fine.
+ */
 export function clientStatus(c, today = todayISO()) {
   if (c.paused) return { key: 'paused' }
   if (!c.hasPlan) return { key: 'noPlan' }
   if (!c.lastWorkout) return { key: 'idle', days: null }
   const days = daysSince(c.lastWorkout, today)
-  return days >= IDLE_DAYS ? { key: 'idle', days } : { key: 'ok', days }
+  if (days >= IDLE_DAYS) return { key: 'idle', days }
+  return c.stalled > 0 ? { key: 'stalled', days, n: c.stalled } : { key: 'ok', days }
 }
 
 const CLIENT_FILTERS = {
   all: () => true,
-  follow: s => s.key === 'noPlan' || s.key === 'idle',
+  follow: s => s.key === 'noPlan' || s.key === 'idle' || s.key === 'stalled',
   active: s => s.key === 'ok',
   paused: s => s.key === 'paused'
 }
@@ -36,7 +40,7 @@ export function clientCounts(list, today = todayISO()) {
 
 /** The clients a filter and a search show: ones to follow up first, then by last workout. */
 export function filterClients(list, { q = '', filter = 'all' } = {}, today = todayISO()) {
-  const rank = { noPlan: 0, idle: 0, ok: 1, paused: 2 }
+  const rank = { noPlan: 0, idle: 0, stalled: 0, ok: 1, paused: 2 }
   return list
     .map(c => ({ c, s: clientStatus(c, today) }))
     .filter(({ c, s }) => (CLIENT_FILTERS[filter] || CLIENT_FILTERS.all)(s) && matches(c.name, q))

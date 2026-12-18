@@ -5,9 +5,12 @@ import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { uid, DAYS, DAYN } from '../lib/format.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr, allExercises, exMatches, equipmentOf } from '../lib/exercises.js'
 import { altsOf } from '../lib/alternatives.js'
-import { exLine, cleanupSg } from '../lib/history.js'
+import { exLine, cleanupSg, defaultConfig } from '../lib/history.js'
+import { suggestedRest } from '../lib/rest.js'
+import { useSortable, moveItem } from '../lib/useSortable.js'
+import ExerciseFilters from '../components/ExerciseFilters.jsx'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { useWide } from '../lib/useWide.js'
 import { ownPlans, planName } from '../lib/plans.js'
@@ -19,7 +22,7 @@ import { exercisePicker, exConfigSheet, glyphPicker, confirmSheet } from '../she
 import { Thumb } from '../components/Media.jsx'
 import LocalName from '../components/LocalName.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, Segmented, Switch, Row, SelectRow, TextField } from '../components/ui.jsx'
+import { Button, Segmented, Switch, Row, SelectRow, TextField, SearchField } from '../components/ui.jsx'
 
 // A trainer builds one client's program here: how it fills the week (rotation or fixed days),
 // its routines, bonus ones, every exercise with sets, load, rest and alternatives. Nothing
@@ -57,6 +60,11 @@ export default function ClientEditor() {
   const [sending, setSending] = useState(false)
   const timer = useRef(null)
   const pending = useRef(null)
+  // Three columns (program, routine, library) need a wide window; below it the library is the
+  // "Add exercise" sheet, as on a phone.
+  const withLibrary = useWide('(min-width: 1240px)')
+  const routineSort = useSortable(draft?.routines.length || 0, (from, to) => edit(d => { moveItem(d.routines, from, to) }))
+  const exSort = useSortable(draft?.routines.find(r => r.id === sel)?.ex.length || 0, (from, to) => editEx(ex => { moveItem(ex, from, to) }))
 
   useEffect(() => {
     let live = true
@@ -180,11 +188,7 @@ export default function ClientEditor() {
     setSel(r.id)
   }
   const editR = fn => edit(d => { fn(d.routines.find(x => x.id === sel)) })
-  const moveR = dir => edit(d => {
-    const i = d.routines.findIndex(x => x.id === sel), j = i + dir
-    if (i < 0 || j < 0 || j >= d.routines.length) return
-    ;[d.routines[i], d.routines[j]] = [d.routines[j], d.routines[i]]
-  })
+  const editEx = fn => editR(r => { fn(r.ex); cleanupSg(r.ex) })
   const deleteR = () => confirmSheet({
     title: t('Delete routine?'), message: t('“{0}” and its exercises will be removed.', routine.name), confirmText: t('Delete'), danger: true,
     onConfirm: () => {
@@ -201,8 +205,14 @@ export default function ClientEditor() {
     r.bonus = true
     Object.keys(d.week).forEach(k => { if (d.week[k] === r.id) delete d.week[k] })   // a bonus has no weekday
   })
-  const editEx = fn => editR(r => { fn(r.ex); cleanupSg(r.ex) })
-  const moveEx = (i, dir) => editEx(ex => { const j = i + dir; if (j < 0 || j >= ex.length) return; [ex[i], ex[j]] = [ex[j], ex[i]] })
+  // One click (or a drop) from the library: the usual starting values and a rest that suits the
+  // exercise; the trainer adjusts them by tapping the row.
+  const addFromLibrary = (ex, at) => editEx(list => {
+    const cfg = { id: ex.id, ...defaultConfig(ex.id) }
+    const rest = suggestedRest(cfg)
+    if (rest) cfg.rest = rest
+    list.splice(at == null ? list.length : at, 0, cfg)
+  })
 
   const header = <div className="hdr back">
     <button className="iconbtn" onClick={() => nav('/trainer/' + id)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
@@ -242,32 +252,51 @@ export default function ClientEditor() {
         options={[{ value: '', label: t('Rest') }, ...turn.map(r => ({ value: r.id, label: r.name || t('Routine') }))]} />)}</div>}
   </div>
 
+  // A row of a sortable list: the drag props merged with the row's own class and style.
+  const sortRow = (sortable, i, cls, extra = {}) => {
+    const p = sortable.row(i)
+    return { ...extra, 'data-sort': '', className: cls + (p.className ? ' ' + p.className : ''), style: p.style }
+  }
+  const grip = (sortable, i, label) => <button className="iconbtn grip" aria-label={label} title={label} {...sortable.handle(i)}><span aria-hidden="true">⠿</span></button>
+
   const routineList = <div>
     <h4 className="sec">{draft.mode === 'rotation' ? t('Routines, in rotation order') : t('Routines')}</h4>
-    <div className="list one">
-      {draft.routines.map(r => {
+    <div className="list one" ref={routineSort.ref}>
+      {draft.routines.map((r, i) => {
         const n = turn.indexOf(r)
-        return <button key={r.id} className={'item' + (r.id === sel ? ' sel' : '')} onClick={() => setSel(r.id)}>
+        return <div key={r.id} {...sortRow(routineSort, i, 'item' + (r.id === sel ? ' sel' : ''), { role: 'button', tabIndex: 0, onClick: () => setSel(r.id), onKeyDown: e => { if (e.key === 'Enter') setSel(r.id) } })}>
+          {grip(routineSort, i, t('Drag to reorder'))}
           <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
           <div className="grow" style={{ textAlign: 'left' }}>
             <div className="tt">{r.bonus ? '★ ' : draft.mode === 'rotation' && n >= 0 ? letter(n) + ' · ' : ''}{r.name || t('Routine')}</div>
             <div className="ss">{r.bonus ? t('Bonus — outside the rotation') : t(r.ex.length === 1 ? '{0} exercise' : '{0} exercises', r.ex.length)}</div>
           </div>
           {changed.has(r.id) && <span className="tag st-warn">{sent?.routines?.some(x => x.id === r.id) ? t('Edited') : t('New')}</span>}
-        </button>
+        </div>
       })}
-      <button className="item" onClick={addRoutine}><span className="lrow-i"><Icon name="plus" /></span><div className="grow" style={{ textAlign: 'left' }}><div className="tt">{t('New routine')}</div></div></button>
     </div>
+    <button className="item add-row" onClick={addRoutine}><span className="lrow-i"><Icon name="plus" /></span><div className="grow" style={{ textAlign: 'left' }}><div className="tt">{t('New routine')}</div></div></button>
   </div>
 
   const exChanged = routine ? changes.exChanged[routine.id] : null
-  const routineEditor = routine ? <div className="card editor-routine">
+  // Desktop: an exercise dragged in from the library lands where it is dropped.
+  const dropAt = e => {
+    const rows = [...(exSort.ref.current?.querySelectorAll(':scope > [data-sort]') || [])]
+    const i = rows.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2 })
+    return i < 0 ? rows.length : i
+  }
+  const onDrop = e => {
+    const id = e.dataTransfer.getData('application/x-ggym-ex')
+    if (!id) return
+    e.preventDefault()
+    const ex = allExercises(S).find(x => x.id === id)
+    if (ex) addFromLibrary(ex, dropAt(e))
+  }
+  const routineEditor = routine ? <div className="card editor-routine" onDragOver={e => { if (e.dataTransfer.types.includes('application/x-ggym-ex')) e.preventDefault() }} onDrop={onDrop}>
     <div className="row" style={{ gap: 8 }}>
       <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(routine.emoji, g => editR(r => { r.emoji = g }))}><Icon name={glyphOf(routine.emoji)} /></button>
       <input className="input grow" value={routine.name} aria-label={t('Routine name')} style={{ fontWeight: 600, fontSize: 18 }}
         onChange={e => { const v = e.target.value; editR(r => { r.name = v }) }} />
-      <button className="iconbtn" aria-label={t('Move up')} disabled={draft.routines[0]?.id === sel} onClick={() => moveR(-1)}><Icon name="chevronUp" /></button>
-      <button className="iconbtn" aria-label={t('Move down')} disabled={draft.routines.at(-1)?.id === sel} onClick={() => moveR(1)}><Icon name="chevronDown" /></button>
     </div>
     <div style={{ height: 10 }} />
     <div className="sect-b">
@@ -276,21 +305,19 @@ export default function ClientEditor() {
       </Row>
     </div>
     <div style={{ height: 12 }} />
-    {routine.ex.length ? <div className="list one">{routine.ex.map((e, i) => {
+    {routine.ex.length > 1 && <div className="small dim" style={{ margin: '0 2px 8px' }}>{withLibrary ? t('Drag ⠿ to change the order, or drag an exercise in from the library.') : t('Drag ⠿ to change the order.')}</div>}
+    {routine.ex.length ? <div className="list one" ref={exSort.ref}>{routine.ex.map((e, i) => {
       const ex = exOr(e.id)
-      return <div key={i} className="item" onClick={() => exConfigSheet(ex, e, cfg => editEx(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => editEx(x => { x.splice(i, 1) }), routine, true)}>
+      return <div key={i} {...sortRow(exSort, i, 'item', { onClick: () => exConfigSheet(ex, e, cfg => editEx(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => editEx(x => { x.splice(i, 1) }), routine, true) })}>
+        {grip(exSort, i, t('Drag to reorder'))}
         <Thumb ex={ex} />
         <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={e.id} /><div className="ss">{exLine(e, S.unit)}</div>
           {altsOf(e).length > 0 && <div className="ss alt-line"><Icon name="shuffle" /><span className="capitalize">{altsOf(e).map(a => exOr(a).n).join(' · ')}</span></div>}
           {exChanged?.has(i) && <span className="tag st-warn" style={{ marginTop: 4, display: 'inline-block' }}>{t('Edited')}</span>}</div>
-        <div style={{ display: 'flex', gap: 4, flex: 'none' }}>
-          <button className="iconbtn" aria-label={t('Move up')} style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); moveEx(i, -1) }}><Icon name="chevronUp" /></button>
-          <button className="iconbtn" aria-label={t('Move down')} style={{ width: 34, height: 34, borderRadius: 10, fontSize: 14 }} onClick={ev => { ev.stopPropagation(); moveEx(i, 1) }}><Icon name="chevronDown" /></button>
-        </div>
       </div>
-    })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{t('No exercises yet — add your first one.')}</div>}
+    })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{withLibrary ? t('No exercises yet — add one from the library on the right, or drag it here.') : t('No exercises yet — add your first one.')}</div>}
     <div style={{ height: 12 }} />
-    <Button variant="primary" icon="plus" onClick={() => exercisePicker(ex => exConfigSheet(ex, null, cfg => editEx(x => { x.push({ id: ex.id, ...cfg }) }), null, routine, true))}>{t('Add exercise')}</Button>
+    <Button variant={withLibrary ? 'tinted' : 'primary'} icon="plus" onClick={() => exercisePicker(ex => exConfigSheet(ex, null, cfg => editEx(x => { x.push({ id: ex.id, ...cfg }) }), null, routine, true))}>{t('Add exercise')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="danger" onClick={deleteR}>{t('Delete routine')}</Button>
   </div> : <div className="card"><div className="small muted">{t('Add a routine to start, or start from a template.')}</div></div>
@@ -299,15 +326,48 @@ export default function ClientEditor() {
     {header}
     {tools}
     {wide
-      ? <div className="editor-grid">
+      ? <div className={'editor-grid' + (withLibrary ? ' three' : '')}>
         <div className="editor-side">{program}{routineList}</div>
         <div>{routineEditor}</div>
+        {withLibrary && <Library S={S} onAdd={routine ? ex => addFromLibrary(ex) : null} />}
       </div>
       : <>{program}{routineList}<div style={{ height: 14 }} />{routineEditor}</>}
     {!wide && <div className="client-cta">
       <Button variant="primary" icon="upload" disabled={sending || (!changes.count && !!sent)} onClick={send}>{t('Send to {0}', name)}</Button>
     </div>}
   </div>
+}
+
+// The exercise library next to the routine (wide windows): search, body part and equipment as in
+// the "Add exercise" sheet. "+" adds to the open routine; on a computer a row can also be dragged
+// into it.
+function Library({ S, onAdd }) {
+  const [q, setQ] = useState('')
+  const [bp, setBp] = useState('')
+  const [eq, setEq] = useState('')
+  const [shown, setShown] = useState(40)
+  const ql = q.toLowerCase().trim()
+  const searched = allExercises(S).filter(e => exMatches(e, ql))
+  const base = searched.filter(e => !bp || e.bp === bp)
+  const eqOpts = equipmentOf(base)
+  const eqOn = eqOpts.includes(eq) ? eq : ''
+  const list = eqOn ? base.filter(e => e.eq === eqOn) : base
+  return <aside className="card editor-lib" aria-label={t('Exercise library')}>
+    <h2 style={{ margin: '0 0 10px' }}>{t('Exercise library')}</h2>
+    <SearchField value={q} placeholder={t('Search {0} exercises…', searched.length)} aria-label={t('Search')}
+      onChange={e => { setQ(e.target.value); setShown(40) }} onClear={() => setQ('')} />
+    <ExerciseFilters bp={bp} onBp={b => { setBp(b); setEq(''); setShown(40) }} bpBase={searched} usage={null}
+      eq={eqOn} onEq={x => { setEq(x); setShown(40) }} eqOpts={eqOpts} base={base} count={list.length} />
+    <div className="list one">
+      {list.slice(0, shown).map(ex => <div key={ex.id} className="item" draggable
+        onDragStart={e => { e.dataTransfer.setData('application/x-ggym-ex', ex.id); e.dataTransfer.effectAllowed = 'copy' }}>
+        <Thumb ex={ex} />
+        <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={ex.id} /><div className="ss">{t(ex.tg || ex.bp)} · {t(ex.eq)}</div></div>
+        <button className="iconbtn" disabled={!onAdd} aria-label={t('Add {0}', ex.n)} title={t('Add to routine')} onClick={() => onAdd && onAdd(ex)}><Icon name="plus" /></button>
+      </div>)}
+    </div>
+    {list.length > shown && <><div style={{ height: 8 }} /><Button size="sm" variant="tinted" onClick={() => setShown(n => n + 40)}>{t('Show more')}</Button></>}
+  </aside>
 }
 
 // Where a program can start from: the trainer's templates, its own plans, the ready-made ones.

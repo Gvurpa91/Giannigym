@@ -7,7 +7,8 @@ import { setsDone, workoutVolume } from './history.js'
 import { fmtNum } from './format.js'
 
 const DAY = 86400000
-const ts = w => w.start || Date.parse(w.d + 'T12:00:00')
+// By the workout's date, as the server counts them for the client list.
+const ts = w => (w.d ? Date.parse(w.d + 'T12:00:00') : w.start) || 0
 
 /** Workouts in the last 30 days, the weekly average over the last 8 weeks, the last date. */
 export function progressSummary(P, now = Date.now()) {
