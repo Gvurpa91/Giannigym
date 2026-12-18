@@ -1221,4 +1221,12 @@ export default {
   "Drag ⠿ to change the order, or drag an exercise in from the library.": "Arrasta ⠿ para mudar a ordem, ou arrasta um exercício da biblioteca.",
   "No exercises yet — add one from the library on the right, or drag it here.": "Ainda sem exercícios — adiciona um da biblioteca à direita, ou arrasta-o para aqui.",
   "Search": "Pesquisar",
+  "No trainer": "Sem treinador",
+  "No accounts without a trainer.": "Não há contas sem treinador.",
+  "1 account without a trainer": "1 conta sem treinador",
+  "{0} accounts without a trainer": "{0} contas sem treinador",
+  "{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.": "{0} não tem treinador. Podes enviar-lhe rotinas tu: {0} vê-as como tuas e pode sempre voltar ao seu próprio plano. O acesso e os créditos ficam no painel de administração.",
+  "Body weight and measurements. {0} sends your routines and always sees your workouts.": "Peso corporal e medidas. {0} envia-te as rotinas e vê sempre os teus treinos.",
+  "{0} removed the routines they had sent you.": "{0} removeu as rotinas que te tinha enviado.",
+  "Member since {0}": "Membro desde {0}",
 }

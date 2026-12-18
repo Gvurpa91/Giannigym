@@ -67,7 +67,12 @@ const accessNow = user => effectiveAccess(user, findUser);
 // a trainer's client also learns its trainer's name (for "ask Sara to renew").
 const publicAccess = user => {
   const a = accessNow(user);
-  return { role: roleOf(user), ...a, ...(a.client ? { trainerName: nameOf(a.trainerId), shareBody: !!user.shareBody } : {}) };
+  const coach = a.client ? null : directCoachOf(user);
+  return {
+    role: roleOf(user), ...a,
+    ...(a.client ? { trainerName: nameOf(a.trainerId), shareBody: !!user.shareBody } : {}),
+    ...(coach ? { coachName: coach.name, shareBody: !!user.shareBody } : {})
+  };
 };
 const userJson = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(isAdmin(user) ? { role: roleOf(user) } : { role: roleOf(user), access: publicAccess(user) }) });
 // An account whose paid time ran out keeps a session but can only sync, export its own data and
@@ -281,6 +286,27 @@ function requireTrainer(req, res) {
   if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
   if (roleOf(user) !== 'trainer') { json(res, 403, { error: 'forbidden' }); return null; }
   return user;
+}
+
+// Who may build and send someone's routines: a trainer for its own clients, and the admin for
+// accounts that have no trainer (not other trainers, not itself). Same 404 for everyone else.
+function requireCoach(req, res) {
+  const user = readSession(req);
+  if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
+  if (roleOf(user) !== 'trainer' && !isAdmin(user)) { json(res, 403, { error: 'forbidden' }); return null; }
+  return user;
+}
+const isDirectFor = (me, c) => isAdmin(me) && !c.trainerId && c.id !== me.id && roleOf(c) !== 'trainer' && !isAdmin(c);
+function coachedBy(me, id) {
+  const c = db.users.find(u => u.id === id);
+  return c && (c.trainerId === me.id || isDirectFor(me, c)) ? c : null;
+}
+// The admin who sends this trainer-less account its routines, while there are any.
+function directCoachOf(user) {
+  if (user.trainerId) return null;
+  const doc = readPtPlan(user.id);
+  const by = doc && doc.bundle ? findUser(doc.by) : null;
+  return by && isAdmin(by) ? by : null;
 }
 
 // What the admin sees about trainers and clients on a user row.
@@ -801,7 +827,8 @@ const routes = {
     if (u.trainerId) return json(res, 400, { error: "a trainer's client cannot change role — detach it first" });
     const clients = db.users.filter(c => c.trainerId === u.id).length;
     if (body.role === 'user' && clients) return json(res, 409, { error: 'this trainer still has ' + clients + ' client(s)' });
-    if (body.role === 'user') { delete u.role; delete u.clientCap; } else u.role = body.role;
+    if (body.role === 'user') { delete u.role; delete u.clientCap; }
+    else { u.role = body.role; if (directCoachOf(u)) { dropPtPlan(u.id); delete u.shareBody; } }
     saveDb();
     json(res, 200, { ok: true, id: u.id, role: roleOf(u) });
   },
@@ -898,8 +925,9 @@ const routes = {
   // A trainer sees and manages only the clients that signed up with one of its own codes. Another
   // trainer's client answers 404, the same as an account that does not exist.
   'GET /api/trainer': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
-    const clients = db.users.filter(u => u.trainerId === me.id).map(u => {
+    const me = requireCoach(req, res); if (!me) return;
+    const trainer = roleOf(me) === 'trainer';
+    const clients = db.users.filter(u => u.trainerId === me.id || isDirectFor(me, u)).map(u => {
       const S = readState(u.id) || {};
       const workouts = S.workouts || [];
       const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
@@ -907,11 +935,12 @@ const routes = {
         id: u.id, name: u.name, created: u.created || null, paused: !!u.clientPaused, disabled: !!u.disabled,
         workouts: workouts.length, lastWorkout: workouts.length ? workouts[workouts.length - 1].d : null,
         last30: workouts.filter(w => w.d >= since).length, hasPlan: !!readPtPlan(u.id)?.bundle,
-        stalled: stalledLifts(workouts, new Date().toISOString().slice(0, 10)).length
+        stalled: stalledLifts(workouts, new Date().toISOString().slice(0, 10)).length,
+        ...(u.trainerId ? {} : { direct: true })
       };
     });
-    const invites = db.invites.filter(i => i.trainerId === me.id && !i.usedBy).map(i => ({ code: i.code, created: i.created }));
-    json(res, 200, { clients, invites, cap: Number.isInteger(me.clientCap) ? me.clientCap : null, active: activeClients(db.users, me.id).length, access: accessNow(me) });
+    const invites = trainer ? db.invites.filter(i => i.trainerId === me.id && !i.usedBy).map(i => ({ code: i.code, created: i.created })) : [];
+    json(res, 200, { clients, invites, trainer, cap: Number.isInteger(me.clientCap) ? me.clientCap : null, active: activeClients(db.users, me.id).length, access: accessNow(me) });
   },
 
   'POST /api/trainer/invites/new': async (req, res) => {
@@ -958,18 +987,18 @@ const routes = {
   // Routines assigned to one client. Assigning replaces the whole set (the trainer's version
   // wins on the client, see trainer-plan.js); clearing removes them from the client's app.
   'GET /api/trainer/client/plan': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const id = new URL(req.url, 'http://x').searchParams.get('id');
-    const c = db.users.find(u => u.id === id && u.trainerId === me.id);
+    const c = coachedBy(me, id);
     if (!c) return json(res, 404, { error: 'no such client' });
     const doc = readPtPlan(c.id);
     json(res, 200, { plan: ptPlanSummary(doc), routineIds: doc && doc.bundle ? doc.bundle.routines.map(r => r.id) : [], hasWeek: !!(doc && doc.bundle && Object.keys(doc.bundle.week).length) });
   },
 
   'PUT /api/trainer/client/plan': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const body = await readBody(req);
-    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    const c = coachedBy(me, body.id);
     if (!c) return json(res, 404, { error: 'no such client' });
     const doc = writePtPlan(c.id, me.id, validatePlanBundle(body.bundle));
     try { fs.unlinkSync(ptDraftFile(c.id)); } catch {}
@@ -978,9 +1007,9 @@ const routes = {
   },
 
   'POST /api/trainer/client/plan/clear': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const body = await readBody(req);
-    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    const c = coachedBy(me, body.id);
     if (!c) return json(res, 404, { error: 'no such client' });
     if (readPtPlan(c.id)?.bundle) { writePtPlan(c.id, me.id, null); notifyClientPlan(c, me, false); }
     json(res, 200, { plan: null });
@@ -988,9 +1017,9 @@ const routes = {
 
   // The editor of one client's routines: the trainer's draft, if any, and what was last sent.
   'GET /api/trainer/client/draft': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const id = new URL(req.url, 'http://x').searchParams.get('id');
-    const c = db.users.find(u => u.id === id && u.trainerId === me.id);
+    const c = coachedBy(me, id);
     if (!c) return json(res, 404, { error: 'no such client' });
     const d = readPtDraft(c.id, me.id);
     const sent = readPtPlan(c.id);
@@ -1001,9 +1030,9 @@ const routes = {
   },
 
   'PUT /api/trainer/client/draft': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const body = await readBody(req);
-    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    const c = coachedBy(me, body.id);
     if (!c) return json(res, 404, { error: 'no such client' });
     const doc = { trainerId: me.id, updatedAt: new Date().toISOString(), bundle: validatePlanBundle(body.bundle, { draft: true }) };
     atomicWrite(ptDraftFile(c.id), JSON.stringify(doc));
@@ -1011,22 +1040,22 @@ const routes = {
   },
 
   'POST /api/trainer/client/draft/clear': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const body = await readBody(req);
-    const c = db.users.find(u => u.id === body.id && u.trainerId === me.id);
+    const c = coachedBy(me, body.id);
     if (!c) return json(res, 404, { error: 'no such client' });
     if (readPtDraft(c.id, me.id)) { try { fs.unlinkSync(ptDraftFile(c.id)); } catch {} }
     json(res, 200, { draft: null });
   },
 
   'GET /api/trainer/templates': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     json(res, 200, { templates: readTemplates(me.id) });
   },
 
   // Save a template: a new one, or (with the id of one) replace it.
   'PUT /api/trainer/templates': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const body = await readBody(req);
     const name = String(body.name || '').trim().slice(0, 80);
     if (!name) return json(res, 400, { error: 'a template needs a name' });
@@ -1045,7 +1074,7 @@ const routes = {
   },
 
   'POST /api/trainer/templates/delete': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const body = await readBody(req);
     const list = readTemplates(me.id);
     const next = list.filter(x => x.id !== body.id);
@@ -1059,7 +1088,13 @@ const routes = {
   'GET /api/me/plan': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    if (!user.trainerId) return json(res, 200, { client: false, plan: null });
+    if (!user.trainerId) {
+      // No trainer: routines can still come from the admin, sent and removed like a trainer's.
+      const doc = readPtPlan(user.id);
+      const by = doc ? findUser(doc.by) : null;
+      if (!by || !isAdmin(by)) return json(res, 200, { client: false, plan: null });
+      return json(res, 200, { client: true, plan: doc.bundle ? { version: doc.version, updatedAt: doc.updatedAt, byName: by.name, bundle: doc.bundle } : null });
+    }
     const doc = readPtPlan(user.id);
     json(res, 200, {
       client: true,
@@ -1070,9 +1105,9 @@ const routes = {
   // A client's training history, for its trainer: workouts only, unless the client agreed to
   // share body weight and measurements too. Personal notes never leave the account.
   'GET /api/trainer/client/progress': async (req, res) => {
-    const me = requireTrainer(req, res); if (!me) return;
+    const me = requireCoach(req, res); if (!me) return;
     const id = new URL(req.url, 'http://x').searchParams.get('id');
-    const c = db.users.find(u => u.id === id && u.trainerId === me.id);
+    const c = coachedBy(me, id);
     if (!c) return json(res, 404, { error: 'no such client' });
     json(res, 200, clientProgress(readState(c.id) || {}, !!c.shareBody));
   },
@@ -1082,7 +1117,7 @@ const routes = {
   'POST /api/me/share-body': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    if (!user.trainerId) return json(res, 400, { error: 'this account has no trainer' });
+    if (!user.trainerId && !directCoachOf(user)) return json(res, 400, { error: 'this account has no trainer' });
     const body = await readBody(req);
     if (body.on === true) user.shareBody = true; else delete user.shareBody;
     saveDb();
@@ -1142,7 +1177,7 @@ function notifyClientPlan(client, trainer, updated) {
   const lang = langOf(client.id);
   sendPush(client.id, updated
     ? { title: tp(lang, '{0} updated your routines', trainer.name), body: tp(lang, 'Open the app to see them.'), tag: 'trainer-plan', url: '#/plan' }
-    : { title: tp(lang, 'Your trainer removed the routines they had assigned you.'), body: '', tag: 'trainer-plan', url: '#/plan' });
+    : { title: client.trainerId ? tp(lang, 'Your trainer removed the routines they had assigned you.') : tp(lang, '{0} removed the routines they had sent you.', trainer.name), body: '', tag: 'trainer-plan', url: '#/plan' });
 }
 
 // A date in the recipient's language, e.g. "22 dicembre 2026". Node ships full ICU.

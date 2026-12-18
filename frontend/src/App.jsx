@@ -64,6 +64,7 @@ function Shell() {
   const authed = user || isGuest
   // Paid time ran out: the app is replaced by a screen that can only export, re-check or sign out.
   const locked = !!user && !user.admin && !!user.access?.expired
+  const coach = user?.role === 'trainer' || !!user?.admin
   // A trainer's client picks up the routines its trainer assigned (also after being unlocked).
   const syncTrainerPlan = useStore(s => s.syncTrainerPlan)
   const toast = useUI(s => s.toast)
@@ -103,9 +104,9 @@ function Shell() {
               <Route path="/coach" element={<Coach />} />
               <Route path="/coach/intake" element={<CoachIntake />} />
               <Route path="/coach/proposal" element={<CoachProposal />} />
-              <Route path="/trainer" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
-              <Route path="/trainer/:id" element={user?.role === 'trainer' ? <Trainer /> : <Navigate to="/home" replace />} />
-              <Route path="/trainer/:id/edit" element={user?.role === 'trainer' ? <ClientEditor /> : <Navigate to="/home" replace />} />
+              <Route path="/trainer" element={coach ? <Trainer /> : <Navigate to="/home" replace />} />
+              <Route path="/trainer/:id" element={coach ? <Trainer /> : <Navigate to="/home" replace />} />
+              <Route path="/trainer/:id/edit" element={coach ? <ClientEditor /> : <Navigate to="/home" replace />} />
               <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>

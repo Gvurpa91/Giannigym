@@ -1221,4 +1221,12 @@ export default {
   "Drag ⠿ to change the order, or drag an exercise in from the library.": "Sırayı değiştirmek için ⠿ simgesini sürükle ya da kütüphaneden bir egzersiz sürükle.",
   "No exercises yet — add one from the library on the right, or drag it here.": "Henüz egzersiz yok — sağdaki kütüphaneden ekle ya da buraya sürükle.",
   "Search": "Ara",
+  "No trainer": "Antrenörsüz",
+  "No accounts without a trainer.": "Antrenörü olmayan hesap yok.",
+  "1 account without a trainer": "Antrenörü olmayan 1 hesap",
+  "{0} accounts without a trainer": "Antrenörü olmayan {0} hesap",
+  "{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.": "{0} kişisinin antrenörü yok. Rutinleri sen gönderebilirsin: {0} bunları senden gelmiş olarak görür ve istediğinde kendi programına dönebilir. Erişim ve krediler yönetim panelinde kalır.",
+  "Body weight and measurements. {0} sends your routines and always sees your workouts.": "Vücut ağırlığı ve ölçüler. {0} rutinlerini gönderir ve antrenmanlarını her zaman görür.",
+  "{0} removed the routines they had sent you.": "{0}, sana gönderdiği rutinleri kaldırdı.",
+  "Member since {0}": "{0} tarihinden beri üye",
 }

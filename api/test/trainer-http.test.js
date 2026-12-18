@@ -26,7 +26,8 @@ const users = [
   { id: 'c2', name: 'Luca', trainerId: 'pt2' },
   { id: 'c3', name: 'Anna', trainerId: 'ptold' },
   { id: 'c4', name: 'Paolo', trainerId: 'ptgrace' },
-  { id: 'solo', name: 'Solo' }
+  { id: 'solo', name: 'Solo' },
+  { id: 'solo2', name: 'Giada', access: { unlimited: true } }
 ];
 let srv;
 
@@ -296,4 +297,49 @@ test('an update and a removal each bump the version; leaving the trainer drops t
   await call('boss', 'POST', '/api/admin/user/grant', { id: 'c1', months: 1 });
   assert.deepEqual((await call('c1', 'GET', '/api/me/plan')).body, { client: false, plan: null });
   assert.equal(fs.existsSync(path.join(DATA, 'ptplan-c1.json')), false);
+});
+
+test('the admin builds routines for accounts without a trainer, never for a trainer\'s client', async () => {
+  // the admin's list: accounts with no trainer (not trainers, not the admin), marked direct
+  const list = await call('boss', 'GET', '/api/trainer');
+  assert.equal(list.status, 200);
+  const ids = list.body.clients.map(c => c.id);
+  assert.ok(ids.includes('solo2'));
+  for (const no of ['boss', 'pt', 'pt2', 'ptold', 'c4']) assert.ok(!ids.includes(no), no);
+  assert.equal(list.body.clients.find(c => c.id === 'solo2').direct, true);
+  assert.equal(list.body.trainer, false);
+  assert.deepEqual(list.body.invites, []);
+  // a trainer's client is the trainer's: 404 for the admin; and a trainer cannot reach solo2
+  assert.equal((await call('boss', 'PUT', '/api/trainer/client/plan', { id: 'c4', bundle })).status, 404);
+  assert.equal((await call('pt', 'GET', '/api/trainer/client/draft?id=solo2')).status, 404);
+  assert.equal((await call('boss', 'GET', '/api/trainer/client/draft?id=pt')).status, 404);
+  // draft, then send
+  assert.equal((await call('boss', 'PUT', '/api/trainer/client/draft', { id: 'solo2', bundle })).status, 200);
+  const put = await call('boss', 'PUT', '/api/trainer/client/plan', { id: 'solo2', bundle });
+  assert.equal(put.status, 200);
+  assert.equal((await call('boss', 'GET', '/api/trainer/client/draft?id=solo2')).body.draft, null);
+  const me = await call('solo2', 'GET', '/api/me/plan');
+  assert.equal(me.body.client, true);
+  assert.equal(me.body.plan.byName, 'Boss');
+  const acc = (await call('solo2', 'GET', '/api/me')).body.user.access;
+  assert.equal(acc.coachName, 'Boss');
+  assert.equal(acc.client, undefined, 'its access is still its own');
+  // body data: only with consent, as with a trainer
+  assert.equal((await call('boss', 'GET', '/api/trainer/client/progress?id=solo2')).body.body, null);
+  assert.equal((await call('solo2', 'POST', '/api/me/share-body', { on: true })).status, 200);
+  assert.equal((await call('boss', 'GET', '/api/trainer/client/progress?id=solo2')).body.shareBody, true);
+  // templates work for the admin too
+  assert.equal((await call('boss', 'PUT', '/api/trainer/templates', { name: 'Base', bundle })).status, 200);
+  // removal reaches the app as "removed", then nothing more
+  assert.equal((await call('boss', 'POST', '/api/trainer/client/plan/clear', { id: 'solo2' })).status, 200);
+  const gone = await call('solo2', 'GET', '/api/me/plan');
+  assert.equal(gone.body.client, true);
+  assert.equal(gone.body.plan, null);
+  assert.equal((await call('solo2', 'GET', '/api/me')).body.user.access.coachName, undefined);
+  // made a trainer: the admin's routines end
+  await call('boss', 'PUT', '/api/trainer/client/plan', { id: 'solo2', bundle });
+  assert.equal((await call('boss', 'POST', '/api/admin/user/role', { id: 'solo2', role: 'trainer' })).status, 200);
+  assert.equal(fs.existsSync(path.join(DATA, 'ptplan-solo2.json')), false);
+  assert.deepEqual((await call('solo2', 'GET', '/api/me/plan')).body, { client: false, plan: null });
+  assert.ok(!(await call('boss', 'GET', '/api/trainer')).body.clients.some(c => c.id === 'solo2'));
 });

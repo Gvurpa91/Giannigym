@@ -43,9 +43,10 @@ function ShareBodyRow({ user, setUser, toast }) {
     api('/api/me/share-body', { method: 'POST', body: JSON.stringify({ on: v }) })
       .then(r => setUser(r.user)).catch(e => toast(e.message)).finally(() => setBusy(false))
   }
-  return <Row icon="scale" iconTint="var(--blue)" title={t('Share body data with {0}', user.access.trainerName || t('your trainer'))}
-    subtitle={t('Body weight and measurements. Your trainer always sees your workouts.')}>
-    <Switch label={t('Share body data with {0}', user.access.trainerName || t('your trainer'))} checked={on} disabled={busy} onChange={toggle} />
+  const who = user.access.trainerName || user.access.coachName || t('your trainer')
+  return <Row icon="scale" iconTint="var(--blue)" title={t('Share body data with {0}', who)}
+    subtitle={user.access.client ? t('Body weight and measurements. Your trainer always sees your workouts.') : t('Body weight and measurements. {0} sends your routines and always sees your workouts.', who)}>
+    <Switch label={t('Share body data with {0}', who)} checked={on} disabled={busy} onChange={toggle} />
   </Row>
 }
 
@@ -126,7 +127,7 @@ export default function Settings() {
         <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Signed in with passkey — data syncs to this profile.')} />
         {!user.admin && user.access && <AccessRow user={user} />}
         {!user.admin && user.role === 'trainer' && <Row icon="person" iconTint="var(--acc)" title={t('My clients')} accessory="chevron" onClick={() => nav('/trainer')} />}
-        {!user.admin && user.access?.client && <ShareBodyRow user={user} setUser={setUser} toast={toast} />}
+        {!user.admin && (user.access?.client || user.access?.coachName) && <ShareBodyRow user={user} setUser={setUser} toast={toast} />}
         {!user.admin && user.access?.client && <Row icon="signOut" iconTint="var(--red)" title={t('Leave trainer')} danger onClick={() => confirmLeaveTrainer({ user, setUser, toast })} />}
         {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
         <Row icon="key" iconTint="var(--blue)" title={t('Add a passkey')} subtitle={t('For a new phone or another device. Your current passkeys keep working.')} accessory="chevron" onClick={addPasskey} />

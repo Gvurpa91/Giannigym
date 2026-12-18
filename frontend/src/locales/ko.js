@@ -1221,4 +1221,12 @@ export default {
   "Drag ⠿ to change the order, or drag an exercise in from the library.": "⠿를 끌어 순서를 바꾸거나 라이브러리에서 운동을 끌어오세요.",
   "No exercises yet — add one from the library on the right, or drag it here.": "아직 운동이 없습니다 — 오른쪽 라이브러리에서 추가하거나 여기로 끌어오세요.",
   "Search": "검색",
+  "No trainer": "트레이너 없음",
+  "No accounts without a trainer.": "트레이너가 없는 계정이 없습니다.",
+  "1 account without a trainer": "트레이너 없는 계정 1개",
+  "{0} accounts without a trainer": "트레이너 없는 계정 {0}개",
+  "{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.": "{0}님은 트레이너가 없습니다. 직접 루틴을 보낼 수 있습니다. {0}님에게는 보낸 사람으로 표시되며 언제든 자신의 계획으로 돌아갈 수 있습니다. 접근 권한과 크레딧은 관리자 패널에서 관리합니다.",
+  "Body weight and measurements. {0} sends your routines and always sees your workouts.": "체중과 신체 치수. {0}님이 루틴을 보내며 운동 기록은 항상 볼 수 있습니다.",
+  "{0} removed the routines they had sent you.": "{0}님이 보냈던 루틴을 삭제했습니다.",
+  "Member since {0}": "{0}부터 회원",
 }
