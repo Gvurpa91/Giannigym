@@ -72,6 +72,7 @@ function StatusTag({ status }) {
   if (s.key === 'idle') return <span className="tag st-warn">{s.days == null ? t('Not started') : t('Idle {0} d', s.days)}</span>
   if (s.key === 'stalled') return <span className="tag st-warn">{t('Load stalled')}</span>
   if (s.key === 'direct') return <span className="tag st-off">{t('No trainer')}</span>
+  if (s.key === 'note') return <span className="tag st-warn">{t('New note')}</span>
   return <span className="tag st-ok">{t('On track')}</span>
 }
 
@@ -86,7 +87,7 @@ const SECTIONS = ['overview', 'routines', 'progress', 'manage']
 
 /** One client's page: Overview, Routines, Progress and Manage. On a phone it is a screen of its
     own (back goes to the list); on a computer it sits next to the list. */
-function ClientPage({ client, wide, onChanged }) {
+function ClientPage({ client, wide, onChanged, picked = true }) {
   const nav = useNavigate()
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
@@ -100,6 +101,11 @@ function ClientPage({ client, wide, onChanged }) {
     loadPlan()
     api('/api/trainer/client/progress?id=' + encodeURIComponent(id)).then(setP).catch(e => toast(e.message))
   }, [id])
+  // Opening the client reads its notes: the list stops flagging them. Not when the wide layout
+  // just shows the first client of the list, or the flag would vanish before anyone saw it.
+  useEffect(() => {
+    if (client.noteUnread && picked) api('/api/trainer/client/notes-seen', { method: 'POST', body: JSON.stringify({ id }) }).then(onChanged).catch(() => {})
+  }, [id, picked, client.noteUnread])
 
   // The program is built in the editor (views/ClientEditor.jsx): routines, days, rotation, drafts.
   const assign = () => nav('/trainer/' + id + '/edit')
@@ -117,6 +123,7 @@ function ClientPage({ client, wide, onChanged }) {
   const sum = P && P.workouts.length ? progressSummary(P) : null
   const stalled = P ? stalledLifts(P.workouts, todayISO()) : []
   const recent = P ? recentWorkouts(P).slice(0, 3) : []
+  const notes = P ? P.workouts.filter(w => w.ptNote).slice(-5).reverse() : []
   const assigned = plan?.plan
   const routinesCard = !plan ? <div className="small dim">…</div> : assigned
     ? <div className="card" style={{ padding: '6px 14px' }}>
@@ -150,6 +157,15 @@ function ClientPage({ client, wide, onChanged }) {
       {client.status?.key === 'noPlan' && <div className="note warn">{t('{0} has no routines from you yet.', client.name)}</div>}
       {client.direct && <div className="note">{t('{0} has no trainer. You can send routines yourself: {0} sees them as coming from you and can still go back to their own plan. Access and credits stay in the admin panel.', client.name)}</div>}
       {client.status?.key === 'idle' && client.status.days != null && <div className="note warn">{t('No workout for {0} days.', client.status.days)}</div>}
+      {notes.length > 0 && <>
+        <h4 className="sec">{t('Notes from {0}', client.name)}</h4>
+        <div className="card" style={{ padding: '6px 14px', marginBottom: 14 }}>
+          {notes.map(w => <div key={w.id} style={{ padding: '9px 0', borderBottom: '1px solid var(--sep)' }}>
+            <div className="small dim">{fmtDate(w.d)} · {w.name || t('Workout')}</div>
+            <div style={{ whiteSpace: 'pre-wrap', marginTop: 2 }}>{w.ptNote.text}</div>
+          </div>)}
+        </div>
+      </>}
       {stalled.slice(0, 3).map(x => <div key={x.id} className="note warn">
         <b className="capitalize">{exNameOf(P, x.id)}</b> {t(x.weeks === 1 ? 'stalled at {0} for {1} week.' : 'stalled at {0} for {1} weeks.', fmtNum(x.w) + ' ' + (P.unit || 'kg'), x.weeks)}
       </div>)}
@@ -274,6 +290,7 @@ export default function Trainer() {
         <div className="grow">
           <div className="tt">{c.name}</div>
           <div className="ss">{c.lastWorkout ? t('last workout {0}', fmtDate(c.lastWorkout)) : t('No workouts yet.')}{c.last30 ? ' · ' + t('{0} in 30 days', c.last30) : ''}</div>
+          {c.noteUnread && c.note && <div className="ss note-preview">“{c.note.text.length > 80 ? c.note.text.slice(0, 80) + '…' : c.note.text}”</div>}
         </div>
         <StatusTag status={c.status} />
         {!wide && <Icon name="chevronRight" className="chev" />}
@@ -300,7 +317,7 @@ export default function Trainer() {
   return <div className="split">
     {list}
     <div className="split-detail">
-      {current ? <ClientPage key={current.id} client={current} wide onChanged={load} />
+      {current ? <ClientPage key={current.id} client={current} wide onChanged={load} picked={!!id} />
         : <div className="empty">{d ? t('Pick a client from the list.') : '…'}</div>}
     </div>
   </div>

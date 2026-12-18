@@ -1229,4 +1229,10 @@ export default {
   "Body weight and measurements. {0} sends your routines and always sees your workouts.": "Вес и замеры. {0} присылает вам тренировки и всегда видит ваши занятия.",
   "{0} removed the routines they had sent you.": "{0} удалил(а) тренировки, которые вам отправлял(а).",
   "Member since {0}": "Участник с {0}",
+  "Note for {0}": "Заметка для {0}",
+  "For example: my knee hurt on the squat.": "Например: на приседе болело колено.",
+  "{0} reads it. Your other notes stay private.": "{0} её прочитает. Остальные ваши заметки остаются личными.",
+  "New note": "Новая заметка",
+  "Notes from {0}": "Заметки от {0}",
+  "{0} left you a note": "{0} оставил(а) вам заметку",
 }

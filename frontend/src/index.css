@@ -1520,3 +1520,4 @@ button.item{width:100%;text-align:left;font:inherit;color:inherit}
   .split-detail .hdr{margin-top:8px}
 }
 .hdr .btn.hdr-btn{width:auto;flex:none;padding-left:18px;padding-right:18px}
+.note-preview{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

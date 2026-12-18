@@ -27,7 +27,9 @@ const users = [
   { id: 'c3', name: 'Anna', trainerId: 'ptold' },
   { id: 'c4', name: 'Paolo', trainerId: 'ptgrace' },
   { id: 'solo', name: 'Solo' },
-  { id: 'solo2', name: 'Giada', access: { unlimited: true } }
+  { id: 'solo2', name: 'Giada', access: { unlimited: true } },
+  { id: 'pt3', name: 'Third', role: 'trainer', access: { unlimited: true } },
+  { id: 'c5', name: 'Bea', trainerId: 'pt3' }
 ];
 let srv;
 
@@ -342,4 +344,30 @@ test('the admin builds routines for accounts without a trainer, never for a trai
   assert.equal(fs.existsSync(path.join(DATA, 'ptplan-solo2.json')), false);
   assert.deepEqual((await call('solo2', 'GET', '/api/me/plan')).body, { client: false, plan: null });
   assert.ok(!(await call('boss', 'GET', '/api/trainer')).body.clients.some(c => c.id === 'solo2'));
+});
+
+test("a client's note reaches only the trainer it was written to, and is unread until opened", async () => {
+  const now = Date.now();
+  const workouts = [
+    { id: 'n1', d: '2026-11-01', entries: [], note: 'private', ptNote: { to: 'pt', text: 'for my old trainer', at: now - 9e6 } },
+    { id: 'n2', d: '2026-12-01', entries: [], note: 'still private', ptNote: { to: 'pt3', text: 'knee hurts on squats', at: now - 1000 } }
+  ];
+  assert.equal((await call('c5', 'PUT', '/api/data', { state: { _ts: now, workouts } })).status, 200);
+  const row = (await call('pt3', 'GET', '/api/trainer')).body.clients.find(c => c.id === 'c5');
+  assert.equal(row.note.text, 'knee hurts on squats');
+  assert.equal(row.noteUnread, true);
+  const P = (await call('pt3', 'GET', '/api/trainer/client/progress?id=c5')).body;
+  assert.equal(P.workouts.find(w => w.id === 'n2').ptNote.text, 'knee hurts on squats');
+  assert.equal(P.workouts.find(w => w.id === 'n1').ptNote, undefined, 'a note to another trainer stays out');
+  assert.ok(!JSON.stringify(P).includes('private'), 'personal notes never leave the account');
+  // only its own trainer can mark it read
+  assert.equal((await call('pt', 'POST', '/api/trainer/client/notes-seen', { id: 'c5' })).status, 404);
+  assert.equal((await call('pt3', 'POST', '/api/trainer/client/notes-seen', { id: 'c5' })).status, 200);
+  assert.equal((await call('pt3', 'GET', '/api/trainer')).body.clients.find(c => c.id === 'c5').noteUnread, false);
+  // a newer note is unread again
+  workouts.push({ id: 'n3', d: '2026-12-10', entries: [], ptNote: { to: 'pt3', text: 'better today', at: Date.now() + 1000 } });
+  await call('c5', 'PUT', '/api/data', { state: { _ts: Date.now(), workouts } });
+  const again = (await call('pt3', 'GET', '/api/trainer')).body.clients.find(c => c.id === 'c5');
+  assert.equal(again.note.text, 'better today');
+  assert.equal(again.noteUnread, true);
 });

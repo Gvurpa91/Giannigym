@@ -1229,4 +1229,10 @@ export default {
   "Body weight and measurements. {0} sends your routines and always sees your workouts.": "体重和围度。{0} 为你发送训练，并始终能看到你的训练记录。",
   "{0} removed the routines they had sent you.": "{0} 移除了之前发给你的训练。",
   "Member since {0}": "{0} 起成为会员",
+  "Note for {0}": "给 {0} 的备注",
+  "For example: my knee hurt on the squat.": "例如：深蹲时膝盖疼。",
+  "{0} reads it. Your other notes stay private.": "{0} 会看到这条。你的其他备注仍是私密的。",
+  "New note": "新备注",
+  "Notes from {0}": "来自 {0} 的备注",
+  "{0} left you a note": "{0} 给你留了备注",
 }

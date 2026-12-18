@@ -1229,4 +1229,10 @@ export default {
   "Body weight and measurements. {0} sends your routines and always sees your workouts.": "체중과 신체 치수. {0}님이 루틴을 보내며 운동 기록은 항상 볼 수 있습니다.",
   "{0} removed the routines they had sent you.": "{0}님이 보냈던 루틴을 삭제했습니다.",
   "Member since {0}": "{0}부터 회원",
+  "Note for {0}": "{0}님에게 메모",
+  "For example: my knee hurt on the squat.": "예: 스쿼트할 때 무릎이 아팠어요.",
+  "{0} reads it. Your other notes stay private.": "{0}님이 읽습니다. 다른 메모는 비공개로 유지됩니다.",
+  "New note": "새 메모",
+  "Notes from {0}": "{0}님의 메모",
+  "{0} left you a note": "{0}님이 메모를 남겼습니다",
 }

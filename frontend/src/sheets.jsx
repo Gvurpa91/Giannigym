@@ -872,6 +872,7 @@ function WorkoutDetail({ w, close }) {
           {e.note && <div className="histnote">{e.note}</div>}</div>
       </div>
     })}
+    <TrainerNote w={w} compact />
     <Button variant="danger" onClick={() => confirmSheet({ title: t('Delete workout?'), message: t('This removes it from your history for good.'), confirmText: t('Delete'), danger: true, onConfirm: () => { update(s => { s.workouts = s.workouts.filter(x => x.id !== w.id) }); close(); toast(t('Workout deleted')) } })}>{t('Delete workout')}</Button>
   </>
 }
@@ -1045,6 +1046,36 @@ function SessionRating({ w }) {
   </div>
 }
 
+// A note for the client's trainer (or the admin sending its routines), on this workout. Unlike
+// every other note it leaves the account: the server shows it to that coach only, and tells them.
+function TrainerNote({ w, compact }) {
+  const user = useStore(s => s.user)
+  const update = useStore(s => s.update)
+  const toast = useUI(s => s.toast)
+  const a = user?.access || {}
+  const to = a.client ? a.trainerId : a.coachId
+  const who = a.trainerName || a.coachName || t('your trainer')
+  const cur = to && w.ptNote && w.ptNote.to === to ? w.ptNote.text : ''
+  const [v, setV] = useState(cur)
+  if (!to) return null
+  const save = () => {
+    const x = v.trim()
+    if (x === cur) return
+    update(s => {
+      const rec = (s.workouts || []).find(r => r.id === w.id)
+      if (!rec) return
+      if (x) rec.ptNote = { to, text: x.slice(0, 500), at: Date.now() }; else delete rec.ptNote
+    })
+    if (x) toast(t('Sent to {0}', who))
+  }
+  return <div style={{ textAlign: 'left', marginTop: compact ? 4 : 16, marginBottom: compact ? 12 : 0 }}>
+    <h4 className="sec">{t('Note for {0}', who)}</h4>
+    <TextArea rows={2} maxLength={500} value={v} onChange={e => setV(e.target.value)} onBlur={save}
+      placeholder={t('For example: my knee hurt on the squat.')} aria-label={t('Note for {0}', who)} />
+    <div className="small dim" style={{ marginTop: 6 }}>{t('{0} reads it. Your other notes stay private.', who)}</div>
+  </div>
+}
+
 function FinishSummary({ w, prs, e1prs = [], close }) {
   const st = useStore(s => s.S)
   const coachOn = !!useStore(s => s.config)?.coach?.enabled && !!st.coach?.consent?.agreedAt
@@ -1064,6 +1095,7 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
     <h4 className="sec" style={{ textAlign: 'left' }}>{t('What you just trained')}</h4>
     <BodyMap load={loadOfWorkouts([w])} body={st.body} />
     {coachOn && <SessionRating w={w} />}
+    <TrainerNote w={w} />
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={() => { close(); nav('/home') }}>{t('Nice!')}</Button>
   </div>

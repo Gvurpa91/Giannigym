@@ -26,6 +26,17 @@ describe('clientStatus', () => {
   })
 })
 
+describe('notes', () => {
+  it('an unread note comes first and is followed up; once read the usual status is back', () => {
+    const c = { hasPlan: true, lastWorkout: '2026-12-16', noteUnread: true, note: { text: 'knee' } }
+    expect(clientStatus(c, today).key).toBe('note')
+    expect(clientStatus({ ...c, noteUnread: false }, today).key).toBe('ok')
+    expect(clientStatus({ ...c, paused: true }, today).key).toBe('paused')
+    expect(filterClients([...C, { ...c, id: 'n', name: 'Zed' }], {}, today)[0].id).toBe('n')
+    expect(clientCounts([c], today).follow).toBe(1)
+  })
+})
+
 describe('client list', () => {
   it('counts each filter', () => expect(clientCounts(C, today)).toEqual({ all: 5, follow: 3, active: 1, paused: 1, direct: 0 }))
   it("an admin's account without a trainer is nobody's to follow up until it has routines", () => {
