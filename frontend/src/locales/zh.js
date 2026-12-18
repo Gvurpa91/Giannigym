@@ -1213,4 +1213,12 @@ export default {
   "Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.": "来自 {0} 的计划。只有你的教练能修改训练和日期；你可以调整重量、组数和替代动作。",
   "Build {0}’s program in the editor: it stays a draft until you send it.": "在编辑器中为 {0} 制定计划：发送前都是草稿。",
   "Your trainer’s plan": "教练的计划",
+  "Load stalled": "负重停滞",
+  "stalled at {0} for {1} week.": "已停在 {0} {1} 周。",
+  "stalled at {0} for {1} weeks.": "已停在 {0} {1} 周。",
+  "Drag to reorder": "拖动以排序",
+  "Drag ⠿ to change the order.": "拖动 ⠿ 更改顺序。",
+  "Drag ⠿ to change the order, or drag an exercise in from the library.": "拖动 ⠿ 更改顺序，或从动作库拖入动作。",
+  "No exercises yet — add one from the library on the right, or drag it here.": "还没有动作 — 从右侧动作库添加，或拖到这里。",
+  "Search": "搜索",
 }

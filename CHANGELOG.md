@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Trainer: stalled loads, drag to reorder, exercise library in the editor (phase 3)
+- Stalled loads: a lift whose best estimated 1RM (Epley, completed sets) is 3 weeks old or more,
+  while the client still does it (at least 4 sessions in 12 weeks, the last within 2 weeks, 2 or
+  more since the best), is flagged. `lib/stalled.js`, mirrored by `api/stalled.js` and pinned by a
+  test. `GET /api/trainer` counts them per client; the list tags the client "Load stalled" and
+  puts them under "Needs attention"; the overview names up to three lifts ("stalled at 100 kg for
+  4 weeks").
+- Drag to reorder: routines and exercises in the client editor have a ⠿ handle (mouse, touch,
+  or arrow keys on the focused handle). `lib/useSortable.js`, pointer events only. The up/down
+  arrows are gone.
+- Exercise library: in windows 1240 px and wider the editor gets a third column with search,
+  body part and equipment filters. "+" adds the exercise to the open routine with a suggested
+  rest; on a computer a row can also be dragged into the routine, landing where it is dropped.
+- The client overview counted workouts in the last 30 days by start time; it now counts by date,
+  as the client list does, so the two numbers agree.
+
 ### Trainer: a client's program editor, drafts and templates (phase 2)
 - "Change routines" on a client now opens an editor of that client's whole program
   (`views/ClientEditor.jsx`, `/trainer/:id/edit`): rotation or fixed days, training days, routines

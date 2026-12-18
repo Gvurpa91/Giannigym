@@ -19,6 +19,11 @@ describe('clientStatus', () => {
     expect(clientStatus({ hasPlan: true, lastWorkout: '2026-12-11' }, today)).toEqual({ key: 'ok', days: 6 })
   })
   it('never trained with routines is idle', () => expect(clientStatus(C[4], today)).toEqual({ key: 'idle', days: null }))
+  it('training but with a stalled lift is followed up; idle comes first', () => {
+    expect(clientStatus({ hasPlan: true, lastWorkout: '2026-12-15', stalled: 2 }, today)).toEqual({ key: 'stalled', days: 2, n: 2 })
+    expect(clientStatus({ hasPlan: true, lastWorkout: '2026-12-01', stalled: 2 }, today).key).toBe('idle')
+    expect(clientCounts([{ hasPlan: true, lastWorkout: '2026-12-15', stalled: 1 }], today).follow).toBe(1)
+  })
 })
 
 describe('client list', () => {

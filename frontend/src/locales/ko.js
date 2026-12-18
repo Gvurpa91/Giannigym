@@ -1213,4 +1213,12 @@ export default {
   "Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.": "{0}님의 계획입니다. 루틴과 요일은 트레이너만 바꿀 수 있고, 무게·세트·대체 운동은 직접 조정할 수 있습니다.",
   "Build {0}’s program in the editor: it stays a draft until you send it.": "편집기에서 {0}님의 계획을 만드세요. 보내기 전까지는 초안입니다.",
   "Your trainer’s plan": "트레이너의 계획",
+  "Load stalled": "중량 정체",
+  "stalled at {0} for {1} week.": "{1}주째 {0}에서 정체.",
+  "stalled at {0} for {1} weeks.": "{1}주째 {0}에서 정체.",
+  "Drag to reorder": "끌어서 순서 변경",
+  "Drag ⠿ to change the order.": "⠿를 끌어 순서를 바꾸세요.",
+  "Drag ⠿ to change the order, or drag an exercise in from the library.": "⠿를 끌어 순서를 바꾸거나 라이브러리에서 운동을 끌어오세요.",
+  "No exercises yet — add one from the library on the right, or drag it here.": "아직 운동이 없습니다 — 오른쪽 라이브러리에서 추가하거나 여기로 끌어오세요.",
+  "Search": "검색",
 }

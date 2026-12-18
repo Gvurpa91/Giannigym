@@ -1213,4 +1213,12 @@ export default {
   "Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.": "Программа от {0}. Тренировки и дни меняет только твой тренер; ты можешь менять веса, подходы и замены.",
   "Build {0}’s program in the editor: it stays a draft until you send it.": "Составь программу для {0} в редакторе: это черновик, пока ты её не отправишь.",
   "Your trainer’s plan": "Программа тренера",
+  "Load stalled": "Вес не растёт",
+  "stalled at {0} for {1} week.": "стоит на {0} уже {1} неделю.",
+  "stalled at {0} for {1} weeks.": "стоит на {0} уже {1} нед.",
+  "Drag to reorder": "Перетащите, чтобы изменить порядок",
+  "Drag ⠿ to change the order.": "Перетащите ⠿, чтобы изменить порядок.",
+  "Drag ⠿ to change the order, or drag an exercise in from the library.": "Перетащите ⠿, чтобы изменить порядок, или перетащите упражнение из библиотеки.",
+  "No exercises yet — add one from the library on the right, or drag it here.": "Упражнений пока нет — добавьте из библиотеки справа или перетащите сюда.",
+  "Search": "Поиск",
 }

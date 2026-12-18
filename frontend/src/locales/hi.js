@@ -1213,4 +1213,12 @@ export default {
   "Plan from {0}. Only your trainer changes its routines and days; you can adjust weights, sets and alternatives.": "{0} का प्रोग्राम। रूटीन और दिन सिर्फ़ आपके ट्रेनर बदलते हैं; आप वज़न, सेट और विकल्प बदल सकते हैं।",
   "Build {0}’s program in the editor: it stays a draft until you send it.": "एडिटर में {0} का प्रोग्राम बनाएँ: भेजने तक यह ड्राफ़्ट रहेगा।",
   "Your trainer’s plan": "आपके ट्रेनर का प्रोग्राम",
+  "Load stalled": "वज़न रुका हुआ",
+  "stalled at {0} for {1} week.": "{1} हफ़्ते से {0} पर रुका है।",
+  "stalled at {0} for {1} weeks.": "{1} हफ़्ते से {0} पर रुका है।",
+  "Drag to reorder": "क्रम बदलने के लिए खींचें",
+  "Drag ⠿ to change the order.": "क्रम बदलने के लिए ⠿ खींचें।",
+  "Drag ⠿ to change the order, or drag an exercise in from the library.": "क्रम बदलने के लिए ⠿ खींचें, या लाइब्रेरी से एक्सरसाइज़ खींचकर लाएँ।",
+  "No exercises yet — add one from the library on the right, or drag it here.": "अभी कोई एक्सरसाइज़ नहीं — दाईं ओर की लाइब्रेरी से जोड़ें या यहाँ खींचें।",
+  "Search": "खोजें",
 }

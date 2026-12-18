@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
-import { fmtDate, fmtDateY, fmtNum, fmtMonthYear } from '../lib/format.js'
+import { fmtDate, fmtDateY, fmtNum, fmtMonthYear, todayISO } from '../lib/format.js'
+import { stalledLifts } from '../lib/stalled.js'
+import { exOr } from '../lib/exercises.js'
 import { progressSummary, recentWorkouts } from '../lib/client-progress.js'
 import { filterClients, clientCounts, CLIENT_FILTER_KEYS } from '../lib/panel-filters.js'
 import { useWide } from '../lib/useWide.js'
@@ -52,6 +54,10 @@ export function toastPlanSync(r, toast) {
   if (r.what === 'removed') toast(t('Your trainer removed the routines they had assigned you.'))
 }
 
+// An exercise's name in a client's data: its own custom ones come with the data, the rest from
+// the library (in the app's language when there is a name for it).
+const exNameOf = (P, id) => (P.customEx || []).find(x => x.id === id)?.name || localName(id) || exOr(id).n
+
 const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase()
 
 function Avatar({ name, size = 40 }) {
@@ -64,6 +70,7 @@ function StatusTag({ status }) {
   if (s.key === 'paused') return <span className="tag st-off">{t('Paused')}</span>
   if (s.key === 'noPlan') return <span className="tag st-warn">{t('No routines')}</span>
   if (s.key === 'idle') return <span className="tag st-warn">{s.days == null ? t('Not started') : t('Idle {0} d', s.days)}</span>
+  if (s.key === 'stalled') return <span className="tag st-warn">{t('Load stalled')}</span>
   return <span className="tag st-ok">{t('On track')}</span>
 }
 
@@ -107,6 +114,7 @@ function ClientPage({ client, wide, onChanged }) {
     .catch(e => toast(limitMessage(e)))
 
   const sum = P && P.workouts.length ? progressSummary(P) : null
+  const stalled = P ? stalledLifts(P.workouts, todayISO()) : []
   const recent = P ? recentWorkouts(P).slice(0, 3) : []
   const assigned = plan?.plan
   const routinesCard = !plan ? <div className="small dim">…</div> : assigned
@@ -140,6 +148,9 @@ function ClientPage({ client, wide, onChanged }) {
     {sec === 'overview' && <>
       {client.status?.key === 'noPlan' && <div className="note warn">{t('{0} has no routines from you yet.', client.name)}</div>}
       {client.status?.key === 'idle' && client.status.days != null && <div className="note warn">{t('No workout for {0} days.', client.status.days)}</div>}
+      {stalled.slice(0, 3).map(x => <div key={x.id} className="note warn">
+        <b className="capitalize">{exNameOf(P, x.id)}</b> {t(x.weeks === 1 ? 'stalled at {0} for {1} week.' : 'stalled at {0} for {1} weeks.', fmtNum(x.w) + ' ' + (P.unit || 'kg'), x.weeks)}
+      </div>)}
       {!P ? <div className="small dim">…</div> : sum ? <div className="tiles">
         <Stat v={sum.last30} label={t('workouts in 30 days')} />
         <Stat v={fmtNum(sum.perWeek)} label={t('a week, last 8 weeks')} />
