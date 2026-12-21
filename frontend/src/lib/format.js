@@ -55,3 +55,11 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const ACCENTS = { signal: '#ff5a1f', blue: '#2f6bff', green: '#22c55e', gold: '#f5b300', pink: '#ff4d8d', ink: '#141414' }
 // What a screen reader says for each swatch.
 export const ACCENT_NAME = { signal: 'Orange', blue: 'Blue', green: 'Green', gold: 'Gold', pink: 'Pink', ink: 'Black' }
+
+// Workout clock: m:ss under an hour, then h:mm:ss — a session left open for days reads
+// "71:07:09", not "4267:09".
+export function fmtElapsed(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
+  const ss = String(s % 60).padStart(2, '0')
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss
+}

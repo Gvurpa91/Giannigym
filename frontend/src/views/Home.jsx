@@ -17,6 +17,8 @@ import { MOBILE } from '../lib/mobile.js'
 import { backupDue, exportBackup, SNOOZE_DAYS } from '../lib/backup.js'
 import { series as measureSeries, change as measureChange, lengthUnit } from '../lib/measures.js'
 import { estimateMinutes } from '../lib/program-builder.js'
+import { isIdle } from '../lib/idle.js'
+import IdleWorkout from '../components/IdleWorkout.jsx'
 
 // A job in flight or a proposal waiting is the only reason the Coach interrupts Home. When it
 // has nothing to say it renders nothing at all — and it only polls while Home is on screen.
@@ -116,6 +118,7 @@ function MissedCard({ S }) {
 
 // The one thing to do today, as big as the screen allows: the session, a resume, or a rest day.
 function Hero({ S, routine, todayOvr, nav }) {
+  if (S.active && isIdle(S.active)) return <IdleWorkout A={S.active} />
   if (S.active) {
     const A = S.active
     const total = A.entries.reduce((n, e) => n + e.sets.length, 0)

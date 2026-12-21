@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Switching exercise mid-slot no longer creates a fake superset
+- When an exercise was switched after some sets were logged, the logged part stayed in place and
+  the new exercise was inserted after it with the same superset id, so the two halves of one slot
+  showed as an "A / B" superset and the rest timer sent you back to A. Now the new exercise takes
+  the slot's place (and its real superset partner, if any); the logged part moves after the
+  superset, without the superset id, marked `swapped`. The workout screen skips it when choosing
+  what's next or counting exercises; the exercise list shows it, unnumbered, with its sets.
+- A real superset still alternates A, B, A, B as before.
+
+### A workout left open
+- A set logged, edited or switched records `active.lastAt`. After 3 hours with nothing logged
+  the workout screen and Home show "Workout left open" instead of a running clock: **Finish and
+  save** saves the session ending at the last set (its duration is the real one), **Resume**
+  carries on with the time away taken out of the clock, or discard it. `finishWorkout({ end })`.
+- The workout clock shows hours past 60 minutes (`71:07:09` instead of `4267:09`).
+
 ### E-mail alert when a backup fails or does not run
 - `giannigym-backup --setup-alert` stores the ping URL of a check (e.g. Healthchecks.io) in
   `/etc/giannigym/alert.conf` and runs a test backup.

@@ -1236,4 +1236,9 @@ export default {
   "Notes from {0}": "Заметки от {0}",
   "{0} left you a note": "{0} оставил(а) вам заметку",
   "Too many attempts. Try again in {0} min.": "Слишком много попыток. Повторите через {0} мин.",
+  "Workout left open": "Тренировка не завершена",
+  "Started {0}. Last set logged {1}.": "Начата {0}. Последний подход записан {1}.",
+  "Started {0}. No sets logged.": "Начата {0}. Ни одного подхода не записано.",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "«Завершить» сохранит её на момент последнего подхода. «Продолжить» продолжит без учёта времени отсутствия.",
+  "Finish and save": "Завершить и сохранить",
 }

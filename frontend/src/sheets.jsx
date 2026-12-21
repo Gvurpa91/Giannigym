@@ -24,7 +24,7 @@ import { createPlan, setActivePlan, activePlanOf, routinesOf, looseRoutines } fr
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from './lib/progression.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
-import { withOptions, altsOf, MAX_ALT } from './lib/alternatives.js'
+import { withOptions, altsOf, MAX_ALT, liveUnits } from './lib/alternatives.js'
 import { similarExercises } from './lib/similar.js'
 import { noteFor, setNote, NOTE_MAX } from './lib/notes.js'
 import { wHi, bwHi, parseWeight } from './lib/weight.js'
@@ -968,7 +968,7 @@ function TopWeight({ entryIdx, close }) {
   const [v, setV] = useState(entry ? (Math.max(maxSet, prevBest) || entry.target.weight || 0) : 0)
   useEffect(() => { if (!entry) close() }, [!entry])
 
-  const units = supersetUnits(A ? A.entries : [])
+  const units = liveUnits(A ? A.entries : [], supersetUnits(A ? A.entries : []))
   const unit = entry ? unitOf(units, entryIdx) : []
   const unitDone = !!entry && unit.every(i => A.entries[i].sets.every(s => s.done))
   const unitIdx = units.findIndex(u => u === unit)
@@ -1100,9 +1100,12 @@ function FinishSummary({ w, prs, e1prs = [], close }) {
     <Button variant="primary" onClick={() => { close(); nav('/home') }}>{t('Nice!')}</Button>
   </div>
 }
-export function finishWorkout() {
+// `end`: when the session really ended — the last activity, for a workout left open for hours.
+export function finishWorkout(opts) {
   const A = S().active
   if (!A) return
+  const end = typeof opts?.end === 'number' ? opts.end : undefined
+  const doFinishWorkout = () => finishNow(end)
   const done = setsDoneActive(A)
   // Sets skipped on purpose are not "still unchecked" — you already decided about them.
   const left = A.entries.reduce((n, e) => n + e.sets.filter(s => !s.done && !s.skip).length, 0)
@@ -1110,7 +1113,7 @@ export function finishWorkout() {
   if (left) { confirmSheet({ title: t('Finish early?'), message: t(left === 1 ? '{0} set still unchecked. Finish the workout now?' : '{0} sets still unchecked. Finish the workout now?', left), confirmText: t('Finish workout'), onConfirm: doFinishWorkout }); return }
   doFinishWorkout()
 }
-function doFinishWorkout() {
+function finishNow(end) {
   const st = S()
   const A = st.active
   if (!A) return
@@ -1125,7 +1128,7 @@ function doFinishWorkout() {
     if (rec && !prs.includes(e.id)) e1prs.push({ id: e.id, ...rec })
   })
   const w = {
-    id: A.id, d: A.d, start: A.start, end: Date.now(), routineId: A.routineId, name: A.name, bw: A.bw,
+    id: A.id, d: A.d, start: A.start, end: Math.max(A.start, end || Date.now()), routineId: A.routineId, name: A.name, bw: A.bw,
     // `target` (what the session prescribed) is kept alongside the sets: without it a
     // finished workout cannot say whether it hit its reps, and a timed session reads back
     // as "0 reps". It is what the progression engine works from.

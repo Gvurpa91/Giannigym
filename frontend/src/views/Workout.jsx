@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { noteFor } from '../lib/notes.js'
 import { effectiveRoutine, lastEntryFor, bestWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, EFFORT, effortOf, stepEffort, capEffort } from '../lib/history.js'
-import { fmtNum, todayISO, exCount, DAYN } from '../lib/format.js'
+import { fmtNum, todayISO, exCount, DAYN, fmtElapsed } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
 import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
@@ -15,7 +15,9 @@ import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
 import { glyphOf } from '../lib/glyphs.js'
-import { optionsOf, canSwitch, switchEntry, mainOf, slotOf, altsOf, altOffer, addAlt } from '../lib/alternatives.js'
+import { isIdle, lastActivity } from '../lib/idle.js'
+import IdleWorkout from '../components/IdleWorkout.jsx'
+import { optionsOf, canSwitch, switchEntry, mainOf, slotOf, altsOf, altOffer, addAlt, liveUnits } from '../lib/alternatives.js'
 import { similarExercises } from '../lib/similar.js'
 import LocalName from '../components/LocalName.jsx'
 import { restOf } from '../lib/rest.js'
@@ -49,12 +51,12 @@ function StartChooser() {
 }
 
 /* ---------- elapsed clock (isolated so the workout tree doesn't re-render every second) ---------- */
-function Elapsed({ start }) {
+function Elapsed({ start, until }) {
   const [t, setT] = useState('0:00')
   useEffect(() => {
-    const tick = () => { const s = Math.floor((Date.now() - start) / 1000); setT(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')) }
-    tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv)
-  }, [start])
+    const tick = () => setT(fmtElapsed((until || Date.now()) - start))
+    tick(); if (until) return; const iv = setInterval(tick, 1000); return () => clearInterval(iv)
+  }, [start, until])
   return <span>{t}</span>
 }
 
@@ -137,19 +139,33 @@ function ExercisesSheet({ close, onJump, onAdd, onDiscard }) {
   const units = supersetUnits(A.entries)
   const cur = Math.min(A.cur, Math.max(0, A.entries.length - 1))
   const done = A.entries.filter(e => e.sets.length && e.sets.every(s => s.done)).length
+  // Numbers follow the exercises still in play; the logged part of a switched one is listed
+  // (its sets count) under the number of the one before it, and can't be opened.
+  let num = 0
   return <>
     <h3>{t('Exercises')}</h3>
     <div className="exlist">
-      {units.map((u, k) => u.map((idx, j) => {
+      {units.map(u => {
+        const swapped = u.length === 1 && A.entries[u[0]].swapped
+        if (!swapped) num++
+        const k = num - 1
+        return u.map((idx, j) => {
         const e = A.entries[idx], n = e.sets.filter(s => s.done).length
         const isCur = u.includes(cur)
+        if (swapped) return <div key={idx} className="exlist-r swapped">
+          <span className="exlist-n"><Icon name="shuffle" /></span>
+          <span className="exlist-m"><span className="exlist-t">{cap(exOr(e.id).n)}</span><LocalName id={e.id} as="span" className="exlist-s" style={{ display: 'block' }} />
+            <span className="exlist-s">{t('{0} of {1} sets', n, e.sets.length)}</span></span>
+          <Icon name="checkCircle" className="exlist-ok" />
+        </div>
         return <button key={idx} className={'exlist-r' + (isCur ? ' on' : '')} onClick={() => { onJump(idx); close() }}>
           <span className="exlist-n">{u.length > 1 ? (k + 1) + String.fromCharCode(97 + j) : k + 1}</span>
           <span className="exlist-m"><span className="exlist-t">{cap(exOr(e.id).n)}</span><LocalName id={e.id} as="span" className="exlist-s" style={{ display: 'block' }} />
             <span className="exlist-s">{t('{0} of {1} sets', n, e.sets.length)}{u.length > 1 ? ' · ' + t('Superset') : ''}</span></span>
           {n === e.sets.length && n > 0 ? <Icon name="checkCircle" className="exlist-ok" /> : <Icon name="chevronRight" className="chev" />}
         </button>
-      }))}
+        })
+      })}
     </div>
     <div style={{ height: 12 }} />
     <Button variant="tinted" icon="plus" onClick={() => { close(); onAdd() }}>{t('Add exercise')}</Button>
@@ -246,7 +262,8 @@ function ActiveWorkout() {
   const [pickS, setPickS] = useState(null)   // { e, s } — a set chosen by hand
   const [last, setLast] = useState(null)     // { e, s } — the set just logged (rest overlay rates it)
   const A = S.active
-  const units = supersetUnits(A.entries)
+  // The logged part of a switched exercise is done and stays out of the way (see switchEntry).
+  const units = liveUnits(A.entries, supersetUnits(A.entries))
   const cur = Math.min(A.cur, Math.max(0, A.entries.length - 1))
   const unit = A.entries.length ? unitOf(units, cur) : []
   const unitIdx = units.findIndex(u => u === unit)
@@ -255,6 +272,7 @@ function ActiveWorkout() {
 
   const total = A.entries.reduce((n, e) => n + e.sets.length, 0)
   const done = setsDoneActive(A)
+  const idle = isIdle(A)
 
   // Which exercise of the unit is up: in a superset, the one with the fewest sets logged, so
   // the rounds alternate A1, A2, A1, A2 without anyone having to switch by hand.
@@ -266,7 +284,8 @@ function ActiveWorkout() {
 
   // The steppers and the button sit at the top: whenever the set on screen changes, go back there.
   const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-  const mutEntry = (idx, fn) => update(s => { fn(s.active.entries[idx]) }, true)
+  // Every change to a set counts as activity, so a session in use is never taken for one left open.
+  const mutEntry = (idx, fn) => update(s => { fn(s.active.entries[idx]); s.active.lastAt = Date.now() }, true)
   // Clearing an optional field drops the key rather than storing null, so a set only carries
   // what was actually logged — in the session, in history and in a backup.
   const setField = (idx, i, field, v) => mutEntry(idx, e => {
@@ -286,7 +305,7 @@ function ActiveWorkout() {
   const jump = idx => { setPickS(null); setPickE(idx); update(s => { s.active.cur = idx }); toTop() }
   const switchTo = (idx, id) => {
     let next = -1
-    update(s => { next = switchEntry(s, s.active, idx, id, s.routines.find(r => r.id === s.active.routineId)) })
+    update(s => { next = switchEntry(s, s.active, idx, id, s.routines.find(r => r.id === s.active.routineId)); s.active.lastAt = Date.now() })
     if (next >= 0) { setPickS(null); setPickE(next); toTop() }
   }
   const openSwitch = idx => useUI.getState().openSheet(close => <SwitchSheet entry={A.entries[idx]} onPick={id => switchTo(idx, id)} close={close} />)
@@ -369,7 +388,7 @@ function ActiveWorkout() {
     const ping = active => {
       const A2 = useStore.getState().S.active
       if (!A2) return
-      const u = supersetUnits(A2.entries)
+      const u = liveUnits(A2.entries, supersetUnits(A2.entries))
       const c = Math.min(A2.cur, Math.max(0, A2.entries.length - 1))
       const ui = u.findIndex(x => x.includes(c))
       const tot = A2.entries.reduce((n, e) => n + e.sets.length, 0)
@@ -416,9 +435,11 @@ function ActiveWorkout() {
 
   const top = <div className="fx-top">
     <button className="fx-ib" aria-label={t('Pause')} onClick={() => nav('/home')}><Icon name="pause" /></button>
-    <div className="fx-clock"><Elapsed start={A.start} /><span>{done}/{total}</span></div>
+    <div className="fx-clock"><Elapsed start={A.start} until={idle ? lastActivity(A) : undefined} /><span>{done}/{total}</span></div>
     <button className="fx-pill" onClick={openList}>{t('Exercises')}</button>
   </div>
+
+  if (idle) return <div className="focus">{top}<IdleWorkout A={A} onGone={() => nav('/home')} /></div>
 
   if (!entry) return <div className="focus">
     {top}

@@ -1236,4 +1236,9 @@ export default {
   "Notes from {0}": "{0} के नोट",
   "{0} left you a note": "{0} ने आपके लिए एक नोट छोड़ा",
   "Too many attempts. Try again in {0} min.": "बहुत ज़्यादा प्रयास। {0} मिनट बाद फिर से कोशिश करें।",
+  "Workout left open": "वर्कआउट खुला रह गया",
+  "Started {0}. Last set logged {1}.": "{0} को शुरू हुआ। आख़िरी सेट {1} को दर्ज हुआ।",
+  "Started {0}. No sets logged.": "{0} को शुरू हुआ। कोई सेट दर्ज नहीं हुआ।",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "समाप्त करने पर यह आख़िरी सेट के समय जैसा सहेजा जाएगा। फिर से शुरू करने पर दूर रहने का समय नहीं गिना जाएगा।",
+  "Finish and save": "समाप्त करें और सहेजें",
 }
