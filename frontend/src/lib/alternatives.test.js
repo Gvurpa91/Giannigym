@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { MAX_ALT, altsOf, addAlt, removeAlt, optionsOf, withOptions, canSwitch, switchEntry, mainOf, slotOf, altOffer } from './alternatives.js'
+import { supersetUnits } from './history.js'
+import { MAX_ALT, altsOf, addAlt, removeAlt, optionsOf, withOptions, canSwitch, switchEntry, mainOf, slotOf, altOffer, liveUnits } from './alternatives.js'
 import { similarExercises } from './similar.js'
 import { EXDB } from './exercises.js'
 
@@ -102,23 +103,39 @@ describe('switchEntry', () => {
     expect(A.entries[0].sets.every(s => s.w === 100)).toBe(true)
   })
 
-  it('keeps logged sets on the exercise they were done on and moves the rest to a new entry', () => {
+  it('keeps logged sets on the exercise they were done on, out of the way, and puts the new one in its place', () => {
     const A = activeWith([done(100, 10), done(100, 9), open(100, 10), open(100, 10)])
-    expect(switchEntry(state(), A, 0, A2, null)).toBe(1)
+    expect(switchEntry(state(), A, 0, A2, null)).toBe(0)
     expect(A.entries).toHaveLength(2)
-    expect(A.entries[0].id).toBe(MAIN)
-    expect(A.entries[0].sets).toEqual([done(100, 10), done(100, 9)])
-    expect(A.entries[1].id).toBe(A2)
-    expect(A.entries[1].sets).toHaveLength(2)
-    expect(A.entries[1].sg).toBe('sg1')
-    expect(A.cur).toBe(1)
+    expect(A.entries[0].id).toBe(A2)
+    expect(A.entries[0].sets).toHaveLength(2)
+    expect(A.entries[0].sg).toBe('sg1')
+    expect(A.entries[1].id).toBe(MAIN)
+    expect(A.entries[1].sets).toEqual([done(100, 10), done(100, 9)])
+    expect(A.entries[1].swapped).toBe(true)
+    expect(A.entries[1].sg).toBeUndefined()
+    expect(A.cur).toBe(0)
+    // The two parts of one slot are never offered as a superset to alternate between.
+    const units = supersetUnits(A.entries)
+    expect(units).toEqual([[0], [1]])
+    expect(liveUnits(A.entries, units)).toEqual([[0]])
+  })
+
+  it('in a real superset the new exercise keeps the partner and the logged part goes after the pair', () => {
+    const A = activeWith([done(100, 10), open(100, 10), open(100, 10)])
+    A.entries.push({ id: A3, sg: 'sg1', sets: [done(20, 12), open(20, 12), open(20, 12)] })
+    expect(switchEntry(state(), A, 0, A1, null)).toBe(0)
+    expect(A.entries.map(e => e.id)).toEqual([A1, A3, MAIN])
+    const units = supersetUnits(A.entries)
+    expect(units).toEqual([[0, 1], [2]])
+    expect(liveUnits(A.entries, units)).toEqual([[0, 1]])
   })
 
   it('counts a skipped set as still to do', () => {
     const A = activeWith([done(100, 10), { w: 100, r: 10, done: false, skip: true }, open(100, 10)])
     switchEntry(state(), A, 0, A1, null)
-    expect(A.entries[0].sets).toHaveLength(1)
-    expect(A.entries[1].sets).toHaveLength(2)
+    expect(A.entries[1].sets).toHaveLength(1)
+    expect(A.entries[0].sets).toHaveLength(2)
   })
 
   it('refuses the current exercise and a finished entry', () => {

@@ -94,8 +94,10 @@ export function altOffer(S, A, entry) {
  *
  *  - Nothing logged yet: the entry is replaced where it stands.
  *  - Some sets logged: those stay on the exercise they were done on — history, PRs and the
- *    next prescription for it must keep reading true — and the sets still to do move to a new
- *    entry right after it. That entry becomes the current one.
+ *    next prescription for it must keep reading true. The new exercise takes the entry's place
+ *    (and its superset, if any) with the sets still to do, and becomes the current one. The
+ *    logged part moves just after the entry's superset, outside it and marked `swapped`, so the
+ *    workout screen does not offer it as another exercise to alternate with.
  *
  * Returns the index of the entry to show next, or -1 when nothing changed.
  */
@@ -127,8 +129,18 @@ export function switchEntry(S, A, idx, newId, routine) {
     A.cur = idx
     return idx
   }
-  entry.sets = doneSets
-  A.entries.splice(idx + 1, 0, fresh)
-  A.cur = idx + 1
-  return idx + 1
+  const { sg, ...rest } = entry
+  const logged = { ...rest, sets: doneSets, swapped: true }
+  // End of the superset the entry belongs to: consecutive entries sharing its sg.
+  let end = idx
+  while (sg && A.entries[end + 1]?.sg === sg) end++
+  A.entries[idx] = fresh
+  A.entries.splice(end + 1, 0, logged)
+  A.cur = idx
+  return idx
+}
+
+/** The workout's units without the logged parts of switched exercises (see switchEntry). */
+export function liveUnits(entries, units) {
+  return units.filter(u => !(u.length === 1 && entries[u[0]]?.swapped))
 }

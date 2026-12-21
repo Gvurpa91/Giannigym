@@ -1236,4 +1236,9 @@ export default {
   "Notes from {0}": "{0} kişisinden notlar",
   "{0} left you a note": "{0} sana bir not bıraktı",
   "Too many attempts. Try again in {0} min.": "Çok fazla deneme. {0} dk sonra tekrar dene.",
+  "Workout left open": "Açık kalan antrenman",
+  "Started {0}. Last set logged {1}.": "Başlangıç {0}. Son kaydedilen set {1}.",
+  "Started {0}. No sets logged.": "Başlangıç {0}. Kaydedilmiş set yok.",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "Bitir, son setteki haliyle kaydeder. Devam et, uzakta geçen süreyi saymadan sürdürür.",
+  "Finish and save": "Bitir ve kaydet",
 }

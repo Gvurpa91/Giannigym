@@ -1236,4 +1236,9 @@ export default {
   "Notes from {0}": "{0}님의 메모",
   "{0} left you a note": "{0}님이 메모를 남겼습니다",
   "Too many attempts. Try again in {0} min.": "시도 횟수가 너무 많습니다. {0}분 후에 다시 시도하세요.",
+  "Workout left open": "끝내지 않은 운동",
+  "Started {0}. Last set logged {1}.": "시작 {0}. 마지막 세트 기록 {1}.",
+  "Started {0}. No sets logged.": "시작 {0}. 기록된 세트가 없습니다.",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "끝내기는 마지막 세트 시점 그대로 저장합니다. 이어하기는 떠나 있던 시간을 빼고 계속합니다.",
+  "Finish and save": "끝내고 저장",
 }

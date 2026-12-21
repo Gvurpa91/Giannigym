@@ -1236,4 +1236,9 @@ export default {
   "Notes from {0}": "Notas de {0}",
   "{0} left you a note": "{0} te ha dejado una nota",
   "Too many attempts. Try again in {0} min.": "Demasiados intentos. Vuelve a intentarlo en {0} min.",
+  "Workout left open": "Entrenamiento abierto",
+  "Started {0}. Last set logged {1}.": "Empezado {0}. Última serie registrada {1}.",
+  "Started {0}. No sets logged.": "Empezado {0}. Ninguna serie registrada.",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "Terminar lo guarda tal como estaba en la última serie. Reanudar continúa sin contar el tiempo fuera.",
+  "Finish and save": "Terminar y guardar",
 }

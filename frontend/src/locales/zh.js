@@ -1236,4 +1236,9 @@ export default {
   "Notes from {0}": "来自 {0} 的备注",
   "{0} left you a note": "{0} 给你留了备注",
   "Too many attempts. Try again in {0} min.": "尝试次数过多。请在 {0} 分钟后重试。",
+  "Workout left open": "训练未结束",
+  "Started {0}. Last set logged {1}.": "开始于 {0}。最后一组记录于 {1}。",
+  "Started {0}. No sets logged.": "开始于 {0}。尚未记录任何一组。",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "“完成”会按最后一组时的状态保存。“继续”会接着练，不计离开的时间。",
+  "Finish and save": "完成并保存",
 }

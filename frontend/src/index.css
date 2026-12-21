@@ -1521,3 +1521,10 @@ button.item{width:100%;text-align:left;font:inherit;color:inherit}
 }
 .hdr .btn.hdr-btn{width:auto;flex:none;padding-left:18px;padding-right:18px}
 .note-preview{font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exlist-r.swapped{color:var(--label-2)}
+.exlist-r.swapped:active{background:none}
+.exlist-r.swapped .exlist-n{font-size:14px;color:var(--label-3)}
+.idle-wo{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.idle-wo h2{margin:0 0 6px}
+.idle-wo p{margin:0 0 6px;line-height:1.45}
+.idle-acts{display:grid;gap:8px;margin-top:10px}

@@ -1254,4 +1254,9 @@ export default {
   "Notes from {0}": "Notizen von {0}",
   "{0} left you a note": "{0} hat dir eine Notiz hinterlassen",
   "Too many attempts. Try again in {0} min.": "Zu viele Versuche. Versuche es in {0} Min. erneut.",
+  "Workout left open": "Training noch offen",
+  "Started {0}. Last set logged {1}.": "Begonnen {0}. Letzter Satz erfasst {1}.",
+  "Started {0}. No sets logged.": "Begonnen {0}. Kein Satz erfasst.",
+  "Finish saves it as it was at the last set. Resume carries on without counting the time away.": "Beenden speichert es so, wie es beim letzten Satz war. Fortsetzen macht weiter, ohne die Pause mitzuzählen.",
+  "Finish and save": "Beenden und speichern",
 }
