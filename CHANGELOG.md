@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Logging a set fills the sets after it that are still at 0
+- An exercise you have never done starts every set at 0 kg. When a set is logged, the later sets
+  still to do take its values for whatever they have at 0 (weight and reps; duration and weight
+  for a timed exercise; minutes and speed for cardio). Values already set — a pyramid, a drop set,
+  last time's numbers — and sets already logged or skipped are left alone. `lib/fill-sets.js`
+  (+ tests).
+
 ### Preview an exercise before picking it
 - In the exercise picker, a tap on a row's picture opens the exercise's page (animation, muscles,
   how-to) with Back and "Add this exercise"; a tap anywhere else on the row picks it at once, as

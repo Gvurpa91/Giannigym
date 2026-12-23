@@ -21,6 +21,7 @@ import { optionsOf, canSwitch, switchEntry, mainOf, slotOf, altsOf, altOffer, ad
 import { similarExercises } from '../lib/similar.js'
 import LocalName from '../components/LocalName.jsx'
 import { restOf } from '../lib/rest.js'
+import { fillFollowing } from '../lib/fill-sets.js'
 import { removeFromSession, removableSlot, sessionSnapshot, restoreSession, doneCount } from '../lib/remove-exercise.js'
 
 /* ---------- start chooser (no active workout) ---------- */
@@ -389,6 +390,7 @@ function ActiveWorkout() {
       nowDone = e.sets[i].done
       if (e.sets[i].done) {
         delete e.sets[i].skip
+        fillFollowing(e.sets, i, m)
         beep(S.sound, 1040, 0.12); vibrate(30)
         const isLastExInUnit = idx === unit[unit.length - 1]
         const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => !isOpen(x)))
