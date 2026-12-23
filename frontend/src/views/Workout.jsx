@@ -10,7 +10,7 @@ import { beep, vibrate } from '../lib/sound.js'
 import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
 import Media, { Thumb } from '../components/Media.jsx'
-import { PreviewThumb, startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
+import { cancelWorkout, PreviewThumb, startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
@@ -471,7 +471,7 @@ function ActiveWorkout() {
     return () => window.removeEventListener('resize', fit)
   }, [fitKey])
 
-  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); nav('/home') } })
+  const discard = () => cancelWorkout(() => nav('/home'))
   const addExercise = () => exercisePicker(ex => exConfigSheet(ex, null, cfg => update(s => {
     const full = { ...cfg, id: ex.id }
     const plan = nextPrescription(s, full, s.routines.find(r => r.id === s.active.routineId))

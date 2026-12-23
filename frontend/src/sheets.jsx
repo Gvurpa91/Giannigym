@@ -34,7 +34,7 @@ import LocalName from './components/LocalName.jsx'
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
 const ui = () => useUI.getState()
-const toast = m => ui().toast(m)
+const toast = (m, action) => ui().toast(m, action)
 const snd = () => S().sound
 
 /* ============================ custom confirm dialog ============================ */
@@ -47,6 +47,29 @@ function ConfirmDialog({ title, message, confirmText, cancelText, danger, onConf
     <Button variant="ghost" className="dim" onClick={close}>{cancelText || t('Cancel')}</Button>
   </div>
 }
+/**
+ * Throw the running workout away without saving it. With no set logged it goes at once; with
+ * sets logged it asks first. Either way the toast offers Undo for a few seconds.
+ */
+export function cancelWorkout(after) {
+  const A = S().active
+  if (!A) return
+  const go = () => {
+    const snap = JSON.parse(JSON.stringify(S().active || A))
+    update(s => { s.active = null })
+    ui().stopRest()
+    after && after()
+    toast(t('Workout cancelled.'), { label: t('Undo'), run: () => update(s => { if (!s.active) s.active = snap }) })
+  }
+  const done = setsDoneActive(A)
+  if (!done) { go(); return }
+  confirmSheet({
+    title: t('Cancel workout?'),
+    message: done === 1 ? t('The set you logged in this session will be lost.') : t('The {0} sets you logged in this session will be lost.', done),
+    confirmText: t('Cancel workout'), cancelText: t('Continue workout'), danger: true, onConfirm: go,
+  })
+}
+
 // Themed replacement for window.confirm — callback-based (no blocking).
 export function confirmSheet(opts) {
   ui().openSheet(close => <ConfirmDialog {...opts} close={close} />, { kind: 'center' })

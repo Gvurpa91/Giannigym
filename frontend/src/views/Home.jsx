@@ -7,7 +7,7 @@ import { trainingWeekdays, missedSession, rotationOf } from '../lib/schedule.js'
 import { bonusRoutines, answerMissed } from '../lib/plans.js'
 import { fmtNum, fmtDate, todayISO, isoOf, weekKey, DAYS } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
-import { measureSheet, bwSheet, dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan } from '../sheets.jsx'
+import { cancelWorkout, measureSheet, bwSheet, dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 import { coachAvailable, hasConsent } from '../lib/coach.js'
@@ -123,7 +123,10 @@ function Hero({ S, routine, todayOvr, nav }) {
     const A = S.active
     const total = A.entries.reduce((n, e) => n + e.sets.length, 0)
     return <div className="hero">
-      <div className="hero-k"><span className="live-dot" aria-hidden="true" />{t('In progress')}</div>
+      <div className="hero-top">
+        <div className="hero-k"><span className="live-dot" aria-hidden="true" />{t('In progress')}</div>
+        <button className="hero-chg" aria-label={t('Cancel workout')} onClick={() => cancelWorkout()}>{t('Cancel')}</button>
+      </div>
       <h1 className="hero-h">{A.name}</h1>
       <div className="hero-stats">
         <div><b>{setsDoneActive(A)}/{total}</b><span>{t('sets')}</span></div>

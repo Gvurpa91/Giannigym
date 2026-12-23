@@ -1261,4 +1261,9 @@ export default {
   "Tap the picture for a preview.": "이미지를 눌러 미리 보세요.",
   "Add as alternative": "대체 운동으로 추가",
   "Switch to this exercise": "이 운동으로 바꾸기",
+  "Workout cancelled.": "운동을 취소했어요.",
+  "Cancel workout?": "운동을 취소할까요?",
+  "The set you logged in this session will be lost.": "이번 운동에서 기록한 세트가 사라집니다.",
+  "The {0} sets you logged in this session will be lost.": "이번 운동에서 기록한 {0}세트가 사라집니다.",
+  "Cancel workout": "운동 취소",
 }

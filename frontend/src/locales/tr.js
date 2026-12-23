@@ -1261,4 +1261,9 @@ export default {
   "Tap the picture for a preview.": "Önizleme için resme dokun.",
   "Add as alternative": "Alternatif olarak ekle",
   "Switch to this exercise": "Bu egzersize geç",
+  "Workout cancelled.": "Antrenman iptal edildi.",
+  "Cancel workout?": "Antrenman iptal edilsin mi?",
+  "The set you logged in this session will be lost.": "Bu antrenmanda kaydettiğin set silinecek.",
+  "The {0} sets you logged in this session will be lost.": "Bu antrenmanda kaydettiğin {0} set silinecek.",
+  "Cancel workout": "Antrenmanı iptal et",
 }

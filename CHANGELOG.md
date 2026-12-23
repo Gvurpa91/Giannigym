@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Cancel a workout from the home card
+- The "In progress" card on Today has a Cancel button, top right. With no set logged the workout
+  goes at once; with sets logged it asks first ("Cancel workout" / "Continue workout").
+- Either way the toast offers Undo for 6 seconds, which puts the workout back as it was. The same
+  `cancelWorkout` now backs "Discard workout" in the Exercises sheet and the "Workout left open"
+  card, which used to ask every time and had no Undo.
+- Fix: the toast helper in `sheets.jsx` dropped the Undo action. 5 new strings in 11 languages.
+
 ### Switch exercise: one tap, and the next workout remembers it
 - In Switch exercise a tap on a row goes straight back to the workout, the exercise already on
   screen included (it used to leave the sheet open). The picture still opens a preview with Back
