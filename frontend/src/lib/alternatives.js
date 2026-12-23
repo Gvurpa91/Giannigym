@@ -140,6 +140,31 @@ export function switchEntry(S, A, idx, newId, routine) {
   return idx
 }
 
+/**
+ * For each routine slot that has alternatives, the alternative done there in the last workout of
+ * this routine, if it was not the planned exercise: { [slotIdx]: exerciseId }. Saved workouts
+ * mark which slot each exercise filled (`si`); older ones without it are matched by exercise.
+ * When a slot was switched midway, the exercise with the most sets wins.
+ */
+export function lastPicks(S, routine) {
+  const out = {}
+  if (!routine) return out
+  const last = [...(S.workouts || [])].filter(w => w.routineId === routine.id)
+    .sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0))[0]
+  if (!last) return out
+  const tagged = last.entries.some(e => Number.isInteger(e.si))
+  routine.ex.forEach((cfg, k) => {
+    const opts = [cfg.id, ...altsOf(cfg)]
+    if (opts.length < 2) return
+    const done = e => e.sets.filter(s => s.done).length
+    const cands = last.entries.filter(e => opts.includes(e.id) && (!tagged || e.si === k || !Number.isInteger(e.si)) && done(e) > 0)
+    if (!cands.length) return
+    const best = cands.reduce((a, b) => (done(b) > done(a) ? b : a))
+    if (best.id !== cfg.id) out[k] = best.id
+  })
+  return out
+}
+
 /** The workout's units without the logged parts of switched exercises (see switchEntry). */
 export function liveUnits(entries, units) {
   return units.filter(u => !(u.length === 1 && (entries[u[0]]?.swapped || entries[u[0]]?.removed)))

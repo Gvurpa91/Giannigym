@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Switch exercise: one tap, and the next workout remembers it
+- In Switch exercise a tap on a row goes straight back to the workout, the exercise already on
+  screen included (it used to leave the sheet open). The picture still opens a preview with Back
+  and "Switch to this exercise".
+- A routine now starts each slot on the alternative done there in its last workout; the planned
+  exercise stays first in Switch exercise, a tap away. Saved workouts record the slot each
+  exercise filled (`si`); older ones are matched by exercise. `lastPicks` in
+  `lib/alternatives.js` (+ 5 tests).
+
 ### Logging a set fills the sets after it that are still at 0
 - An exercise you have never done starts every set at 0 kg. When a set is logged, the later sets
   still to do take its values for whatever they have at 0 (weight and reps; duration and weight

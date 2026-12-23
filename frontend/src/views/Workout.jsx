@@ -189,7 +189,7 @@ function SwitchRow({ id, S, sub, cur, onPick }) {
   const last = lastEntryFor(S, id)
   const line = [sub, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
   return <div className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} role="button" tabIndex={0}
-    onClick={() => { if (!cur) onPick(id) }}>
+    onClick={() => onPick(id)}>
     {cur ? <Thumb ex={ex} /> : <PreviewThumb ex={ex} onConfirm={() => onPick(id)} confirmLabel={t('Switch to this exercise')} />}
     <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={id} /><div className="ss">{line}</div></div>
     {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
@@ -205,7 +205,8 @@ function SwitchSheet({ entry, onPick, close }) {
   // The slot's alternatives as set in the routine, plus anything switched to earlier this session.
   const mine = [...new Set([main, ...(slot ? altsOf(slot.cfg) : []), ...optionsOf(entry)])]
   const similar = similarExercises(S, main, { exclude: mine, limit: 8 })
-  const pick = id => { close(); onPick(id) }
+  // A tap on a row goes straight back to the workout: switched, or (the one already on screen) unchanged.
+  const pick = id => { close(); if (id !== entry.id) onPick(id) }
   const more = () => {
     const ex = exOr(main)
     const h = exercisePicker(x => { h.close(); if (x.id !== entry.id) onPick(x.id) },
