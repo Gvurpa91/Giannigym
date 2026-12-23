@@ -348,8 +348,10 @@ function OneRM({ ex }) {
   </>
 }
 
-function ExerciseDetail({ ex, close }) {
+function ExerciseDetail({ ex, close, onConfirm, confirmLabel }) {
   const st = useStore(s => s.S)
+  // Opened from a picker (a tap on the picture): look first, then confirm or go back to the list.
+  const preview = !!onConfirm
   const last = lastEntryFor(st, ex.id)
   const best = bestWeightFor(st, ex.id)
   return <>
@@ -364,16 +366,30 @@ function ExerciseDetail({ ex, close }) {
     </div>
     {ex.desc && <div className="exnote">{ex.desc}</div>}
     {best > 0 && <div className="small row" style={{ marginBottom: 6, gap: 5 }}><Icon name="trophy" style={{ fontSize: 14, color: 'var(--yellow)' }} />{t('Best:')} <b className="accent">{fmtNum(best)} {st.unit}</b>{last ? ` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')}` : ''}</div>}
-    <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
-    {ex.custom && <div className="row" style={{ gap: 8, marginTop: 8 }}>
+    {preview ? <div className="row" style={{ gap: 8, margin: '10px 0 4px' }}>
+      <Button variant="tinted" icon="chevronLeft" style={{ flex: 1 }} onClick={close}>{t('Back')}</Button>
+      <Button variant="primary" icon="plus" style={{ flex: 2 }} onClick={() => { close(); onConfirm(ex) }}>{confirmLabel || t('Add this exercise')}</Button>
+    </div>
+      : <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>}
+    {!preview && ex.custom && <div className="row" style={{ gap: 8, marginTop: 8 }}>
       <Button variant="tinted" icon="pencil" style={{ flex: 1 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>
       <Button variant="danger" icon="trash" style={{ flex: 1 }} onClick={() => deleteCustomEx(ex, close)}>{t('Delete')}</Button>
     </div>}
-    {!isCardio(ex) && <OneRM ex={ex} />}
+    {!preview && !isCardio(ex) && <OneRM ex={ex} />}
     {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}{!INSTR_LANGS.includes(getLang()) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
   </>
 }
 export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
+/** The exercise's page with a confirm button: picking from a list after a look at the animation. */
+export const exercisePreviewSheet = (ex, onConfirm, confirmLabel) =>
+  ui().openSheet(close => <ExerciseDetail ex={ex} close={close} onConfirm={onConfirm} confirmLabel={confirmLabel} />)
+/** A list row's picture that opens that preview, without picking the row. */
+export function PreviewThumb({ ex, onConfirm, confirmLabel }) {
+  return <button type="button" className="thumb-btn" aria-label={t('Preview {0}', ex.n)} title={t('Preview')}
+    onClick={e => { e.stopPropagation(); exercisePreviewSheet(ex, onConfirm, confirmLabel) }}>
+    <Thumb ex={ex} /><span className="thumb-zoom" aria-hidden="true"><Icon name="expand" /></span>
+  </button>
+}
 
 /* ============================ add to routine ============================ */
 function AddToRoutine({ ex, close }) {
@@ -506,7 +522,7 @@ function usageMap(st) {
   st.workouts.forEach(w => w.entries.forEach(e => { u[e.id] = (u[e.id] || 0) + 1 }))
   return u
 }
-function ExercisePicker({ onPick, close, title, initialBp = '' }) {
+function ExercisePicker({ onPick, close, title, initialBp = '', confirmLabel }) {
   const st = useStore(s => s.S)
   const usage = usageMap(st)
   const [q, setQ] = useState('')
@@ -532,13 +548,14 @@ function ExercisePicker({ onPick, close, title, initialBp = '' }) {
       <ExerciseFilters bp={bp} onBp={b => { setBp(b); setEq(''); setShown(50) }} bpBase={searched} usage={chosenCount ? usage : null}
         eq={eqOn} onEq={x => { setEq(x); setShown(50) }} eqOpts={eqOpts} base={base} count={f.length} />
     </div>
+    <div className="small dim row" style={{ margin: '0 2px 6px', gap: 5 }}><Icon name="expand" style={{ fontSize: 13 }} />{t('Tap the picture for a preview.')}</div>
     <div className="list picklist">
       {bp !== '★' && <div className="item" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
         <div className="thumb thumb-x"><Icon name="sparkles" /></div>
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, no animation')}</div></div><Icon name="plus" className="chev" />
       </div>}
       {f.slice(0, shown).map(e => <div key={e.id} className="item" onClick={() => onPick(e)}>
-        <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><LocalName id={e.id} /><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
+        <PreviewThumb ex={e} onConfirm={onPick} confirmLabel={confirmLabel || (title ? t('Choose this exercise') : t('Add this exercise'))} /><div className="grow"><div className="tt capitalize">{e.n}</div><LocalName id={e.id} /><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}<Icon name="plus" className="chev" />
       </div>)}
       {f.length === 0 && bp === '★' && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}
@@ -622,7 +639,7 @@ function AltFields({ ex, alts, setAlts }) {
       <div className="small dim" style={{ margin: '4px 2px 8px' }}><b>{t('Recommended')}</b> · {t('They train the same muscles as {0}.', localName(ex.id) || ex.n)}</div>
       <div className="list" style={{ marginBottom: 8 }}>
         {rec.map(a => <div key={a.id} className="item" onClick={() => addId(a.id)}>
-          <Thumb ex={a} />
+          <PreviewThumb ex={a} onConfirm={x => addId(x.id)} confirmLabel={t('Add as alternative')} />
           <div className="grow"><div className="tt capitalize">{a.n}</div><LocalName id={a.id} /><div className="ss capitalize">{t(a.tg || a.bp)} · {t(a.eq)}</div></div>
           <button className="iconbtn" aria-label={t('Add {0}', a.n)} onClick={e => { e.stopPropagation(); addId(a.id) }}><Icon name="plus" /></button>
         </div>)}

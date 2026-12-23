@@ -863,6 +863,10 @@ button.bw-read:active{background:var(--surface)}
   max-width:88vw;text-align:center;
 }
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.has-act{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;text-align:left;border-radius:22px;width:calc(100vw - 32px);max-width:440px;box-sizing:border-box;font-size:14px;line-height:1.35}
+#toast.has-act>span{flex:1;min-width:0}
+#toast.has-act.show{pointer-events:auto}
+.toast-act{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:700}
 
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:15px;line-height:1.45}
@@ -1528,3 +1532,22 @@ button.item{width:100%;text-align:left;font:inherit;color:inherit}
 .idle-wo h2{margin:0 0 6px}
 .idle-wo p{margin:0 0 6px;line-height:1.45}
 .idle-acts{display:grid;gap:8px;margin-top:10px}
+.fx-name .fx-rm{color:var(--red)}
+.rm-opts{background:var(--surface);border-radius:var(--r);padding:2px 14px;margin-bottom:8px}
+.rm-opt{display:flex;align-items:center;gap:12px;min-height:48px;font-size:15px;line-height:1.35}
+.rm-opts .rm-opt+.rm-opt{border-top:var(--hair) solid var(--sep)}
+.rm-opt input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}
+.rm-chk{padding:0 2px;color:var(--label-2)}
+/* swipe a row left to delete (components/SwipeRow.jsx) */
+.swipe{position:relative;border-radius:var(--r-lg);overflow:hidden}
+.swipe-act{position:absolute;top:0;right:0;bottom:0;background:var(--red);display:flex;justify-content:flex-end;overflow:hidden;border-radius:0 var(--r-lg) var(--r-lg) 0}
+.swipe-act button{width:88px;flex:none;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:13px;font-weight:600;background:none}
+.swipe-act button svg{font-size:18px}
+.swipe-front{position:relative;touch-action:pan-y;transition:transform var(--med) var(--ease)}
+.swipe-front.drag{transition:none;user-select:none;-webkit-user-select:none}
+.swipe-front>.item{margin:0}
+@media (prefers-reduced-motion: reduce){.swipe-front{transition:none}}
+/* a list row's picture opens the exercise's preview (sheets.jsx PreviewThumb) */
+.thumb-btn{position:relative;flex:none;padding:0;background:none;border-radius:12px;line-height:0;cursor:zoom-in}
+.thumb-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.thumb-zoom{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:10px;background:var(--surface);color:var(--label);display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 1px 4px rgba(0,0,0,.18)}

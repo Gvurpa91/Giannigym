@@ -10,7 +10,7 @@ import { beep, vibrate } from '../lib/sound.js'
 import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
 import Media, { Thumb } from '../components/Media.jsx'
-import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
+import { PreviewThumb, startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
@@ -21,6 +21,8 @@ import { optionsOf, canSwitch, switchEntry, mainOf, slotOf, altsOf, altOffer, ad
 import { similarExercises } from '../lib/similar.js'
 import LocalName from '../components/LocalName.jsx'
 import { restOf } from '../lib/rest.js'
+import { fillFollowing } from '../lib/fill-sets.js'
+import { removeFromSession, removableSlot, sessionSnapshot, restoreSession, doneCount } from '../lib/remove-exercise.js'
 
 /* ---------- start chooser (no active workout) ---------- */
 function StartChooser() {
@@ -146,14 +148,14 @@ function ExercisesSheet({ close, onJump, onAdd, onDiscard }) {
     <h3>{t('Exercises')}</h3>
     <div className="exlist">
       {units.map(u => {
-        const swapped = u.length === 1 && A.entries[u[0]].swapped
+        const swapped = u.length === 1 && (A.entries[u[0]].swapped || A.entries[u[0]].removed)
         if (!swapped) num++
         const k = num - 1
         return u.map((idx, j) => {
         const e = A.entries[idx], n = e.sets.filter(s => s.done).length
         const isCur = u.includes(cur)
         if (swapped) return <div key={idx} className="exlist-r swapped">
-          <span className="exlist-n"><Icon name="shuffle" /></span>
+          <span className="exlist-n"><Icon name={e.removed ? 'trash' : 'shuffle'} /></span>
           <span className="exlist-m"><span className="exlist-t">{cap(exOr(e.id).n)}</span><LocalName id={e.id} as="span" className="exlist-s" style={{ display: 'block' }} />
             <span className="exlist-s">{t('{0} of {1} sets', n, e.sets.length)}</span></span>
           <Icon name="checkCircle" className="exlist-ok" />
@@ -188,7 +190,7 @@ function SwitchRow({ id, S, sub, cur, onPick }) {
   const line = [sub, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
   return <div className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} role="button" tabIndex={0}
     onClick={() => { if (!cur) onPick(id) }}>
-    <Thumb ex={ex} />
+    {cur ? <Thumb ex={ex} /> : <PreviewThumb ex={ex} onConfirm={() => onPick(id)} confirmLabel={t('Switch to this exercise')} />}
     <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={id} /><div className="ss">{line}</div></div>
     {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
   </div>
@@ -230,6 +232,34 @@ function SwitchSheet({ entry, onPick, close }) {
     </>}
     <div style={{ height: 12 }} />
     <Button variant="tinted" icon="search" onClick={more}>{t('Search all exercises')}</Button>
+  </>
+}
+
+/* ---------- remove an exercise from the session ---------- */
+// Only this workout unless asked: the routine stays as it is. Sets already logged are kept by
+// default (they count in the workout), or go with it.
+function RemoveSheet({ entry, slot, onRemove, close }) {
+  const [keep, setKeep] = useState(true)
+  const [fromRoutine, setFromRoutine] = useState(false)
+  const n = doneCount(entry)
+  const name = localName(entry.id) || cap(exOr(entry.id).n)
+  return <>
+    <h3>{t('Remove {0}?', name)}</h3>
+    <p className="small dim" style={{ margin: '-4px 0 14px', lineHeight: 1.45 }}>
+      {slot ? t('Only for this workout. The routine “{0}” stays as it is.', slot.routine.name) : t('Only for this workout.')}
+    </p>
+    {n > 0 && <div className="rm-opts" role="radiogroup" aria-label={t('Sets already logged')}>
+      <label className="rm-opt"><input type="radio" name="rm-sets" checked={keep} onChange={() => setKeep(true)} />
+        <span>{n === 1 ? t('Keep the set already logged') : t('Keep the {0} sets already logged', n)}</span></label>
+      <label className="rm-opt"><input type="radio" name="rm-sets" checked={!keep} onChange={() => setKeep(false)} />
+        <span>{t('Delete the logged sets too')}</span></label>
+    </div>}
+    {slot && <label className="rm-opt rm-chk"><input type="checkbox" checked={fromRoutine} onChange={e => setFromRoutine(e.target.checked)} />
+      <span>{t('Also remove it from the routine “{0}”', slot.routine.name)}</span></label>}
+    <div style={{ height: 14 }} />
+    <Button variant="danger" icon="trash" onClick={() => { close(); onRemove({ keepSets: keep, fromRoutine: !!slot && fromRoutine }) }}>{t('Remove')}</Button>
+    <div style={{ height: 8 }} />
+    <Button variant="tinted" onClick={close}>{t('Cancel')}</Button>
   </>
 }
 
@@ -309,6 +339,21 @@ function ActiveWorkout() {
     if (next >= 0) { setPickS(null); setPickE(next); toTop() }
   }
   const openSwitch = idx => useUI.getState().openSheet(close => <SwitchSheet entry={A.entries[idx]} onPick={id => switchTo(idx, id)} close={close} />)
+  // Remove the exercise on screen, with an Undo on the toast that puts session and routine back.
+  const removeAt = (idx, opts) => {
+    const removedEntry = A.entries[idx]
+    const name = localName(removedEntry.id) || cap(exOr(removedEntry.id).n)
+    const kept = opts.keepSets && doneCount(removedEntry) > 0
+    let snap = null, next = -1
+    update(s => { snap = sessionSnapshot(s, s.active); next = removeFromSession(s, s.active, idx, opts) })
+    if (next < 0 && !snap) return
+    setPickS(null); setPickE(null); setLast(null); stopRest(); toTop()
+    const msg = opts.fromRoutine ? t('{0} removed, also from the routine.', name)
+      : kept ? t('{0} removed. The sets already logged stay saved.', name)
+        : t('{0} removed from this workout.', name)
+    useUI.getState().toast(msg, { label: t('Undo'), run: () => { update(s => restoreSession(s, snap)); setPickE(null); setPickS(null) } })
+  }
+  const openRemove = idx => useUI.getState().openSheet(close => <RemoveSheet entry={A.entries[idx]} slot={removableSlot(S, A, A.entries[idx])} close={close} onRemove={opts => removeAt(idx, opts)} />)
   // The first pending "save as alternative?" question in this session, if any.
   const offerIdx = A.entries.findIndex(e => altOffer(S, A, e))
   const offer = offerIdx >= 0 ? altOffer(S, A, A.entries[offerIdx]) : null
@@ -345,6 +390,7 @@ function ActiveWorkout() {
       nowDone = e.sets[i].done
       if (e.sets[i].done) {
         delete e.sets[i].skip
+        fillFollowing(e.sets, i, m)
         beep(S.sound, 1040, 0.12); vibrate(30)
         const isLastExInUnit = idx === unit[unit.length - 1]
         const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => !isOpen(x)))
@@ -512,6 +558,7 @@ function ActiveWorkout() {
         <div style={{ flex: 1, minWidth: 0 }}><h1>{cap(ex.n)}</h1><LocalName id={ex.id} className="sub" style={{ marginTop: 4 }} /></div>
         <div className="fx-name-b">
           {canSwitch(entry) && <button className="fx-ib" aria-label={t('Switch exercise')} title={t('Switch exercise')} onClick={() => openSwitch(eIdx)}><Icon name="shuffle" /></button>}
+          {units.length > 1 && <button className="fx-ib fx-rm" aria-label={t('Remove exercise')} title={t('Remove exercise')} onClick={() => openRemove(eIdx)}><Icon name="trash" /></button>}
           <button className="fx-ib" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { exOr } from '../lib/exercises.js'
 import { altsOf } from '../lib/alternatives.js'
 import { uid } from '../lib/format.js'
-import { t } from '../lib/i18n.js'
+import { t, localName } from '../lib/i18n.js'
 import { supersetUnits, cleanupSg, exLine } from '../lib/history.js'
 import { Thumb } from '../components/Media.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet } from '../sheets.jsx'
@@ -16,6 +16,9 @@ import { POLICIES_FOR, POLICY_NAME, POLICY_DESC } from '../lib/progression.js'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import LocalName from '../components/LocalName.jsx'
+import SwipeRow from '../components/SwipeRow.jsx'
+import { useUI } from '../store/useUI.js'
+import { removeFromRoutine } from '../lib/remove-exercise.js'
 
 export default function RoutineEdit() {
   const nav = useNavigate()
@@ -39,6 +42,17 @@ export default function RoutineEdit() {
     else { const gid = prev.sg || ('sg' + uid()); prev.sg = gid; cur.sg = gid }
     cleanupSg(ex)
   })
+
+  // Swipe left (or the row's settings): gone at once, with Undo on the toast.
+  const removeAt = i => {
+    const e = r.ex[i]
+    if (!e) return
+    const name = localName(e.id) || exOr(e.id).n
+    let snap = null
+    edit(x => { snap = removeFromRoutine(x, i) })
+    useUI.getState().toast(t('{0} deleted from the routine.', name.charAt(0).toUpperCase() + name.slice(1)),
+      { label: t('Undo'), run: () => update(s => { const rr = s.routines.find(x => x.id === id); if (rr && snap) rr.ex = snap }) })
+  }
 
   const units = supersetUnits(r.ex)
   const unitFirst = new Set(units.filter(u => u.length > 1).map(u => u[0]))
@@ -75,6 +89,7 @@ export default function RoutineEdit() {
       {t('Applies to every exercise in this routine that does not set its own rule.')}
     </div>
 
+    {!locked && r.ex.length > 0 && <div className="small dim row" style={{ margin: '0 2px 8px', gap: 5 }}><Icon name="chevronLeft" style={{ fontSize: 13 }} />{t('Swipe an exercise to the left to delete it.')}</div>}
     {r.ex.length ? <div className="list">{r.ex.map((e, i) => {
       // An unresolvable id is shown rather than skipped — hiding it left an entry you
       // could neither see nor delete, but that still turned up in the workout.
@@ -82,8 +97,9 @@ export default function RoutineEdit() {
       const linkedPrev = i > 0 && e.sg && r.ex[i - 1].sg === e.sg
       return <div key={i}>
         {unitFirst.has(i) && <div className="ss-label"><Icon name="link" />{t('Superset')}</div>}
+        <SwipeRow disabled={locked} onDelete={() => removeAt(i)}>
         <div className={'item' + (inSS.has(i) ? ' in-ss' : '')} onClick={() => {
-          exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), locked ? null : () => edit(x => { x.splice(i, 1); cleanupSg(x) }), r, true)
+          exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), locked ? null : () => removeAt(i), r, true)
         }}>
           <Thumb ex={ex} />
           <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={e.id} /><div className="ss">{exLine(e, S.unit)}</div>
@@ -96,6 +112,7 @@ export default function RoutineEdit() {
             </div>
           </div>}
         </div>
+        </SwipeRow>
       </div>
     })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{t('No exercises yet — add your first one.')}</div>}
 

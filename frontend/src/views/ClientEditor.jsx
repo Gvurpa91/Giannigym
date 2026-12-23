@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
-import { t } from '../lib/i18n.js'
+import { t, localName } from '../lib/i18n.js'
+import SwipeRow from '../components/SwipeRow.jsx'
+import { removeFromRoutine } from '../lib/remove-exercise.js'
 import { uid, DAYS, DAYN } from '../lib/format.js'
 import { exOr, allExercises, exMatches, equipmentOf } from '../lib/exercises.js'
 import { altsOf } from '../lib/alternatives.js'
@@ -18,7 +20,7 @@ import { PROGRAMS, programToPlanFile } from '../lib/programs.js'
 import {
   emptyDraft, draftFromBundle, bundleFromDraft, bundleOfPlan, withFreshIds, draftChanges
 } from '../lib/trainer-plan.js'
-import { exercisePicker, exConfigSheet, glyphPicker, confirmSheet } from '../sheets.jsx'
+import { PreviewThumb, exercisePicker, exConfigSheet, glyphPicker, confirmSheet } from '../sheets.jsx'
 import { Thumb } from '../components/Media.jsx'
 import LocalName from '../components/LocalName.jsx'
 import Icon from '../components/Icon.jsx'
@@ -279,6 +281,16 @@ export default function ClientEditor() {
   </div>
 
   const exChanged = routine ? changes.exChanged[routine.id] : null
+  // Swipe left (or the exercise's settings): gone from the draft at once, with Undo on the toast.
+  const removeEx = i => {
+    const e = routine?.ex[i]
+    if (!e) return
+    const nm = localName(e.id) || exOr(e.id).n
+    let snap = null
+    editEx(x => { snap = removeFromRoutine(x, i) })
+    toast(t('{0} deleted from the routine.', nm.charAt(0).toUpperCase() + nm.slice(1)),
+      { label: t('Undo'), run: () => editEx(x => { if (snap) x.splice(0, x.length, ...snap) }) })
+  }
   // Desktop: an exercise dragged in from the library lands where it is dropped.
   const dropAt = e => {
     const rows = [...(exSort.ref.current?.querySelectorAll(':scope > [data-sort]') || [])]
@@ -305,16 +317,19 @@ export default function ClientEditor() {
       </Row>
     </div>
     <div style={{ height: 12 }} />
-    {routine.ex.length > 1 && <div className="small dim" style={{ margin: '0 2px 8px' }}>{withLibrary ? t('Drag ⠿ to change the order, or drag an exercise in from the library.') : t('Drag ⠿ to change the order.')}</div>}
+    {routine.ex.length > 1 && <div className="small dim" style={{ margin: '0 2px 8px' }}>{withLibrary ? t('Drag ⠿ to change the order, or drag an exercise in from the library.') : t('Drag ⠿ to change the order.')} {t('Swipe an exercise to the left to delete it.')}</div>}
     {routine.ex.length ? <div className="list one" ref={exSort.ref}>{routine.ex.map((e, i) => {
       const ex = exOr(e.id)
-      return <div key={i} {...sortRow(exSort, i, 'item', { onClick: () => exConfigSheet(ex, e, cfg => editEx(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => editEx(x => { x.splice(i, 1) }), routine, true) })}>
+      const sp = exSort.row(i)
+      return <SwipeRow key={i} onDelete={() => removeEx(i)} outer={{ 'data-sort': '', className: sp.className, style: sp.style }}>
+        <div className="item" onClick={() => exConfigSheet(ex, e, cfg => editEx(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...cfg } }), () => removeEx(i), routine, true)}>
         {grip(exSort, i, t('Drag to reorder'))}
         <Thumb ex={ex} />
         <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={e.id} /><div className="ss">{exLine(e, S.unit)}</div>
           {altsOf(e).length > 0 && <div className="ss alt-line"><Icon name="shuffle" /><span className="capitalize">{altsOf(e).map(a => exOr(a).n).join(' · ')}</span></div>}
           {exChanged?.has(i) && <span className="tag st-warn" style={{ marginTop: 4, display: 'inline-block' }}>{t('Edited')}</span>}</div>
-      </div>
+        </div>
+      </SwipeRow>
     })}</div> : <div className="empty"><div className="ico"><Icon name="dumbbell" /></div>{withLibrary ? t('No exercises yet — add one from the library on the right, or drag it here.') : t('No exercises yet — add your first one.')}</div>}
     <div style={{ height: 12 }} />
     <Button variant={withLibrary ? 'tinted' : 'primary'} icon="plus" onClick={() => exercisePicker(ex => exConfigSheet(ex, null, cfg => editEx(x => { x.push({ id: ex.id, ...cfg }) }), null, routine, true))}>{t('Add exercise')}</Button>
@@ -361,7 +376,7 @@ function Library({ S, onAdd }) {
     <div className="list one">
       {list.slice(0, shown).map(ex => <div key={ex.id} className="item" draggable
         onDragStart={e => { e.dataTransfer.setData('application/x-ggym-ex', ex.id); e.dataTransfer.effectAllowed = 'copy' }}>
-        <Thumb ex={ex} />
+        {onAdd ? <PreviewThumb ex={ex} onConfirm={onAdd} confirmLabel={t('Add to routine')} /> : <Thumb ex={ex} />}
         <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={ex.id} /><div className="ss">{t(ex.tg || ex.bp)} · {t(ex.eq)}</div></div>
         <button className="iconbtn" disabled={!onAdd} aria-label={t('Add {0}', ex.n)} title={t('Add to routine')} onClick={() => onAdd && onAdd(ex)}><Icon name="plus" /></button>
       </div>)}

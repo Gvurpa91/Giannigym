@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### Logging a set fills the sets after it that are still at 0
+- An exercise you have never done starts every set at 0 kg. When a set is logged, the later sets
+  still to do take its values for whatever they have at 0 (weight and reps; duration and weight
+  for a timed exercise; minutes and speed for cardio). Values already set — a pyramid, a drop set,
+  last time's numbers — and sets already logged or skipped are left alone. `lib/fill-sets.js`
+  (+ tests).
+
+### Preview an exercise before picking it
+- In the exercise picker, a tap on a row's picture opens the exercise's page (animation, muscles,
+  how-to) with Back and "Add this exercise"; a tap anywhere else on the row picks it at once, as
+  before. The same preview is on the recommended alternatives ("Add as alternative"), the switch
+  list during a workout ("Switch to this exercise") and the trainer's exercise library ("Add to
+  routine"). A small badge on the picture and a line above the list say so. 7 new strings in 11
+  languages.
+
+### Remove an exercise: during a workout, and by swiping in the routine editor
+- Workout screen: a trash button next to Switch and Details removes the exercise on screen, after a
+  confirmation. Only this workout by default; "Also remove it from the routine" drops it from the
+  user's own routine too (never offered for a routine assigned by a trainer). Sets already logged
+  are kept by default — the part stays in the session, unnumbered, marked `removed` — or deleted
+  with it. The workout moves on to the next exercise. Hidden when only one exercise is left.
+- Routine editor and the trainer's client editor: swipe an exercise left to show a red Delete, as in
+  Mail; a long swipe deletes at once. Only a sideways drag counts, so the page still scrolls, and
+  the ⠿ handle still reorders. A tap on an open row closes it; the exercise's settings still have
+  Remove exercise.
+- Every removal shows Undo on the toast for 6 seconds (`toast(msg, { label, run })`), which puts
+  the session and the routine back.
+- `lib/remove-exercise.js` (+ tests), `components/SwipeRow.jsx`; 13 new strings in 11 languages.
+
 ### Switching exercise mid-slot no longer creates a fake superset
 - When an exercise was switched after some sets were logged, the logged part stayed in place and
   the new exercise was inserted after it with the same superset id, so the two halves of one slot
