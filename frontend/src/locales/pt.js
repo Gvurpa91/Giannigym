@@ -1261,4 +1261,9 @@ export default {
   "Tap the picture for a preview.": "Toque na imagem para pré-visualizar.",
   "Add as alternative": "Adicionar como alternativa",
   "Switch to this exercise": "Mudar para este exercício",
+  "Workout cancelled.": "Treino cancelado.",
+  "Cancel workout?": "Cancelar o treino?",
+  "The set you logged in this session will be lost.": "A série que registaste neste treino será perdida.",
+  "The {0} sets you logged in this session will be lost.": "As {0} séries que registaste neste treino serão perdidas.",
+  "Cancel workout": "Cancelar treino",
 }

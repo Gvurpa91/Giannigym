@@ -1261,4 +1261,9 @@ export default {
   "Tap the picture for a preview.": "点按图片即可预览。",
   "Add as alternative": "添加为替代动作",
   "Switch to this exercise": "换成此动作",
+  "Workout cancelled.": "训练已取消。",
+  "Cancel workout?": "取消这次训练？",
+  "The set you logged in this session will be lost.": "本次训练中记录的这一组将会丢失。",
+  "The {0} sets you logged in this session will be lost.": "本次训练中记录的 {0} 组将会丢失。",
+  "Cancel workout": "取消训练",
 }

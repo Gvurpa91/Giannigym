@@ -1261,4 +1261,9 @@ export default {
   "Tap the picture for a preview.": "Нажмите на картинку, чтобы посмотреть.",
   "Add as alternative": "Добавить как замену",
   "Switch to this exercise": "Перейти на это упражнение",
+  "Workout cancelled.": "Тренировка отменена.",
+  "Cancel workout?": "Отменить тренировку?",
+  "The set you logged in this session will be lost.": "Подход, записанный в этой тренировке, будет потерян.",
+  "The {0} sets you logged in this session will be lost.": "Записанные в этой тренировке подходы ({0}) будут потеряны.",
+  "Cancel workout": "Отменить тренировку",
 }

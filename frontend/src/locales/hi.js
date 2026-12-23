@@ -1261,4 +1261,9 @@ export default {
   "Tap the picture for a preview.": "पूर्वावलोकन के लिए चित्र पर टैप करें।",
   "Add as alternative": "विकल्प के रूप में जोड़ें",
   "Switch to this exercise": "इस व्यायाम पर जाएँ",
+  "Workout cancelled.": "वर्कआउट रद्द किया गया।",
+  "Cancel workout?": "वर्कआउट रद्द करें?",
+  "The set you logged in this session will be lost.": "इस वर्कआउट में दर्ज किया गया सेट खो जाएगा।",
+  "The {0} sets you logged in this session will be lost.": "इस वर्कआउट में दर्ज किए गए {0} सेट खो जाएँगे।",
+  "Cancel workout": "वर्कआउट रद्द करें",
 }

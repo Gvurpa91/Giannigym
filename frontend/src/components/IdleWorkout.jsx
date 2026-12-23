@@ -1,8 +1,7 @@
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { lastActivity, resumeIdle, hasLogged } from '../lib/idle.js'
-import { finishWorkout, confirmSheet } from '../sheets.jsx'
+import { finishWorkout, cancelWorkout } from '../sheets.jsx'
 import { Button } from './ui.jsx'
 
 const when = ms => new Date(ms).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -13,8 +12,7 @@ export default function IdleWorkout({ A, onGone }) {
   const update = useStore(s => s.update)
   const logged = hasLogged(A)
   const last = lastActivity(A)
-  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
-    onConfirm: () => { update(s => { s.active = null }); useUI.getState().stopRest(); onGone?.() } })
+  const discard = () => cancelWorkout(onGone)
   return <div className="card idle-wo" role="alert">
     <h2>{t('Workout left open')}</h2>
     <p className="small">{logged ? t('Started {0}. Last set logged {1}.', when(A.start), when(last)) : t('Started {0}. No sets logged.', when(A.start))}</p>
