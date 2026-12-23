@@ -142,5 +142,5 @@ export function switchEntry(S, A, idx, newId, routine) {
 
 /** The workout's units without the logged parts of switched exercises (see switchEntry). */
 export function liveUnits(entries, units) {
-  return units.filter(u => !(u.length === 1 && entries[u[0]]?.swapped))
+  return units.filter(u => !(u.length === 1 && (entries[u[0]]?.swapped || entries[u[0]]?.removed)))
 }

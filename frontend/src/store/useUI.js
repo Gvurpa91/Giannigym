@@ -20,6 +20,7 @@ let workDone = null
 export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked }
   toastMsg: '',
+  toastAction: null,   // { label, run } — one button on the toast, e.g. "Undo"
   timer: null,         // rest countdown between sets — { left, total, endsAt }
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
 
@@ -32,11 +33,13 @@ export const useUI = create((set, get) => ({
   closeSheet(id) { set(s => ({ sheets: s.sheets.filter(x => x.id !== id) })) },
   closeAll() { set({ sheets: [] }) },
 
-  toast(msg) {
-    set({ toastMsg: msg })
+  // `action` adds one button (e.g. Undo) and keeps the toast up long enough to reach it.
+  toast(msg, action = null) {
+    set({ toastMsg: msg, toastAction: action })
     clearTimeout(toastTm)
-    toastTm = setTimeout(() => set({ toastMsg: '' }), 2200)
+    toastTm = setTimeout(() => set({ toastMsg: '', toastAction: null }), action ? 6000 : 2200)
   },
+  clearToast() { clearTimeout(toastTm); set({ toastMsg: '', toastAction: null }) },
 
   startRest(sec) {
     get().stopRest()
