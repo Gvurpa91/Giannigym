@@ -20,7 +20,7 @@ import { PROGRAMS, programToPlanFile } from '../lib/programs.js'
 import {
   emptyDraft, draftFromBundle, bundleFromDraft, bundleOfPlan, withFreshIds, draftChanges
 } from '../lib/trainer-plan.js'
-import { exercisePicker, exConfigSheet, glyphPicker, confirmSheet } from '../sheets.jsx'
+import { PreviewThumb, exercisePicker, exConfigSheet, glyphPicker, confirmSheet } from '../sheets.jsx'
 import { Thumb } from '../components/Media.jsx'
 import LocalName from '../components/LocalName.jsx'
 import Icon from '../components/Icon.jsx'
@@ -376,7 +376,7 @@ function Library({ S, onAdd }) {
     <div className="list one">
       {list.slice(0, shown).map(ex => <div key={ex.id} className="item" draggable
         onDragStart={e => { e.dataTransfer.setData('application/x-ggym-ex', ex.id); e.dataTransfer.effectAllowed = 'copy' }}>
-        <Thumb ex={ex} />
+        {onAdd ? <PreviewThumb ex={ex} onConfirm={onAdd} confirmLabel={t('Add to routine')} /> : <Thumb ex={ex} />}
         <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={ex.id} /><div className="ss">{t(ex.tg || ex.bp)} · {t(ex.eq)}</div></div>
         <button className="iconbtn" disabled={!onAdd} aria-label={t('Add {0}', ex.n)} title={t('Add to routine')} onClick={() => onAdd && onAdd(ex)}><Icon name="plus" /></button>
       </div>)}

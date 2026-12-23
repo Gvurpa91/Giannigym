@@ -1254,4 +1254,11 @@ export default {
   "{0} removed from this workout.": "{0}: убрано из этой тренировки.",
   "{0} deleted from the routine.": "{0}: удалено из программы.",
   "Swipe an exercise to the left to delete it.": "Смахните упражнение влево, чтобы удалить его.",
+  "Add this exercise": "Добавить это упражнение",
+  "Choose this exercise": "Выбрать это упражнение",
+  "Preview {0}": "Просмотр: {0}",
+  "Preview": "Просмотр",
+  "Tap the picture for a preview.": "Нажмите на картинку, чтобы посмотреть.",
+  "Add as alternative": "Добавить как замену",
+  "Switch to this exercise": "Перейти на это упражнение",
 }

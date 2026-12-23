@@ -10,7 +10,7 @@ import { beep, vibrate } from '../lib/sound.js'
 import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
 import Media, { Thumb } from '../components/Media.jsx'
-import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
+import { PreviewThumb, startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, topWeightSheet, finishWorkout, workoutCompleteSheet, confirmSheet, exerciseNoteSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { nextPrescription, applyPrescription } from '../lib/progression.js'
@@ -189,7 +189,7 @@ function SwitchRow({ id, S, sub, cur, onPick }) {
   const line = [sub, last ? t('Last time') + ' ' + last.sets.map(x => setLabel(id, x, last.target)).join(', ') : t('Not done yet')].filter(Boolean).join(' · ')
   return <div className={'item' + (cur ? ' on' : '')} aria-current={cur || undefined} role="button" tabIndex={0}
     onClick={() => { if (!cur) onPick(id) }}>
-    <Thumb ex={ex} />
+    {cur ? <Thumb ex={ex} /> : <PreviewThumb ex={ex} onConfirm={() => onPick(id)} confirmLabel={t('Switch to this exercise')} />}
     <div className="grow"><div className="tt capitalize">{ex.n}</div><LocalName id={id} /><div className="ss">{line}</div></div>
     {cur ? <Icon name="checkCircle" className="chev" /> : <Icon name="shuffle" className="chev" />}
   </div>

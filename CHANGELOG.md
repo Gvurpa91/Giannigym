@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Preview an exercise before picking it
+- In the exercise picker, a tap on a row's picture opens the exercise's page (animation, muscles,
+  how-to) with Back and "Add this exercise"; a tap anywhere else on the row picks it at once, as
+  before. The same preview is on the recommended alternatives ("Add as alternative"), the switch
+  list during a workout ("Switch to this exercise") and the trainer's exercise library ("Add to
+  routine"). A small badge on the picture and a line above the list say so. 7 new strings in 11
+  languages.
+
 ### Remove an exercise: during a workout, and by swiping in the routine editor
 - Workout screen: a trash button next to Switch and Details removes the exercise on screen, after a
   confirmation. Only this workout by default; "Also remove it from the routine" drops it from the

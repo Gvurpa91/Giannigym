@@ -1254,4 +1254,11 @@ export default {
   "{0} removed from this workout.": "Usunięto {0} z tego treningu.",
   "{0} deleted from the routine.": "Usunięto {0} z planu.",
   "Swipe an exercise to the left to delete it.": "Przesuń ćwiczenie w lewo, aby je usunąć.",
+  "Add this exercise": "Dodaj to ćwiczenie",
+  "Choose this exercise": "Wybierz to ćwiczenie",
+  "Preview {0}": "Podgląd: {0}",
+  "Preview": "Podgląd",
+  "Tap the picture for a preview.": "Dotknij obrazka, aby zobaczyć podgląd.",
+  "Add as alternative": "Dodaj jako alternatywę",
+  "Switch to this exercise": "Przełącz na to ćwiczenie",
 }

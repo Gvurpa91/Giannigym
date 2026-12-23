@@ -1254,4 +1254,11 @@ export default {
   "{0} removed from this workout.": "已从本次训练中移除{0}。",
   "{0} deleted from the routine.": "已从训练计划中删除{0}。",
   "Swipe an exercise to the left to delete it.": "向左滑动动作即可删除。",
+  "Add this exercise": "添加此动作",
+  "Choose this exercise": "选择此动作",
+  "Preview {0}": "预览：{0}",
+  "Preview": "预览",
+  "Tap the picture for a preview.": "点按图片即可预览。",
+  "Add as alternative": "添加为替代动作",
+  "Switch to this exercise": "换成此动作",
 }

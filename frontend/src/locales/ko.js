@@ -1254,4 +1254,11 @@ export default {
   "{0} removed from this workout.": "이번 운동에서 {0} 제거됨.",
   "{0} deleted from the routine.": "루틴에서 {0} 삭제됨.",
   "Swipe an exercise to the left to delete it.": "운동을 왼쪽으로 밀어서 삭제하세요.",
+  "Add this exercise": "이 운동 추가",
+  "Choose this exercise": "이 운동 선택",
+  "Preview {0}": "미리보기: {0}",
+  "Preview": "미리보기",
+  "Tap the picture for a preview.": "이미지를 눌러 미리 보세요.",
+  "Add as alternative": "대체 운동으로 추가",
+  "Switch to this exercise": "이 운동으로 바꾸기",
 }

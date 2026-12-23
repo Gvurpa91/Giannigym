@@ -1254,4 +1254,11 @@ export default {
   "{0} removed from this workout.": "{0} bu antrenmandan kaldırıldı.",
   "{0} deleted from the routine.": "{0} rutinden silindi.",
   "Swipe an exercise to the left to delete it.": "Silmek için bir egzersizi sola kaydır.",
+  "Add this exercise": "Bu egzersizi ekle",
+  "Choose this exercise": "Bu egzersizi seç",
+  "Preview {0}": "Önizleme: {0}",
+  "Preview": "Önizleme",
+  "Tap the picture for a preview.": "Önizleme için resme dokun.",
+  "Add as alternative": "Alternatif olarak ekle",
+  "Switch to this exercise": "Bu egzersize geç",
 }

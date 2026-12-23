@@ -1254,4 +1254,11 @@ export default {
   "{0} removed from this workout.": "{0} इस वर्कआउट से हटाया गया।",
   "{0} deleted from the routine.": "{0} रूटीन से मिटाया गया।",
   "Swipe an exercise to the left to delete it.": "किसी व्यायाम को मिटाने के लिए उसे बाईं ओर स्वाइप करें।",
+  "Add this exercise": "यह व्यायाम जोड़ें",
+  "Choose this exercise": "यह व्यायाम चुनें",
+  "Preview {0}": "पूर्वावलोकन: {0}",
+  "Preview": "पूर्वावलोकन",
+  "Tap the picture for a preview.": "पूर्वावलोकन के लिए चित्र पर टैप करें।",
+  "Add as alternative": "विकल्प के रूप में जोड़ें",
+  "Switch to this exercise": "इस व्यायाम पर जाएँ",
 }
