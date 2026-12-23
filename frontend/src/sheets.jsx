@@ -24,7 +24,7 @@ import { createPlan, setActivePlan, activePlanOf, routinesOf, looseRoutines } fr
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from './lib/progression.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
-import { withOptions, altsOf, MAX_ALT, liveUnits } from './lib/alternatives.js'
+import { withOptions, altsOf, MAX_ALT, liveUnits, lastPicks, switchEntry } from './lib/alternatives.js'
 import { similarExercises } from './lib/similar.js'
 import { noteFor, setNote, NOTE_MAX } from './lib/notes.js'
 import { wHi, bwHi, parseWeight } from './lib/weight.js'
@@ -964,6 +964,12 @@ export function beginWorkout(routineId, bw) {
     const plan = nextPrescription(st, cfg, r)
     return withOptions({ id: cfg.id, sg: cfg.sg, slotIdx, target: { ...cfg }, plan, sets: applyPrescription(buildSets(st, cfg), plan) }, cfg)
   })
+  // Start each slot on the alternative you did there last time: the planned one stays first in
+  // Switch exercise, a tap away.
+  if (r) {
+    const draft = { entries, cur: 0 }
+    Object.entries(lastPicks(st, r)).forEach(([k, id]) => switchEntry(st, draft, Number(k), id, r))
+  }
   update(s => {
     s.active = { id: uid(), d: todayISO(), start: Date.now(), routineId, name: r ? r.name : t('Freestyle'), bw: bw || null, cur: 0, entries }
   })
@@ -1152,6 +1158,8 @@ function finishNow(end) {
     // The exercise note in force is stamped on too, so history keeps what you had written then.
     entries: A.entries.map(e => {
       const en = { id: e.id, sets: e.sets.map(({ skip, ...s }) => s), topW: e.topW || null, target: e.target || null }
+      // which routine slot it filled, so the next workout can start on the same alternative
+      if (Number.isInteger(e.slotIdx) && !e.swapped && !e.removed) en.si = e.slotIdx
       const note = noteFor(st, e.id)
       if (note) en.note = note
       return en
