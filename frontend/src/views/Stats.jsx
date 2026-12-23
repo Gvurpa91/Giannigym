@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { trainingWeekdays } from '../lib/schedule.js'
 import { useStore } from '../store/useStore.js'
 import { EXIDX } from '../lib/exercises.js'
-import { lastBW, streakWeeks, setLabel, modeOf, effortOf } from '../lib/history.js'
+import { lastBW, streakWeeks, setLabel, modeOf, effortOf, isWork } from '../lib/history.js'
 import { fmtNum, fmtDate, todayISO, weekKey } from '../lib/format.js'
 import { series as measureSeries, sitesWithData, lengthUnit, SITE_LABEL } from '../lib/measures.js'
 import { t } from '../lib/i18n.js'
@@ -179,7 +179,7 @@ function StrengthList({ S, range, onPick }) {
     if ((w.start || Date.parse(w.d)) < from) continue
     for (const e of w.entries) {
       if (!EXIDX[e.id] || modeOf({ ...(e.target || {}), id: e.id }) !== 'reps') continue
-      const top = Math.max(0, ...e.sets.filter(x => x.done).map(x => x.w || 0))
+      const top = Math.max(0, ...e.sets.filter(isWork).map(x => x.w || 0))
       if (top > 0) (by[e.id] = by[e.id] || []).push(top)
     }
   }
@@ -230,7 +230,7 @@ export default function Stats() {
   if (curEx) {
     S.workouts.forEach(w => {
       const en = w.entries.find(e => e.id === curEx)
-      if (en) { const mx = Math.max(0, ...en.sets.filter(s => s.done).map(metric), curCardio || curTimed ? 0 : (en.topW || 0)); if (mx > 0) { exPts.push({ t: w.start, y: mx, d: w.d, sets: en.sets.filter(s => s.done), target: en.target }); if (mx > exBest) exBest = mx } }
+      if (en) { const mx = Math.max(0, ...en.sets.filter(isWork).map(metric), curCardio || curTimed ? 0 : (en.topW || 0)); if (mx > 0) { exPts.push({ t: w.start, y: mx, d: w.d, sets: en.sets.filter(s => s.done), target: en.target }); if (mx > exBest) exBest = mx } }
     })
     exList = exPts.slice(-5).reverse()
   }

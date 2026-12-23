@@ -7,12 +7,13 @@ const FIELDS = { reps: ['w', 'r'], time: ['sec', 'w'], cardio: ['min', 'speed'] 
 /** Fill the open sets after `i` from set `i` (mutates `sets`); returns how many values changed. */
 export function fillFollowing(sets, i, mode = 'reps') {
   const src = sets?.[i]
-  if (!src) return 0
+  // a warm-up set never sets the weight of the work sets, nor is it filled from them
+  if (!src || src.t === 'w') return 0
   const fields = FIELDS[mode] || FIELDS.reps
   let n = 0
   for (let j = i + 1; j < sets.length; j++) {
     const s = sets[j]
-    if (s.done || s.skip) continue
+    if (s.done || s.skip || s.t === 'w') continue
     for (const f of fields) {
       if (!(s[f] > 0) && src[f] > 0) { s[f] = src[f]; n++ }
     }

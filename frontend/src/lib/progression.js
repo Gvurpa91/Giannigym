@@ -103,7 +103,8 @@ function deloadTo(cur, step) {
 export function readSession(entry, fallback) {
   const target = (entry && entry.target) || fallback || {}
   const mode = modeOf({ ...target, id: entry && entry.id })
-  const sets = (entry && entry.sets) || []
+  // warm-up sets are not the work the plan prescribed
+  const sets = ((entry && entry.sets) || []).filter(s => s.t !== 'w')
   const planned = target.sets || sets.length
   const enough = sets.length >= planned
 
@@ -133,7 +134,7 @@ export function sessionsFor(S, exId, fallback) {
   const out = []
   ;(S.workouts || []).forEach(w => {
     const entry = w.entries.find(e => e.id === exId)
-    if (entry && entry.sets.some(s => s.done)) out.push({ d: w.d, ...readSession(entry, fallback) })
+    if (entry && entry.sets.some(s => s.done && s.t !== 'w')) out.push({ d: w.d, ...readSession(entry, fallback) })
   })
   return out
 }
@@ -237,7 +238,7 @@ export function nextPrescription(S, cfg, routine) {
 export function applyPrescription(sets, p) {
   if (!p || p.kind === 'off' || p.kind === 'first') return sets
   return sets.map(s => {
-    if (s.done) return s
+    if (s.done || s.t === 'w') return s
     const out = { ...s }
     if (p.weight != null) out.w = p.weight
     if (p.reps != null) out.r = p.reps

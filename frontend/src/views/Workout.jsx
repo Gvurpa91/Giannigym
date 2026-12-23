@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { noteFor } from '../lib/notes.js'
 import { effectiveRoutine, lastEntryFor, bestWeightFor, buildSets, setsDoneActive, supersetUnits, unitOf, setLabel, modeOf, EFFORT, effortOf, stepEffort, capEffort } from '../lib/history.js'
-import { fmtNum, todayISO, exCount, DAYN, fmtElapsed } from '../lib/format.js'
+import { fmtNum, fmtPlate, todayISO, exCount, DAYN, fmtElapsed } from '../lib/format.js'
 import { beep, vibrate } from '../lib/sound.js'
 import { t, localName } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
@@ -22,6 +22,8 @@ import { similarExercises } from '../lib/similar.js'
 import LocalName from '../components/LocalName.jsx'
 import { restOf } from '../lib/rest.js'
 import { fillFollowing } from '../lib/fill-sets.js'
+import { typeLetter, typeName, typeHint } from '../lib/set-types.js'
+import { barKind, platesFor, plateSettings, warmupSets } from '../lib/plates.js'
 import { removeFromSession, removableSlot, sessionSnapshot, restoreSession, doneCount } from '../lib/remove-exercise.js'
 
 /* ---------- start chooser (no active workout) ---------- */
@@ -104,7 +106,7 @@ function RestOverlay({ timer, last, next, onEffort, extra }) {
   const set = last && A.entries[last.e]?.sets[last.s]
   // Hidden only for a profile that switched effort logging off on purpose (S.effort 'none');
   // one that never chose gets the three words, saved on the RIR scale.
-  const showEffort = S.effort !== 'none' && set && set.done && modeOf({ ...(A.entries[last.e].target || {}), id: A.entries[last.e].id }) === 'reps'
+  const showEffort = S.effort !== 'none' && set && set.done && set.t !== 'w' && modeOf({ ...(A.entries[last.e].target || {}), id: A.entries[last.e].id }) === 'reps'
   const R = 134, C = 2 * Math.PI * R
   const frac = timer.total ? timer.left / timer.total : 0
   return <div className="rest-ov" role="dialog" aria-label={t('Rest')}>
@@ -236,6 +238,64 @@ function SwitchSheet({ entry, onPick, close }) {
   </>
 }
 
+/* ---------- set type ---------- */
+function SetTypeSheet({ cur, onPick, close }) {
+  return <>
+    <h3>{t('Set type')}</h3>
+    <div className="list">
+      {['', 'w', 'd', 'f'].map(tp => <div key={tp || 'n'} className={'item' + ((cur || '') === tp ? ' on' : '')} role="button" tabIndex={0}
+        onClick={() => { close(); onPick(tp) }}>
+        <span className={'set-tl' + (tp ? ' t-' + tp : '')}>{typeLetter(tp) || '1'}</span>
+        <div className="grow"><div className="tt">{typeName(tp)}</div><div className="ss">{typeHint(tp)}</div></div>
+        {(cur || '') === tp && <Icon name="checkCircle" className="chev" />}
+      </div>)}
+    </div>
+  </>
+}
+
+/* ---------- plates on the bar ---------- */
+function PlateSheet({ total, kind }) {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const unit = S.unit || 'kg'
+  const cfg = plateSettings(S, unit)
+  const bar = cfg.bars[kind]
+  const res = platesFor(total, bar, cfg.plates)
+  const max = Math.max(...cfg.all)
+  const save = fn => update(s => {
+    s.plates = s.plates || {}
+    const cur = plateSettings(s, unit)
+    const mine = { bars: { ...cur.bars }, plates: [...cur.plates] }
+    fn(mine)
+    s.plates[unit] = mine
+  })
+  const barOpts = unit === 'lb' ? [0, 15, 25, 35, 45, 55] : [0, 5, 7.5, 10, 15, 20, 25]
+  return <>
+    <h3>{t('Plates for {0} {1}', fmtPlate(total), unit)}</h3>
+    <div className="muted small" style={{ margin: '-4px 0 12px' }}>
+      {res.under ? t('Less than the empty bar ({0} {1}).', fmtPlate(bar), unit)
+        : res.side.length ? t('Per side, on a {0} {1} bar.', fmtPlate(bar), unit) : t('Just the empty bar ({0} {1}).', fmtPlate(bar), unit)}
+    </div>
+    <div className="plate-viz" aria-hidden="true">
+      <span className="plate-sleeve" />
+      {res.side.map((p, i) => <span key={i} className="plate" style={{ height: 34 + 70 * p / max, width: 14 + 14 * Math.sqrt(p / max) }}><b>{fmtPlate(p)}</b></span>)}
+      <span className="plate-collar" />
+    </div>
+    {res.side.length > 0 && <div className="plate-list">{res.side.map(fmtPlate).join(' + ')} <span className="dim">{t('per side')}</span></div>}
+    {res.rest > 0 && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('{0} {1} cannot be loaded with your plates.', fmtPlate(res.rest), unit)}</div>}
+    <h4 className="sec">{t('Bar')}</h4>
+    <div className="chips">{barOpts.map(b => <button key={b} className={'chip' + (b === bar ? ' on' : '')}
+      onClick={() => save(m => { m.bars[kind] = b })}>{b ? fmtPlate(b) + ' ' + unit : t('No bar')}</button>)}</div>
+    <h4 className="sec">{t('Your plates')}</h4>
+    <div className="chips">{cfg.all.map(p => {
+      const on = cfg.plates.includes(p)
+      return <button key={p} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
+        onClick={() => save(m => { m.plates = on ? m.plates.filter(x => x !== p) : [...m.plates, p].sort((a, b) => b - a); if (!m.plates.length) m.plates = [p] })}>{fmtPlate(p)}</button>
+    })}</div>
+    <div className="small dim" style={{ marginTop: 10 }}>{t('Saved for every {0} exercise.', t(kind === 'bar' ? 'barbell' : kind === 'ez' ? 'ez barbell' : kind === 'trap' ? 'trap bar' : 'smith machine'))}</div>
+  </>
+}
+
 /* ---------- remove an exercise from the session ---------- */
 // Only this workout unless asked: the routine stays as it is. Sets already logged are kept by
 // default (they count in the workout), or go with it.
@@ -332,6 +392,22 @@ function ActiveWorkout() {
     else e.sets.push({ w: l ? l.w : (tg.weight || 0), r: l ? l.r : (tg.reps || 8), done: false })
   })
   const removeSet = idx => mutEntry(idx, e => { if (e.sets.length > 1) e.sets.pop() })
+  const setType = (idx, i, tp) => mutEntry(idx, e => { if (tp) e.sets[i].t = tp; else delete e.sets[i].t })
+  // Warm-up ramp before the first work set, on an exercise not started yet.
+  const warmupFor = e => {
+    if (!e || modeOf({ ...(e.target || {}), id: e.id }) !== 'reps' || e.sets.some(s => s.done || s.t === 'w')) return []
+    const work = (e.sets.find(s => s.t !== 'w') || {}).w || 0
+    const kind = barKind(exOr(e.id).eq)
+    const unit = S.unit || 'kg'
+    return warmupSets(work, { bar: kind ? plateSettings(S, unit).bars[kind] : 0, step: unit === 'lb' ? 5 : 2.5 })
+  }
+  const addWarmups = idx => {
+    const ws = warmupFor(A.entries[idx])
+    if (!ws.length) return
+    mutEntry(idx, e => { e.sets.unshift(...ws.map(s => ({ ...s }))) })
+    setPickS({ e: idx, s: 0 }); toTop()
+    useUI.getState().toast(t('{0} warm-up sets added.', ws.length))
+  }
   const goUnit = k => { setPickE(null); setPickS(null); update(s => { s.active.cur = units[k][0] }); toTop() }
   const jump = idx => { setPickS(null); setPickE(idx); update(s => { s.active.cur = idx }); toTop() }
   const switchTo = (idx, id) => {
@@ -396,7 +472,10 @@ function ActiveWorkout() {
         const isLastExInUnit = idx === unit[unit.length - 1]
         const unitDone = unit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => !isOpen(x)))
         // The exercise's own rest, or the profile's: in a superset, the last exercise's.
-        if (isLastExInUnit && !unitDone) startRest(restOf(S, e.target || e.slot))
+        // No rest before a drop set; a short one after a warm-up set.
+        const nextSet = e.sets.slice(i + 1).find(isOpen)
+        if (isLastExInUnit && !unitDone && nextSet && nextSet.t === 'd') stopRest()
+        else if (isLastExInUnit && !unitDone) startRest(e.sets[i].t === 'w' ? Math.min(60, restOf(S, e.target || e.slot)) : restOf(S, e.target || e.slot))
         else if (unitDone) stopRest()
         if (unitDone && isLastUnit) workoutDone = true      // last exercise's last set → done
         // Only reps training has a "working weight" worth confirming — a bodyweight plank
@@ -514,6 +593,7 @@ function ActiveWorkout() {
   const set = entry.sets[sIdx]
   const unitDone = unit.every(i => A.entries[i].sets.every(s => !isOpen(s)))
   const lastTime = lastEntryFor(S, entry.id)
+  const plateKind = mode === 'reps' ? barKind(ex.eq) : null
   const note = noteFor(S, entry.id)
   const plan = entry.plan
   // The same number the "confirm your working weight" sheet calls your best, so the two
@@ -574,10 +654,15 @@ function ActiveWorkout() {
 
     <Media ex={ex} key={entry.id} compact minimizable />
 
+    <div className="fx-dots-row">
     <div className="fx-dots" aria-label={t('Set {0} of {1}', sIdx + 1, entry.sets.length)}>
       {entry.sets.map((s, i) => <button key={i} aria-label={t('Set {0}', i + 1)}
-        className={(s.done ? 'done' : s.skip ? 'skip' : '') + (i === sIdx ? ' cur' : '')} onClick={() => setPickS({ e: eIdx, s: i })} />)}
+        className={(s.done ? 'done' : s.skip ? 'skip' : '') + (s.t ? ' t-' + s.t : '') + (i === sIdx ? ' cur' : '')} onClick={() => setPickS({ e: eIdx, s: i })} />)}
       <span>{t('Set {0} of {1}', sIdx + 1, entry.sets.length)}</span>
+    </div>
+      {mode === 'reps' && <button className={'fx-type' + (set.t ? ' t-' + set.t : '')} aria-label={t('Set type')}
+        onClick={() => useUI.getState().openSheet(close => <SetTypeSheet cur={set.t} close={close} onPick={tp => setType(eIdx, sIdx, tp)} />)}>
+        {typeName(set.t)}<Icon name="chevronDown" /></button>}
     </div>
 
     <div className="fx-steps">
@@ -585,6 +670,15 @@ function ActiveWorkout() {
       <BigStepper col={c2} value={set[c2.f]} onStep={d => step(c2, d)} onType={v => type(c2, v)} />
       {c3 && <BigStepper small col={c3} value={set[c3.f]} onStep={d => step(c3, d)} onType={v => type(c3, v)} />}
     </div>
+    {plateKind && set.w > 0 && (() => {
+      const pc = plateSettings(S, S.unit || 'kg'), res = platesFor(set.w, pc.bars[plateKind], pc.plates)
+      return <button className="fx-plates" onClick={() => useUI.getState().openSheet(() => <PlateSheet total={set.w} kind={plateKind} />)}>
+        <Icon name="plate" />
+        <span>{res.under ? t('Less than the empty bar') : res.side.length ? t('Per side:') + ' ' + res.side.map(fmtPlate).join(' · ') : t('Empty bar')}
+          {res.rest > 0 && <b className="warn"> · +{fmtPlate(res.rest)} {S.unit}?</b>}</span>
+        <Icon name="chevronRight" className="chev" />
+      </button>
+    })()}
 
     <div className="fx-actions">
       {primary}
@@ -615,7 +709,7 @@ function ActiveWorkout() {
     <div className="fx-sets">
       {entry.sets.map((s, i) => <div key={i} className={'fx-set' + (i === sIdx ? ' cur' : '') + (s.done ? ' done' : '')}>
         <button className="fx-set-m" onClick={() => { setPickS({ e: eIdx, s: i }); toTop() }}>
-          <span className="fx-set-n">{i + 1}</span><span>{setLabel(entry.id, s, entry.target)}</span>
+          <span className={'fx-set-n' + (s.t ? ' t-' + s.t : '')}>{typeLetter(s.t) || i + 1 - entry.sets.slice(0, i).filter(x => x.t === 'w').length}</span><span>{setLabel(entry.id, s, entry.target)}</span>
           {s.skip && !s.done && <span className="fx-set-skip">{t('skipped')}</span>}
         </button>
         <Check checked={s.done} onChange={() => toggle(eIdx, i)} />
@@ -623,6 +717,7 @@ function ActiveWorkout() {
       <div className="row" style={{ gap: 8, marginTop: 10 }}>
         <Button variant="tinted" size="sm" icon="minus" disabled={entry.sets.length <= 1} onClick={() => removeSet(eIdx)}>{t('Remove set')}</Button>
         <Button variant="tinted" size="sm" icon="plus" onClick={() => addSet(eIdx)}>{t('Add set')}</Button>
+        {warmupFor(entry).length > 0 && <Button variant="tinted" size="sm" icon="flame" onClick={() => addWarmups(eIdx)}>{t('Warm-up')}</Button>}
       </div>
     </div>
     <div style={{ height: 24 }} />

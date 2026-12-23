@@ -1195,7 +1195,7 @@ function clientProgress(S, shareBody, coachId) {
       id: e.id, ...(e.topW ? { topW: e.topW } : {}),
       sets: (e.sets || []).map(x => {
         const o = {};
-        for (const k of ['w', 'r', 'sec', 'min', 'speed', 'done', 'rir', 'rpe']) if (x[k] !== undefined) o[k] = x[k];
+        for (const k of ['w', 'r', 'sec', 'min', 'speed', 'done', 'rir', 'rpe', 't']) if (x[k] !== undefined) o[k] = x[k];
         return o;
       })
     })),

@@ -57,7 +57,7 @@ const modeOf = (cfg, ex) => {
 function readSession(entry, fallback) {
   const target = (entry && entry.target) || fallback || {};
   const mode = modeOf(target, LIB_BY_ID.get(entry?.id));
-  const sets = (entry && entry.sets) || [];
+  const sets = ((entry && entry.sets) || []).filter(s => s.t !== 'w');
   const planned = target.sets || sets.length;
   const enough = sets.length >= planned;
   if (mode === 'time') {
@@ -243,7 +243,7 @@ function aggregates(S, workouts) {
   workouts.forEach(w => (w.entries || []).forEach(en => {
     if (!en.sets?.some(s => s.done)) return;
     const bp = LIB_BY_ID.get(en.id)?.bp;
-    if (bp) hit[bp] = (hit[bp] || 0) + en.sets.filter(s => s.done).length;
+    if (bp) hit[bp] = (hit[bp] || 0) + en.sets.filter(s => s.done && s.t !== 'w').length;
   }));
 
   const durations = workouts.map(w => (w.end && w.start ? Math.round((w.end - w.start) / 60000) : null)).filter(Boolean);
@@ -281,6 +281,7 @@ function cleanWorkout(w, nm = libraryName) {
         if (s.speed != null) o.speed = s.speed;
         if (s.rir != null) o.rir = s.rir;
         if (s.rpe != null) o.rpe = s.rpe;
+        if (s.t === 'w' || s.t === 'd' || s.t === 'f') o.type = { w: 'warm-up', d: 'drop', f: 'failure' }[s.t];
         return o;
       })
     }))
