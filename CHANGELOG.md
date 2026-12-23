@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Messages at the top of the screen
+- Toasts now appear as a banner under the status bar instead of at the bottom, where the one with
+  Undo covered "Set done" (and Save and the tab bar elsewhere) for 6 seconds.
+- With an action the banner is compact (two lines at most, a smaller tinted button), shows a bar
+  running down for as long as the action is offered, and closes when its text is tapped.
+- Italian: "Undo" is now "Ripristina", so it no longer reads like "Annulla" (cancel).
+
 ### Set types, warm-up sets and plates per side
 - **Set types.** During a workout, a chip next to "Set 2 of 4" sets the type of the set on screen:
   normal, warm-up, drop set or to failure. All sets shows R / D / C (per language) instead of the

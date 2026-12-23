@@ -654,7 +654,7 @@ export default {
   'Turn the Coach off': 'Disattiva il Coach',
   'Turn the Coach off?': 'Disattivare il Coach?',
   'Undid the last changes': 'Ha annullato le ultime modifiche',
-  'Undo': 'Annulla',
+  'Undo': 'Ripristina',
   'Undo the last Coach changes': 'Annulla le ultime modifiche del Coach',
   'Undo the last Coach changes?': 'Annullare le ultime modifiche del Coach?',
   'Unlink superset on {0}': 'Sciogli la superserie di {0}',

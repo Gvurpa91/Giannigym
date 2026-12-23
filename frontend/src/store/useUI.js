@@ -21,6 +21,8 @@ export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked }
   toastMsg: '',
   toastAction: null,   // { label, run } — one button on the toast, e.g. "Undo"
+  toastId: 0,          // changes with every toast, so its countdown bar starts over
+  toastMs: 0,
   timer: null,         // rest countdown between sets — { left, total, endsAt }
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label }
 
@@ -35,9 +37,10 @@ export const useUI = create((set, get) => ({
 
   // `action` adds one button (e.g. Undo) and keeps the toast up long enough to reach it.
   toast(msg, action = null) {
-    set({ toastMsg: msg, toastAction: action })
+    const ms = action ? 6000 : 2200
+    set(s => ({ toastMsg: msg, toastAction: action, toastId: s.toastId + 1, toastMs: ms }))
     clearTimeout(toastTm)
-    toastTm = setTimeout(() => set({ toastMsg: '', toastAction: null }), action ? 6000 : 2200)
+    toastTm = setTimeout(() => set({ toastMsg: '', toastAction: null }), ms)
   },
   clearToast() { clearTimeout(toastTm); set({ toastMsg: '', toastAction: null }) },
 
