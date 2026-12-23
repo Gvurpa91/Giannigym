@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Set types, warm-up sets and plates per side
+- **Set types.** During a workout, a chip next to "Set 2 of 4" sets the type of the set on screen:
+  normal, warm-up, drop set or to failure. All sets shows R / D / C (per language) instead of the
+  number, and history and the trainer's client page show the letter too.
+- **Warm-up sets are logged but are not work.** `isWork` in `lib/history.js` keeps them out of
+  volume, best weight, records, 1RM estimates, the progression engine, stalled loads, muscle load
+  and hard-set counts (also in the Coach payload, where each set now carries its type). They do
+  not fill or get filled by "fill the sets left at 0", get a rest of at most 60 s and no effort
+  question.
+- **Drop sets** start no rest timer before them.
+- **Warm-up button** in All sets, on an exercise not started yet: about 50% × 8, 70% × 5, 85% × 3
+  of the first work set, rounded to what can be loaded, never below the empty bar.
+- **Plates per side** under the weight for barbell, EZ bar, trap bar and Smith machine exercises.
+  A tap opens the bar: the plates drawn, what cannot be loaded, and the bar weight and plates you
+  have, saved per unit for every exercise with that bar. `lib/plates.js`.
+- 27 new strings in 11 languages; tests for plates, warm-ups and set types.
+
 ### Cancel a workout from the home card
 - The "In progress" card on Today has a Cancel button, top right. With no set logged the workout
   goes at once; with sets logged it asks first ("Cancel workout" / "Continue workout").

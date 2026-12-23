@@ -110,7 +110,7 @@ export function lastEntryFor(S, exId) {
     // `target` is what the session prescribed; finished workouts carry it so labels and the
     // progression engine can read a session back the way it was logged. Older workouts have
     // none — modeOf() falls back to the body part for them, which is what they were.
-    if (en && en.sets.some(s => s.done)) return { d: S.workouts[i].d, sets: en.sets.filter(s => s.done), target: en.target || null }
+    if (en && en.sets.some(isWork)) return { d: S.workouts[i].d, sets: en.sets.filter(isWork), target: en.target || null }
   }
   return null
 }
@@ -118,7 +118,7 @@ export function bestWeightFor(S, exId) {
   let best = 0
   S.workouts.forEach(w => w.entries.forEach(e => {
     if (e.id === exId) {
-      e.sets.forEach(s => { if (s.done && s.w > best) best = s.w })
+      e.sets.forEach(s => { if (isWork(s) && s.w > best) best = s.w })
       if (e.topW && e.topW > best) best = e.topW
     }
   }))
@@ -167,9 +167,17 @@ export function buildSets(S, cfg) {
   }
   return sets
 }
+/**
+ * A logged set that counts as work. Warm-up sets (`t: 'w'`) are logged and shown, but stay out
+ * of volume, records, 1RM estimates and the progression engine. Other set types: 'd' drop set,
+ * 'f' to failure; both count as work.
+ */
+export const isWork = s => !!s && !!s.done && s.t !== 'w'
+export const SET_TYPES = ['w', 'd', 'f']
+
 export function workoutVolume(w) {
   let v = 0
-  w.entries.forEach(e => e.sets.forEach(s => { if (s.done) v += (s.w || 0) * (s.r || 0) }))
+  w.entries.forEach(e => e.sets.forEach(s => { if (isWork(s)) v += (s.w || 0) * (s.r || 0) }))
   return v
 }
 export function setsDone(w) {

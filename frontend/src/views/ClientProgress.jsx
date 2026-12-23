@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { t } from '../lib/i18n.js'
+import { typeLetter } from '../lib/set-types.js'
 import { fmtDate, fmtDateY, fmtNum } from '../lib/format.js'
 import { fmtSec } from '../lib/history.js'
 import { exOr } from '../lib/exercises.js'
@@ -16,7 +17,8 @@ import LocalName from '../components/LocalName.jsx'
 
 // A logged set, without the exercise database: a client's custom exercise is not in it, so the
 // mode is read off the set itself.
-const setText = s => s.min != null ? `${s.min} min` + (s.speed ? ` @ ${fmtNum(s.speed)} km/h` : '')
+const setText = s => (s.t ? typeLetter(s.t) + ' ' : '') + setTextOf(s)
+const setTextOf = s => s.min != null ? `${s.min} min` + (s.speed ? ` @ ${fmtNum(s.speed)} km/h` : '')
   : s.sec != null ? fmtSec(s.sec) + (s.w > 0 ? ` · ${fmtNum(s.w)}` : '')
     : `${fmtNum(s.w || 0)}×${s.r || 0}`
 

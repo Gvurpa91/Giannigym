@@ -21,7 +21,7 @@ const at = d => Date.parse(d + 'T12:00:00')
 function bestOf(entry) {
   let best = null
   for (const s of (entry && entry.sets) || []) {
-    if (!s || !s.done) continue
+    if (!s || !s.done || s.t === 'w') continue
     const w = Number(s.w), r = Number(s.r)
     if (!isFinite(w) || !isFinite(r) || w <= 0 || r < 1 || r > REP_CAP) continue
     const est = Math.round((r === 1 ? w : w * (1 + Math.round(r) / 30)) * 10) / 10
